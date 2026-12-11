@@ -102,3 +102,29 @@ Built with `node scripts/naj/build-naj-sample.mjs` (curl to the SPARQL endpoint,
 - Not verified: the full item set was not scanned for photographs of people; the other 18,000 manifests were not requested.
 
 2026-12-10: edited for the public release (test-data names and local paths removed).
+
+## 2026-12-10 (later) — demo grown to four collections
+
+The public demo listed one collection (公文録), so its collection page looked nearly empty. Added three fonds from the
+same group 太政官・内閣関係 (fonds/567818): 第一類 公文別録 (2999816), 第四類 上書建白書 (2999881), 第二類 巡幸録 (1068803).
+Each is fonds -> file -> item (no year sub-fonds). `records.csv` is now 28,074 rows (4 fonds, 3 series, 836 files,
+27,231 items). Chosen by size: the Pages site should stay under 1 GB and the 18.8k demo was 433 MB (about 23 KB per
+record), so about 30k records fits; 第六類 太政類典 (about 63k descendants) was too large.
+公文別録 has a thumbnail but no IIIF manifest for 6,388 of 6,398 records, so the build fetches their image sizes
+(cached in `samples/naj/image-sizes.json`).
+
+## 2026-12-11 — image sizes fetched apart from the build; /digital/ paged
+
+- The build sizes every image given by URL, also the thumbnail of a record that has a manifest: 28,050
+  NAJ thumbnail URLs, not only the 6,384 of 公文別録. Range GETs (bytes=0-65535) to NAJ thumbnails answer 206 with
+  Content-Length 65536 for a file of about 10 KB and then wait about 16 s for the missing bytes (curl over HTTP/2);
+  a whole-file GET takes about 0.3 s. New `scripts/fetch-image-sizes.mjs` fetches whole files, 4 at a time,
+  saving every 200, and is run apart from the build; `IMAGE_SIZES=cache-only` (set in pages.yml) makes the build
+  use only `image-sizes.json`. 28,050 URLs took about 35 min; about 2,500 got HTTP 403 in the first minutes
+  (after an 8-at-a-time build had just hit the server) and succeeded on a retry 2 at a time; 3 are 404 at NAJ.
+- `build-site.mjs` copied the seed cache only when the build folder had none, so an older cache there hid the
+  newer one; it now merges them.
+- Largest downloads of the 28k demo (gzip): all 30 search shards 1.0 MB, palette.json 0.6 MB, the 1870s year
+  files 0.65 MB; a record page with its tree path about 15 KB. The outlier was /digital/2999753/: one page with
+  18,760 thumbnails, 14.9 MB of HTML (1.27 MB gzip). It is now paged, 500 files per page (`DIGITAL_PAGE_SIZE`).
+  Not checked on a real phone.

@@ -1,9 +1,12 @@
-# NAJ sample: 公文録 (Kobun Roku), Meiji 1-3
+# NAJ sample: 公文録 (Meiji 1-3) and three further fonds
 
 Sample records for archives-lite, taken from the catalogue of the National Archives of Japan (NAJ) Digital Archive.
 
 - Source: https://www.digital.archives.go.jp/ (SPARQL endpoint `https://www.digital.archives.go.jp/sparql`)
 - Fonds: 第一類 公文録 (fonds/2999753) and its sub-fonds 公文録・明治元年 (568363), 明治2年 (568355), 明治3年 (568358).
+  Added later on 2026-12-10, so the demo lists several collections: 第一類 公文別録 (fonds/2999816), 第四類 上書建白書 (fonds/2999881)
+  and 第二類 巡幸録 (fonds/1068803), all in the same group 太政官・内閣関係 (fonds/567818) and each fonds -> file -> item.
+  公文別録 has a thumbnail but no IIIF manifest for nearly all records (10 of 6,398 have one).
 - Terms: https://www.digital.archives.go.jp/secondary-use (catalogue data is CC0; digital content may be used freely, with credit).
 - Credit: 国立公文書館所蔵 + title, reference code, URI. Every row carries the credit and its NAJ URI in `notes`.
 - Retrieved: 2026-12-10.
@@ -25,7 +28,7 @@ The catalogue data was rearranged by us; it is not NAJ's own publication format 
 
 | File | Rows | Content |
 |---|---|---|
-| `records.csv` | 18,765 | 1 fonds, 3 series, 451 files, 18,310 items |
+| `records.csv` | 28,074 | 4 fonds, 3 series, 836 files, 27,231 items |
 | `quickstart/records.csv` | 415 | fonds, 明治2年 series, its 33 smallest files (by item count), their 380 items |
 | `examples/info-json.csv` | 3 | three items that use `iiif_info` (IIIF Image API info.json) instead of `iiif_manifest` |
 | `site.yml` | | site settings |

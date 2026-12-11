@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build the NAJ sample CSVs (公文録 明治元〜3年) from the NAJ SPARQL endpoint.
+// Build the NAJ sample CSVs (公文録 明治元〜3年, 公文別録, 上書建白書, 巡幸録) from the NAJ SPARQL endpoint.
 // Usage: node scripts/naj/build-naj-sample.mjs
 // Raw SPARQL responses are cached in samples/naj/cache/ (git-ignored); reruns are offline.
 // Uses curl because Node fetch / Python urllib got HTTP 400 from the endpoint.
@@ -19,6 +19,9 @@ const BASE = 'http://www.digital.archives.go.jp/';
 const PAGE = 2000;
 const TOP = '2999753'; // 第一類 公文録
 const YEARS = ['568363', '568355', '568358']; // 明治元, 2, 3
+// Further fonds of the same group (太政官・内閣関係), each fonds -> file -> item, so the demo lists several collections.
+const EXTRA = ['2999816', '2999881', '1068803']; // 第一類 公文別録, 第四類 上書建白書, 第二類 巡幸録
+const ROOTS = [TOP, ...EXTRA];
 const PREDS = {
   title: 'http://purl.org/dc/terms/title',
   ident: 'http://purl.org/dc/terms/identifier',
@@ -64,9 +67,9 @@ function add(rows, pred) {
     (r[pred] ||= []).push(o);
   }
 }
-const fondsValues = `VALUES ?s { ${[TOP, ...YEARS].map((i) => `<${BASE}fonds/${i}>`).join(' ')} }`;
+const fondsValues = `VALUES ?s { ${[...ROOTS, ...YEARS].map((i) => `<${BASE}fonds/${i}>`).join(' ')} }`;
 for (const p of Object.keys(PREDS)) add(collect('fonds', fondsValues, p), p);
-for (const y of YEARS) {
+for (const y of [...YEARS, ...EXTRA]) {
   for (const p of Object.keys(PREDS)) {
     add(collect(`files-${y}`, `?s <${PREDS.parent}> <${BASE}fonds/${y}> .`, p), p);
     add(collect(`items-${y}`, `?f <${PREDS.parent}> <${BASE}fonds/${y}> . ?s <${PREDS.parent}> ?f .`, p), p);
@@ -79,7 +82,7 @@ const rows = [];
 for (const [uri, r] of recs) {
   const kind = uri.slice(BASE.length).split('/')[0];
   const id = idOf(uri);
-  const level = kind === 'fonds' ? (id === TOP ? 'fonds' : 'series') : LEVEL[kind];
+  const level = kind === 'fonds' ? (ROOTS.includes(id) ? 'fonds' : 'series') : LEVEL[kind];
   const parent = (r.parent?.[0] || '').startsWith(BASE) ? idOf(r.parent[0]) : '';
   let start = r.start?.[0] || '';
   let end = r.end?.[0] || '';
@@ -91,7 +94,7 @@ for (const [uri, r] of recs) {
   const see = (r.see || []).find((u) => /\/api\/iiif\/\d+\/manifest\.json$/.test(u)) || '';
   const acc = (r.acc?.[0] || '').replace(/^\d+:/, '');
   rows.push({
-    id, parent_id: id === TOP ? '' : parent, level, identifier: r.ident?.[0] || '', title: r.title?.[0] || '',
+    id, parent_id: ROOTS.includes(id) ? '' : parent, level, identifier: r.ident?.[0] || '', title: r.title?.[0] || '',
     date: dateText,
     date_begin: start, date_end: end, extent: '', scope_content: '', access_conditions: acc,
     notes: `国立公文書館所蔵／目録データ（CC0）を並べ替えて作成。${uri.replace('http:', 'https:')}`,
@@ -103,7 +106,8 @@ for (const [uri, r] of recs) {
 const byParent = new Map();
 for (const r of rows) (byParent.get(r.parent_id) || byParent.set(r.parent_id, []).get(r.parent_id)).push(r);
 const yearOrder = Object.fromEntries(YEARS.map((y, i) => [y, i]));
-const cmp = (a, b) => (a.level === 'series' ? yearOrder[a.id] - yearOrder[b.id]
+const rootOrder = Object.fromEntries(ROOTS.map((r, i) => [r, i]));
+const cmp = (a, b) => (a.level === 'fonds' ? rootOrder[a.id] - rootOrder[b.id] : a.level === 'series' ? yearOrder[a.id] - yearOrder[b.id]
   : a.identifier < b.identifier ? -1 : a.identifier > b.identifier ? 1 : Number(a.id) - Number(b.id));
 const ordered = [];
 (function walk(pid) {
