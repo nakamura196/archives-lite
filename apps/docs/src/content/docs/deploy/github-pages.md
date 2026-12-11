@@ -39,6 +39,14 @@ node scripts/fetch-image-sizes.mjs site
 
 This writes `site/image-sizes.json`, fetching 4 images at a time; run it again to resume or to retry failures. Set `IMAGE_SIZES=cache-only` on the build (the demo workflow does) so that it never fetches a size and uses only this file. An image missing from the file is still shown, but without a size and without a generated IIIF manifest.
 
+**The image shown when a page is shared.** A record with a picture shows its first picture when its link is shared on social media or in chat (Open Graph). A small one, under 600 px wide, is shown as a small card beside the text. Every other page shows the site's image. By default this is a generic picture without the site's name. To make one with the name and agency from `site.yml`, run this once and commit the result:
+
+```sh
+node scripts/make-og-image.mjs site
+```
+
+This writes `site/og-image.png` (1200×630). You may put any PNG of that size there instead, such as one drawn by your designer. The script needs a Japanese font installed (it tries Hiragino Sans, then Noto Sans CJK JP; choose another with `--font`). The build itself draws nothing.
+
 Two things to know:
 
 - **`robots.txt` has no effect under a sub-path.** Crawlers read only `https://<owner>.github.io/robots.txt`, at the root of the domain, which you do not control. The file is still written, and the sitemap is still reachable at `/<repo>/sitemap.xml`.

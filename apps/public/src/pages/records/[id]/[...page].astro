@@ -6,7 +6,7 @@ import RecordItem from "../../../components/RecordItem.astro";
 import RecordBody from "../../../components/RecordBody.astro";
 import type { ArchivalRecord } from "@archives-lite/core";
 import { LEVEL_LABELS, label } from "@archives-lite/core";
-import { pageRecords, ancestors, children, hasOwnPage, filesOf, filesUnder, leafPages, hasManifest, manifestPath, externalManifestOf } from "../../../lib/data.ts";
+import { pageRecords, ancestors, children, hasOwnPage, filesOf, filesUnder, leafPages, hasManifest, manifestPath, externalManifestOf, isImage, fileUrl } from "../../../lib/data.ts";
 import Cite from "../../../components/Cite.astro";
 import Pager from "../../../components/Pager.astro";
 import { siblings } from "../../../lib/viz.ts";
@@ -40,9 +40,12 @@ const root = trail[0] ?? r;
 const rootKids = children.get(root.id)?.length ?? 0;
 const rootFiles = filesUnder(root.id).length;
 const sib = theme === "aspace" && n === 1 && r.parent_id != null ? siblings(r) : null;
+// The record's first picture becomes its link-preview image.
+const pic = filesOf(r.id).find((d) => isImage(d) && fileUrl(d));
+const image = pic ? { url: fileUrl(pic)!, width: pic.width, height: pic.height, alt: r.title } : undefined;
 const href = (x: ArchivalRecord) => (hasOwnPage(x) ? withBase(recordPath(x.id)) : null);
 ---
-<Base title={n > 1 ? `${r.title}（${ui.children} ${n} / ${pages} 頁）` : r.title} description={n > 1 ? `${recordDescription(r)}（${ui.children} ${n} / ${pages} 頁）` : recordDescription(r)} ogType="article" jsonld={n === 1 ? recordLd(r) : []} manifest={n === 1 ? (externalManifestOf(r.id) ?? (hasManifest(r.id) ? absoluteUrl(manifestPath(r.id)) : undefined)) : undefined} rec={n === 1 ? { id: r.id, title: r.title, level: label(LEVEL_LABELS, r.level, lang) } : undefined}>
+<Base title={n > 1 ? `${r.title}（${ui.children} ${n} / ${pages} 頁）` : r.title} description={n > 1 ? `${recordDescription(r)}（${ui.children} ${n} / ${pages} 頁）` : recordDescription(r)} ogType="article" image={image} jsonld={n === 1 ? recordLd(r) : []} manifest={n === 1 ? (externalManifestOf(r.id) ?? (hasManifest(r.id) ? absoluteUrl(manifestPath(r.id)) : undefined)) : undefined} rec={n === 1 ? { id: r.id, title: r.title, level: label(LEVEL_LABELS, r.level, lang) } : undefined}>
   <PageHead
     slot="head"
     title={r.title}

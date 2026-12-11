@@ -1,5 +1,5 @@
 ---
-import { siteName, agencyName, ui, version, builtAt, fmtDate, lang, theme, siteUrl } from "../lib/site.ts";
+import { siteName, agencyName, ui, version, builtAt, fmtDate, lang, theme, siteUrl, absoluteUrl } from "../lib/site.ts";
 import { withBase } from "../lib/seo.ts";
 import { navItems, colorCss } from "../lib/display.ts";
 import { basePrefix } from "../lib/url.ts";
@@ -25,12 +25,19 @@ interface Props {
   ogType?: string;
   /** Keep the page out of search engines (search page, 404). */
   noindex?: boolean;
+  /** The page's own picture for link previews (a record's first image). Without it the site's default image is used. */
+  image?: { url: string; width?: number; height?: number; alt?: string };
 }
-const { title, description, ground = false, manifest, rec, jsonld = [], ogType = "website", noindex = false } = Astro.props;
+const { title, description, ground = false, manifest, rec, jsonld = [], ogType = "website", noindex = false, image } = Astro.props;
 const fullTitle = title ? `${title} | ${siteName}` : siteName;
 const desc = description ?? `${agencyName} が所蔵する資料の目録「${siteName}」。資料群の構成をたどるか、ことばで探せます。`;
 const canonical = siteUrl + Astro.url.pathname;
-const ogImage = siteUrl + withBase("/og-default.png");
+// /og.png is the site's own default image (og-image.png in the site folder) or the generic one; see pages/og.png.ts.
+const ogImage = image ? absoluteUrl(image.url) : siteUrl + withBase("/og.png");
+const ogW = image ? image.width : 1200;
+const ogH = image ? image.height : 630;
+// A large card needs a wide picture; a small or unmeasured thumbnail reads better as the small card.
+const card = !image || (image.width ?? 0) >= 600 ? "summary_large_image" : "summary";
 const B = withBase;
 ---
 <!doctype html>
@@ -52,9 +59,10 @@ const B = withBase;
     <meta property="og:site_name" content={siteName} />
     <meta property="og:locale" content="ja_JP" />
     <meta property="og:image" content={ogImage} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
+    {ogW && ogH && <meta property="og:image:width" content={String(ogW)} />}
+    {ogW && ogH && <meta property="og:image:height" content={String(ogH)} />}
+    {image?.alt && <meta property="og:image:alt" content={image.alt} />}
+    <meta name="twitter:card" content={card} />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={desc} />
     <meta name="twitter:image" content={ogImage} />
