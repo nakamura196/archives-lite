@@ -6,7 +6,7 @@ and runs entirely on Cloudflare's free plan (Workers, D1, R2, Access).
 Status: early prototype, usable. The admin app works locally. The public site is a static site that can be built from the admin data or directly from a CSV file (see the CSV template in the documentation).
 
 - Documentation: https://nakamura196.github.io/archives-lite/
-- Demo (28,074 records in 4 collections from the National Archives of Japan sample): https://nakamura196.github.io/archives-lite/demo/
+- Demo (28,074 records in 4 collections from the National Archives of Japan sample): https://nakamura196.github.io/archives-lite-demo/ (its own repository: https://github.com/nakamura196/archives-lite-demo)
 
 License: MIT (see `LICENSE`). Third-party notices: `THIRD_PARTY_NOTICES.md`.
 
