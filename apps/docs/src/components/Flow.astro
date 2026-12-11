@@ -1,0 +1,63 @@
+---
+// "One spreadsheet in, one browsable catalogue out": four real rows of site/records.csv
+// (National Archives of Japan, CC0) and the hierarchy they become. Rows and nodes light up in turn.
+interface Props {
+  lang?: "ja" | "en";
+}
+const { lang = "en" } = Astro.props;
+const ja = lang === "ja";
+
+const rows = [
+  { id: "2999753", parent: "", level: "fonds", title: "第一類　公文録" },
+  { id: "568355", parent: "2999753", level: "series", title: "公文録・明治２年" },
+  { id: "2344267", parent: "568355", level: "file", title: "公文録・明治二年・第五巻・己巳四月～八月・民部官伺" },
+  { id: "2344280", parent: "2344267", level: "item", title: "本官新置等ノ達" },
+];
+const levelLabel: Record<string, string> = ja
+  ? { fonds: "フォンド", series: "シリーズ", file: "ファイル", item: "アイテム" }
+  : { fonds: "Fonds", series: "Series", file: "File", item: "Item" };
+const t = ja
+  ? { build: "ビルド", site: "公開されるサイト", dates: ["", "", "1869-04/1869-08", "1869-04"] }
+  : { build: "build", site: "Published site", dates: ["", "", "1869-04/1869-08", "1869-04"] };
+---
+
+<div class="lp-flow" role="img" aria-label={ja
+  ? "records.csv の 4 行が、フォンド・シリーズ・ファイル・アイテムの 4 段の階層として表示されるまでの図。"
+  : "Four rows of records.csv becoming a four-level hierarchy: fonds, series, file and item."}>
+  <div class="lp-sheet">
+    <div class="lp-sheet-name"><span class="lp-dot"></span>records.csv</div>
+    <table>
+      <thead>
+        <tr><th>id</th><th>parent_id</th><th>level</th><th>title</th></tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr style={`--i:${i}`}>
+            <td>{r.id}</td>
+            <td class="lp-muted">{r.parent || "—"}</td>
+            <td><code>{r.level}</code></td>
+            <td class="lp-ttl">{r.title}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="lp-arrow">
+    <span>{t.build}</span>
+    <svg viewBox="0 0 64 16" aria-hidden="true"><path d="M0 8h60M52 2l8 6-8 6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+  </div>
+
+  <div class="lp-tree">
+    <div class="lp-sheet-name"><span class="lp-dot lp-dot-site"></span>{t.site}</div>
+    <ol>
+      {rows.map((r, i) => (
+        <li style={`--i:${i}`} class={`lp-node lp-lv-${r.level}`}>
+          <span class="lp-badge">{levelLabel[r.level]}</span>
+          <span class="lp-node-title">{r.title}</span>
+          {t.dates[i] && <span class="lp-node-date">{t.dates[i]}</span>}
+        </li>
+      ))}
+    </ol>
+  </div>
+</div>

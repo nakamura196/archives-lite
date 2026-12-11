@@ -1,0 +1,24 @@
+---
+// One feature tile on the landing page. Icons are simple stroked SVGs, no icon library.
+interface Props {
+  title: string;
+  icon: "tree" | "search" | "image" | "print" | "harvest" | "sheet";
+}
+const { title, icon } = Astro.props;
+const paths: Record<Props["icon"], string> = {
+  tree: "M5 4h6M5 4v16M5 10h6M5 16h6M13 4h6M13 10h6M13 16h6",
+  search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 20 20",
+  image: "M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01",
+  print: "M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z",
+  harvest: "M12 4v10M8 10l4 4 4-4M5 16v3h14v-3",
+  sheet: "M4 5h16v14H4zM4 10h16M4 15h16M10 5v14",
+};
+---
+
+<div class="lp-feature">
+  <svg class="lp-feature-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d={paths[icon]} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+  <h3>{title}</h3>
+  <p><slot /></p>
+</div>

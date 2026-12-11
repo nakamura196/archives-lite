@@ -1,0 +1,20 @@
+---
+// A screenshot of the demo in a window frame, with a short caption.
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  caption: string;
+  path: string;
+}
+const { src, alt, caption, path } = Astro.props;
+---
+
+<figure class="lp-shot">
+  <div class="lp-win">
+    <div class="lp-win-bar"><i></i><i></i><i></i><span>{path}</span></div>
+    <Image src={src} alt={alt} widths={[640, 960, 1280]} sizes="(min-width: 64rem) 36rem, 92vw" />
+  </div>
+  <figcaption>{caption}</figcaption>
+</figure>

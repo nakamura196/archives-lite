@@ -16,6 +16,8 @@ export default defineConfig({
       title: PRODUCT_NAME,
       description: "Documentation for a static archival-description site built from a CSV file.",
       favicon: "/favicon.svg",
+      components: { Hero: "./src/components/Hero.astro" },
+      customCss: ["./src/styles/landing.css"],
       defaultLocale: "root",
       locales: {
         root: { label: "English", lang: "en" },

@@ -2,19 +2,62 @@
 title: ドキュメント
 description: 1 つの CSV ファイルから、史料の目録を載せた静的サイトを作ります。プロジェクトのドキュメントです。
 template: splash
+tableOfContents: false
 hero:
-  tagline: 1 つの表計算ファイルから作る、史料目録のための小さな静的サイトです。
+  title: 一枚の表から、<br />史料の目録サイトへ。
+  tagline: フォンドからアイテムまで階層をたどれて、日本語で探せる目録サイトを、CSV ファイル 1 つから作ります。公開に要るのは静的なホスティングだけで、サーバもデータベースも動かしません。
   actions:
-    - text: はじめに
+    - text: はじめる
       link: /ja/getting-started/
-      icon: right-arrow
+    - text: デモを見る
+      link: https://nakamura196.github.io/archives-lite/demo/
+      variant: secondary
 ---
 
 import { Aside } from "@astrojs/starlight/components";
+import Section from "../../../components/Section.astro";
+import Flow from "../../../components/Flow.astro";
+import Feature from "../../../components/Feature.astro";
+import Btn from "../../../components/Btn.astro";
+import Shot from "../../../components/Shot.astro";
+import record from "../../../assets/demo-record.jpg";
+import search from "../../../assets/demo-search.jpg";
 
-**%%PRODUCT%%** は、史料群・シリーズ・ファイル・アイテムの目録を、階層をたどれる静的なウェブサイトとして公開します。日本語の検索にも対応しています。
+<Section label="仕組み" title="行を書けば、階層になる。" lead="1 行が 1 件の記述です。<code>parent_id</code> に親の <code>id</code> を書くと、その行は親の下に入ります。ビルドすると、フォンド・シリーズ・ファイル・アイテムをたどれるページになります。">
+  <Flow lang="ja" />
+</Section>
 
-国立公文書館のサンプル全件（4 資料群・28,074 件）から作ったデモは [/demo/](https://nakamura196.github.io/archives-lite/demo/) で見られます。
+<div class="lp-stats">
+  <p class="lp-stat"><strong>28,074</strong><span>デモに収めた記述の件数</span></p>
+  <p class="lp-stat"><strong>4</strong><span>資料群（国立公文書館のサンプル）</span></p>
+  <p class="lp-stat"><strong>49,716</strong><span>結び付けた画像・ファイル</span></p>
+  <p class="lp-stat"><strong>0</strong><span>公開に要るサーバの台数</span></p>
+</div>
+
+<Section label="できること" title="目録に要るものは、最初からそろっています。">
+  <div class="lp-features">
+    <Feature icon="tree" title="階層をたどる">各記述のページに、上位への道筋と、同じ資料群の構成が出ます。前後の記述へも移れます。</Feature>
+    <Feature icon="search" title="日本語で探す">語の区切りを気にせず、部分一致で探せます。旧字・異体字の揺れも吸収します。種別や資料群、年の範囲で絞り込めます。</Feature>
+    <Feature icon="image" title="画像と IIIF">記述に画像を結び付けられます。IIIF マニフェストも書き出すので、ほかのビューアでも開けます。</Feature>
+    <Feature icon="print" title="印刷用の目録">資料群ごとに、全記述を 1 つにまとめたページがあります。ブラウザから PDF として保存できます。</Feature>
+    <Feature icon="harvest" title="ハーベストに応える">OAI-PMH の応答を、ビルドのときにファイルとして書き出します。受け口には小さな仕組みを 1 つ足します。</Feature>
+    <Feature icon="sheet" title="Excel のままでよい">Excel や Google スプレッドシートで作った表を、そのまま使えます。誤りがあれば、行と列を示してビルドが止まります。</Feature>
+  </div>
+</Section>
+
+<Section label="デモ" title="実際の目録で、確かめられます。" lead="国立公文書館が CC0 で公開している目録データから作ったデモです。">
+  <div class="lp-shots">
+    <Shot src={record} path="/demo/records/2344267/" alt="記述のページ。公文録・明治二年・第五巻の題名、上位への道筋、左に資料群の構成、右に年代や利用条件が並ぶ。" caption="記述のページ。左の構成から、上下の記述へ移れます。" />
+    <Shot src={search} path="/demo/search/" alt="「太政官」の検索結果。23,319 件がヒットし、右に種別と資料群の絞り込みが並ぶ。" caption="「太政官」で検索した結果。右側で種別や資料群に絞り込めます。" />
+  </div>
+</Section>
+
+<Section tone="paper" label="はじめかた" title="表を用意すれば、あとは GitHub が公開します。" lead="テンプレートから自分のリポジトリを作り、<code>site/records.csv</code> を差し替えてコミットします。数分後に、自分の目録サイトが開きます。">
+  <div class="lp-actions">
+    <Btn href="/ja/getting-started/">手順を読む</Btn>
+    <Btn href="/ja/data/columns/" ghost>CSV の列を見る</Btn>
+  </div>
+</Section>
 
 <Aside type="caution" title="現在の状況">
 試作の段階です。CSV ファイルからサイトを作るテンプレートへ作り替えていく予定です。まだ実装していない機能の説明には「予定 — まだ実装されていません」と表示しています。

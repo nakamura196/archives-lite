@@ -2,19 +2,62 @@
 title: Documentation
 description: Build a static archival-description site from one CSV file. Project documentation.
 template: splash
+tableOfContents: false
 hero:
-  tagline: A small static site for archival descriptions, built from one spreadsheet.
+  title: One spreadsheet.<br />A browsable archive.
+  tagline: Build a finding-aid site, from fonds down to item, with Japanese-aware search, out of a single CSV file. All it needs to go live is static hosting; no server or database runs behind it.
   actions:
-    - text: Getting started
-      link: getting-started/
-      icon: right-arrow
+    - text: Get started
+      link: /getting-started/
+    - text: See the demo
+      link: https://nakamura196.github.io/archives-lite/demo/
+      variant: secondary
 ---
 
-A live demo built from the full National Archives of Japan sample (28,074 records in 4 collections) is at [/demo/](https://nakamura196.github.io/archives-lite/demo/).
-
 import { Aside } from "@astrojs/starlight/components";
+import Section from "../../components/Section.astro";
+import Flow from "../../components/Flow.astro";
+import Feature from "../../components/Feature.astro";
+import Btn from "../../components/Btn.astro";
+import Shot from "../../components/Shot.astro";
+import record from "../../assets/demo-record.jpg";
+import search from "../../assets/demo-search.jpg";
 
-**%%PRODUCT%%** shows an archive's finding aid (fonds, series, files, items) as a static website with hierarchical browsing and Japanese-aware search.
+<Section label="How it works" title="Write rows, get a hierarchy." lead="Each row is one description. Put a parent's <code>id</code> in <code>parent_id</code> and the row sits beneath it. The build turns the rows into pages you can browse from fonds through series and file to item.">
+  <Flow lang="en" />
+</Section>
+
+<div class="lp-stats">
+  <p class="lp-stat"><strong>28,074</strong><span>descriptions in the demo</span></p>
+  <p class="lp-stat"><strong>4</strong><span>collections (National Archives of Japan sample)</span></p>
+  <p class="lp-stat"><strong>49,716</strong><span>linked images and files</span></p>
+  <p class="lp-stat"><strong>0</strong><span>servers needed to publish</span></p>
+</div>
+
+<Section label="Features" title="What a finding aid needs, from the start.">
+  <div class="lp-features">
+    <Feature icon="tree" title="Browse the hierarchy">Every description shows its path up the tree and the arrangement of its collection, with links to the previous and next descriptions.</Feature>
+    <Feature icon="search" title="Search in Japanese">Substring search with no word segmentation, folding of old and variant kanji, and filters for level, collection and year range.</Feature>
+    <Feature icon="image" title="Images and IIIF">Attach images to descriptions. IIIF manifests are written too, so other viewers can open them.</Feature>
+    <Feature icon="print" title="Printable finding aid">Each collection has one page with all of its descriptions, ready to print or save as PDF from the browser.</Feature>
+    <Feature icon="harvest" title="Ready for harvesting">OAI-PMH responses are written as files at build time. A small request router in front of them answers harvesters.</Feature>
+    <Feature icon="sheet" title="Keep using Excel">Spreadsheets from Excel or Google Sheets work as they are. On an error the build stops and names the row and column.</Feature>
+  </div>
+</Section>
+
+<Section label="Demo" title="Try it on a real catalogue." lead="The demo is built from catalogue data published under CC0 by the National Archives of Japan.">
+  <div class="lp-shots">
+    <Shot src={record} path="/demo/records/2344267/" alt="A description page: the title of a Kōbunroku volume from 1869, its path up the hierarchy, the collection arrangement on the left and dates and access conditions on the right." caption="A description page. Move up and down the arrangement on the left." />
+    <Shot src={search} path="/demo/search/" alt="Search results for 太政官 (Dajōkan): 23,319 hits, with filters for level and collection on the right." caption="Results for 太政官 (Dajōkan), narrowed by level or collection on the right." />
+  </div>
+</Section>
+
+<Section tone="paper" label="Getting started" title="Prepare the spreadsheet; GitHub publishes the rest." lead="Create your own repository from the template, replace <code>site/records.csv</code> and commit. A few minutes later your catalogue site is live.">
+  <div class="lp-actions">
+    <Btn href="/getting-started/">Read the steps</Btn>
+    <Btn href="/data/columns/" ghost>See the CSV columns</Btn>
+  </div>
+</Section>
 
 <Aside type="caution" title="Status">
 This is an early prototype. The project is moving towards a template that builds the site from a CSV file. Pages that describe features not yet implemented are marked "Planned — not implemented yet".

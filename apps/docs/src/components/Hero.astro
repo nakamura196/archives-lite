@@ -1,0 +1,49 @@
+---
+// Landing hero: copy and actions on the left, a stack of demo screenshots on the right.
+// Replaces Starlight's default Hero (see astro.config.mjs). Text comes from the page's `hero` frontmatter.
+import { Image } from "astro:assets";
+const PAGE_TITLE_ID = "_top"; // Starlight's page-title anchor
+import home from "../assets/demo-home.jpg";
+import record from "../assets/demo-record.jpg";
+import search from "../assets/demo-search.jpg";
+import Btn from "./Btn.astro";
+
+const route = Astro.locals.starlightRoute;
+const data = route.entry.data;
+const lang = route.lang;
+const { title = data.title, tagline, actions = [] } = data.hero || {};
+const alt =
+  lang === "ja"
+    ? "デモサイトのトップページ。国立公文書館の 4 資料群・28,074 件の目録を、検索欄と件数とともに示している。"
+    : "Home page of the demo site: the catalogue of 4 National Archives of Japan collections (28,074 records), with a search box and counts.";
+const eyebrow = lang === "ja" ? "史料目録のための静的サイト" : "Static sites for archival description";
+---
+
+<div class="lp-hero">
+  <div class="lp-hero-copy">
+    <p class="lp-eyebrow">{eyebrow}</p>
+    <h1 id={PAGE_TITLE_ID} data-page-title set:html={title} />
+    {tagline && <p class="lp-tagline" set:html={tagline} />}
+    {
+      actions.length > 0 && (
+        <div class="lp-actions">
+          {actions.map(({ link, text, variant }, i) => (
+            <Btn href={link} ghost={variant === "secondary" || i > 0}>{text}</Btn>
+          ))}
+        </div>
+      )
+    }
+  </div>
+  <div class="lp-stack">
+    <figure class="lp-win lp-win-3">
+      <Image src={search} alt="" widths={[640, 960]} sizes="(min-width: 64rem) 30rem, 80vw" loading="eager" />
+    </figure>
+    <figure class="lp-win lp-win-2">
+      <Image src={record} alt="" widths={[640, 960]} sizes="(min-width: 64rem) 30rem, 80vw" loading="eager" />
+    </figure>
+    <figure class="lp-win lp-win-1">
+      <div class="lp-win-bar"><i></i><i></i><i></i><span>/demo/</span></div>
+      <Image src={home} alt={alt} widths={[640, 960, 1280]} sizes="(min-width: 64rem) 34rem, 90vw" loading="eager" fetchpriority="high" />
+    </figure>
+  </div>
+</div>

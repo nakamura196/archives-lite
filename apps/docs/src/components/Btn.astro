@@ -1,0 +1,15 @@
+---
+// A landing-page button. Site-relative links ("/ja/...") get the deploy base prepended.
+interface Props {
+  href: string;
+  ghost?: boolean;
+}
+const { href, ghost = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const url = href.startsWith("/") && !href.startsWith(base + "/") ? base + href : href;
+---
+
+<a class:list={["lp-btn", ghost ? "lp-btn-ghost" : "lp-btn-primary"]} href={url}>
+  <slot />
+  <span aria-hidden="true" class="lp-btn-arrow">→</span>
+</a>

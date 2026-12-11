@@ -1,0 +1,17 @@
+---
+// A landing-page section: small label, heading, optional lead, then content.
+interface Props {
+  label?: string;
+  title: string;
+  lead?: string;
+  tone?: "plain" | "paper";
+}
+const { label, title, lead, tone = "plain" } = Astro.props;
+---
+
+<section class:list={["lp-section", `lp-tone-${tone}`]}>
+  {label && <p class="lp-eyebrow">{label}</p>}
+  <h2 set:html={title} />
+  {lead && <p class="lp-lead" set:html={lead} />}
+  <slot />
+</section>
