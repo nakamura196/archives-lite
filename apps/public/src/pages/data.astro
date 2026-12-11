@@ -6,7 +6,8 @@ import { withBase } from "../lib/url.ts";
 import Base from "../layouts/Base.astro";
 import PageHead from "../components/PageHead.astro";
 import DataFieldTable from "../components/DataFieldTable.astro";
-import { records, agents, subjects, roots, filesOf, hasManifest } from "../lib/data.ts";
+import { records, agents, subjects, roots, filesOf, hasManifest, subtree, recordHref, agentsOf, exportedAt } from "../lib/data.ts";
+import { LEVELS, LEVEL_LABELS, label } from "@archives-lite/core";
 import { lang, ui } from "../lib/site.ts";
 import { baseUrl as oaiBase, eadPrefix, oaiEnabled } from "../lib/oai.ts";
 import { findingAidOn, findingAidPath } from "../lib/finding-aid.ts";
@@ -24,6 +25,32 @@ const manifestCount = records.filter((r) => hasManifest(r.id)).length;
 // EAD3 and RiC-O files are written per collection (top-level record), so the example is a collection.
 const sampleId = roots[0]?.id ?? 1;
 const title = t("データ", "Data");
+
+// Reports, counted once at build time (a static site cannot run them on demand; see comparison.md).
+const pct = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "-");
+const year = (s: string | null | undefined) => (s && /^\d{4}/.test(s) ? s.slice(0, 4) : null);
+const hasDate = (r: (typeof records)[number]) => !!(r.date_expression || r.date_begin || r.date_end);
+const collectionRows = roots.map((root) => {
+  const all = subtree(root.id);
+  const years = all.flatMap((r) => [year(r.date_begin), year(r.date_end)]).filter((y): y is string => !!y).sort();
+  return {
+    root,
+    count: all.length,
+    files: all.reduce((n, r) => n + filesOf(r.id).length, 0),
+    span: years.length ? (years[0] === years.at(-1) ? years[0] : `${years[0]}–${years.at(-1)}`) : "",
+    undated: all.filter((r) => !hasDate(r)).length,
+  };
+});
+const levelRows = LEVELS.map((lv) => ({ lv, n: records.filter((r) => r.level === lv).length })).filter((x) => x.n > 0);
+// ISAD(G) 2.4 names six elements as essential for international exchange.
+const essentials = [
+  { name: t("参照コード", "Reference code"), n: records.filter((r) => r.identifier).length },
+  { name: t("タイトル", "Title"), n: records.filter((r) => r.title?.trim()).length },
+  { name: t("作成者（人物・団体の結び付け）", "Creator (linked name)"), n: records.filter((r) => agentsOf(r.id).some((a) => a.role === "creator")).length },
+  { name: t("日付", "Dates"), n: records.filter(hasDate).length },
+  { name: t("数量", "Extent"), n: records.filter((r) => r.extent).length },
+  { name: t("記述のレベル", "Level of description"), n: records.filter((r) => r.level).length },
+];
 ---
 <Base title={title} ground>
   <PageHead slot="head" title={title} />
@@ -39,6 +66,27 @@ const title = t("データ", "Data");
       <li><strong>{fmt(fileCount)}</strong>{t("デジタルオブジェクト", "digital objects")}</li>
     </ul>
 
+    <h2>{t("集計", "Reports")}</h2>
+    <p>{t(`公開データを書き出した時点（${exportedAt.slice(0, 10)}）で数えた値です。`, `Counted when the public data was exported (${exportedAt.slice(0, 10)}).`)}</p>
+    <h3>{t("資料群ごと", "By collection")}</h3>
+    <div class="table-scroll"><table class="data-fields data-report">
+      <thead><tr><th>{ui.collections}</th><th>{t("記述", "Records")}</th><th>{t("ファイル", "Files")}</th><th>{t("年の範囲", "Years")}</th><th>{t("日付なし", "Undated")}</th></tr></thead>
+      <tbody>{collectionRows.map((c) => (
+        <tr><td><a href={withBase(recordHref(c.root))}>{c.root.title}</a></td><td>{fmt(c.count)}</td><td>{fmt(c.files)}</td><td>{c.span}</td><td>{fmt(c.undated)}</td></tr>
+      ))}</tbody>
+    </table></div>
+    <h3>{t("記述のレベルごと", "By level of description")}</h3>
+    <div class="table-scroll"><table class="data-fields data-report">
+      <thead><tr><th>{t("レベル", "Level")}</th><th>{t("記述", "Records")}</th></tr></thead>
+      <tbody>{levelRows.map((x) => <tr><td>{label(LEVEL_LABELS, x.lv, lang)}</td><td>{fmt(x.n)}</td></tr>)}</tbody>
+    </table></div>
+    <h3>{t("ISAD(G) の必須の 6 要素", "The six essential ISAD(G) elements")}</h3>
+    <p>{t("下位の記述は上位の値を引き継ぐことが多いので、割合が低くても誤りとは限りません。", "Lower levels often inherit these from the levels above, so a low share is not necessarily a fault.")}</p>
+    <div class="table-scroll"><table class="data-fields data-report">
+      <thead><tr><th>{t("要素", "Element")}</th><th>{t("記入のある記述", "Records with a value")}</th><th>{t("割合", "Share")}</th></tr></thead>
+      <tbody>{essentials.map((e) => <tr><td>{e.name}</td><td>{fmt(e.n)}</td><td>{pct(e.n, records.length)}</td></tr>)}</tbody>
+    </table></div>
+
     <h2>{t("ダウンロード", "Downloads")}</h2>
     <ul class="data-list">
       {downloads.map(([key, p]) => (
@@ -46,6 +94,7 @@ const title = t("データ", "Data");
       ))}
       {downloads.length === 0 && <li>{t("このサイトには CSV のダウンロードはありません。", "This site offers no CSV download.")}</li>}
       <li>{t("EAD3（XML）。資料群ごと：", "EAD3 (XML), per collection: ")}<a href={withBase(`/ead/${sampleId}.xml`)}><code>/ead/{"{id}"}.xml</code></a> {t("（例）", "(example)")}</li>
+      <li>{t("JSON。資料群ごとに、全記述と人物・団体・主題・ファイル：", "JSON, per collection: every record with its names, subjects and files: ")}<a href={withBase(`/json/${sampleId}.json`)}><code>/json/{"{id}"}.json</code></a> {t("（例）", "(example)")}</li>
       <li>{t("RiC-O（Turtle）。資料群ごと：", "RiC-O (Turtle), per collection: ")}<a href={withBase(`/rico/${sampleId}.ttl`)}><code>/rico/{"{id}"}.ttl</code></a> {t("（例）", "(example)")}</li>
       {manifestCount > 0 && <li>{t(`IIIF マニフェスト（IIIF Presentation 3.0）。画像のある ${fmt(manifestCount)} 件の記述ごと：`, `IIIF manifests (Presentation 3.0), for the ${fmt(manifestCount)} records with images: `)}<code>/iiif/3/{"{id}"}/manifest.json</code></li>}
       {findingAidOn && <li>{t("印刷用の目録（HTML）。資料群ごと：", "Printable finding aid (HTML), per collection: ")}<a href={withBase(findingAidPath(sampleId))}><code>/collections/{"{id}"}/finding-aid/</code></a> {t("（例）", "(example)")}</li>}
