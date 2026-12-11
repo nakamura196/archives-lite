@@ -17,8 +17,8 @@ Only `id` and `title` must exist as columns, and every row needs a `level`. The 
 | `identifier` | Reference code shown to readers. |
 | `title` | **Required.** Title. |
 | `date` | Date as displayed; free text (`1952-1965`, `昭和27年`). |
-| `date_begin`, `date_end` | ISO 8601 bounds (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`) for sorting. If both are empty and `date` is itself an ISO date or interval (`1950`, `1950-04/1951`), they are taken from it. Free text such as `明治〜大正` is left alone. |
-| `extent` | Physical or logical extent. |
+| `date_begin`, `date_end` | ISO 8601 bounds (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`) for sorting. If both are empty and `date` is itself an ISO date or interval (`1950`, `1950-04/1951`), they are taken from it. Free text such as `明治〜大正` is left alone. Several date ranges: separate them with `;` in both columns, the n-th begin going with the n-th end (`1900;1950` and `1910;` mean 1900–1910 and 1950). The page shows `date` as written; sorting and the year filter use the overall span, and EAD gets one `unitdate` per range. |
+| `extent` | Physical or logical extent. Several extents are separated by `;` (`3 boxes; 120 photographs`): the page shows the text as written, and EAD gets one `physdesc` per extent. |
 | `creator_note` | Note on the creator (administrative or biographical history). |
 | `scope_content` | Scope and content. |
 | `arrangement` | System of arrangement. |

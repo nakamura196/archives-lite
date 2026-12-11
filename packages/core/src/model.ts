@@ -24,6 +24,9 @@ export interface ArchivalRecord {
   /** Normalised ISO 8601 bounds (YYYY, YYYY-MM or YYYY-MM-DD) used for sorting and filtering. */
   date_begin: string | null;
   date_end: string | null;
+  /** CSV builds only, when the record has two or more date ranges: each range. date_begin/date_end then hold the overall span. */
+  dates?: { begin: string | null; end: string | null }[];
+  /** Free text; several extents are separated by ";" (extentList). */
   extent: string | null;
   creator_note: string | null;
   scope_content: string | null;
@@ -190,6 +193,11 @@ export interface TreeNode {
 
 export function isLevel(v: unknown): v is Level {
   return typeof v === "string" && (LEVELS as readonly string[]).includes(v);
+}
+
+/** The extents of a record: the extent text split at ";" (ArchivesSpace imports join several extents so). */
+export function extentList(extent: string | null | undefined): string[] {
+  return (extent ?? "").split(";").map((s) => s.trim()).filter(Boolean);
 }
 
 /** Build a parent → children map from a flat list, children sorted by position. */

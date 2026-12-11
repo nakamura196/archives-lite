@@ -108,6 +108,8 @@ export function exportToCsv(data: PublicExport, opts: ToCsvOptions = {}): { file
       id: keyOf.get(r.id)!,
       parent_id: r.parent_id != null && keyOf.has(r.parent_id) ? keyOf.get(r.parent_id)! : "",
       date: r.date_expression ?? "",
+      // Several ranges go back as ";"-separated bounds, the n-th begin with the n-th end.
+      ...(r.dates ? { date_begin: r.dates.map((d) => d.begin ?? "").join(MULTI_SEPARATOR), date_end: r.dates.map((d) => d.end ?? "").join(MULTI_SEPARATOR) } : {}),
       subjects: multi(subs.get(r.id) ?? [], `record ${r.id} subjects`),
       image: multi(cells.image, `record ${r.id} image`),
       iiif_info: cells.iiif_info.join(MULTI_SEPARATOR),

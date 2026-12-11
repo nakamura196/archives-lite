@@ -138,6 +138,41 @@ test("validation names the row and the column", () => {
   assert.match(warn, /row 10 .*Excel date number/);
 });
 
+test("several dates and extents: overall span, ranges kept, EAD3 and the ArchivesSpace sheet, round trip", () => {
+  const r = errorsOf(
+    "id,parent_id,level,title,date,date_begin,date_end,extent,published\n" +
+      "A,,fonds,Top,1900-1910; 1950,1900;1950,1910;,3 boxes; 120 photographs,1\n" + // row 2: two ranges, the second a single year
+      "B,A,file,From date text,1880/1885; 1870,,,,1\n" + // row 3: ISO dates in "date" fill the ranges
+      "C,A,file,Counts differ,,1900;1910;1920,1905;1915,,1\n" + // row 4: error
+      "D,A,file,Reversed,,1900;1950,1910;1940,,1\n", // row 5: second range reversed
+  );
+  assert.match(r.errors.join("\n"), /row 4 \(id "C"\), column date_end: 2 values but date_begin has 3/);
+  assert.match(r.errors.join("\n"), /row 5 \(id "D"\), column date_end: 1940 is before date_begin 1950/);
+  assert.equal(r.errors.length, 2);
+  const ok = errorsOf(
+    "id,parent_id,level,title,date,date_begin,date_end,extent,published\n" +
+      "A,,fonds,Top,1900-1910; 1950,1900;1950,1910;,3 boxes; 120 photographs,1\n" +
+      "B,A,file,From date text,1880/1885; 1870,,,,1\n" +
+      "E,A,file,One date,1920,,,2 冊,1\n" +
+      "F,A,file,Child,,1930;1940,,1 box; 2 maps,1\n", // the sheet holds only the records under the collection
+  );
+  assert.deepEqual(ok.errors, []);
+  const [a, b, e] = ok.data.records;
+  assert.deepEqual([a.date_begin, a.date_end, a.dates], ["1900", "1950", [{ begin: "1900", end: "1910" }, { begin: "1950", end: null }]]);
+  assert.deepEqual([b.date_begin, b.date_end, b.dates], ["1870", "1885", [{ begin: "1880", end: "1885" }, { begin: "1870", end: "1870" }]]);
+  assert.deepEqual([e.date_begin, e.date_end, "dates" in e], ["1920", "1920", false]); // one range: as before
+  const ead = toEad3({ records: ok.data.records, rootId: a.id, agencyName: "A", generatedAt: NOW });
+  assert.match(ead, /<unitdate normal="1900\/1910">1900-1910<\/unitdate>\s*<unitdate normal="1950">1950<\/unitdate>/);
+  assert.match(ead, /<physdesc>3 boxes<\/physdesc>\s*<physdesc>120 photographs<\/physdesc>/);
+  const sheet = exportToAspaceBulk(ok.data, { rootId: a.id });
+  assert.ok(sheet.problems.some((p) => /2 rows have several date ranges/.test(p)));
+  assert.ok(sheet.problems.some((p) => /1 rows have several extents/.test(p)));
+  const { before, after } = roundTrip(ok.data, "x");
+  assert.deepEqual(after, before);
+  const back = csvToExport({ records: table("records.csv", exportToCsv(ok.data).files["records.csv"]), site: readSiteConfig("").site }, { now: NOW });
+  assert.deepEqual(back.data.records.map((x) => x.dates ?? null), ok.data.records.map((x) => x.dates ?? null));
+});
+
 test("unknown columns are errors; agent role columns must be declared", () => {
   const r = errorsOf("id,level,title,editor,tilte\nA,fonds,T,X,\n");
   assert.match(r.errors.join("\n"), /unknown column "editor".*roles/);

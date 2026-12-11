@@ -13,7 +13,7 @@
 // Mapping (ArchivesSpace -> archives-lite):
 //   resource / archival_object -> records (tree rebuilt from parent/resource refs and position)
 //   level: collection -> collection, recordgrp -> fonds, subgrp -> subfonds, class -> series, otherlevel -> item
-//   id_0..id_3 or component_id -> identifier; first date -> date_*; extents -> extent text
+//   id_0..id_3 or component_id -> identifier; all dates -> date_* (overall span) and the date text (each date, "; "); extents -> extent text
 //     ("2 冊": the extent type's display name from scripts/lib/aspace-labels.json in --lang, default ja;
 //     ArchivesSpace's API gives only the code, e.g. volumes)
 //   notes: scopecontent, arrangement, accessrestrict, userestrict, custodhist -> their columns;
@@ -131,8 +131,14 @@ function addRecord(r, parentId, rootId, position, repository = null) {
   const id = nextRec++;
   recId.set(r.uri, id);
   const ident = r.component_id ?? [r.id_0, r.id_1, r.id_2, r.id_3].filter(Boolean).join("-");
-  const d = r.dates?.[0];
-  const [b, e] = [part(d?.begin), part(d?.end ?? d?.begin)];
+  // Every date of the record: D1 holds one range, so it gets the overall span, and the date text names each date.
+  // Creation dates only when the record has any (a "digitized" date is not the date of the material).
+  const created = (r.dates ?? []).filter((d) => d.label === "creation");
+  const ds = (created.length ? created : r.dates ?? []).map((d) => ({ d, b: part(d.begin), e: part(d.end ?? d.begin) }));
+  const starts = ds.map((x) => x.b ?? x.e).filter(Boolean).sort();
+  const stops = ds.map((x) => x.e ?? x.b).filter(Boolean).sort();
+  const [b, e] = [starts[0] ?? null, stops[stops.length - 1] ?? null];
+  const dateText = ds.map(({ d, b: db, e: de }) => d.expression ?? (db && (db === de ? db : `${db}/${de ?? "?"}`))).filter(Boolean).join("; ");
   const cols = { scope_content: [], arrangement: [], access_conditions: [], reproduction_conditions: [], custodial_history: [] };
   const creator = [], other = [];
   for (const n of r.notes ?? []) {
@@ -148,7 +154,7 @@ function addRecord(r, parentId, rootId, position, repository = null) {
   recs.push({
     uri: r.uri, id, parent_id: parentId, root_id: rootId ?? id, repository_id: repository, position,
     level: LEVEL[r.level] ?? "item", identifier: ident || null, title: r.title || r.display_string || "(untitled)",
-    date_expression: d?.expression ?? (b && (b === e ? b : `${b}/${e ?? "?"}`)) ?? null, date_begin: b, date_end: e,
+    date_expression: dateText || null, date_begin: b, date_end: e,
     extent, creator_note: j(creator), scope_content: j(cols.scope_content), arrangement: j(cols.arrangement),
     access_conditions: j(cols.access_conditions), reproduction_conditions: j(cols.reproduction_conditions),
     custodial_history: j(cols.custodial_history), notes: j(other), published: r.publish ? 1 : 0,

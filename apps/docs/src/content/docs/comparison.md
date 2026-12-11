@@ -68,7 +68,6 @@ The last column says why each feature is missing.
 |---|---|---|---|
 | Physical locations and containers (boxes, shelves, barcodes) | Yes | No | Not built yet |
 | Accessions | Yes | No | Not built yet |
-| Several dates and extents per record | Yes | One date, extent as text | Not built yet |
 | Full set of EAD notes | About 30 types | 7 note fields and 15 ISAD(G) fields in CSV; the editor has the 7 only | Not built yet (the rest) |
 | Merging duplicate agents or subjects | Yes, in the staff interface | The build warns about likely duplicates | Editing side (fix the names in the spreadsheet) |
 | Import formats (EAD, MARC and others) | Many | CSV only | Not built yet |
@@ -80,7 +79,7 @@ The last column says why each feature is missing.
 | Roles and permissions per user | Yes | No | Editing side (sharing settings of the sheet, GitHub permissions) |
 | Batch editing, reordering the tree | Yes | No | Editing side (edit columns and row order in the spreadsheet) |
 
-Repositories (with a publish switch for each) and OAI-PMH are supported, so they are not in this table.
+Repositories (with a publish switch for each), OAI-PMH, and several dates and extents per record (separated by `;` in the CSV) are supported, so they are not in this table.
 
 :::note
 RiC-O output (Turtle per record) exists but is experimental. Do not rely on it as a finished mapping. As far as we could find (2026-12-10), neither ArchivesSpace nor AtoM exports RiC-O in its core.

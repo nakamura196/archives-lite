@@ -2,7 +2,7 @@
 // building a large finding aid inside a free-plan Worker would exceed its 10 ms CPU budget.
 
 import type { Agent, AgentRole, ArchivalRecord, Subject } from "./model.ts";
-import { childrenMap } from "./model.ts";
+import { childrenMap, extentList } from "./model.ts";
 
 export interface Ead3Input {
   records: ArchivalRecord[]; // the whole subtree, root included
@@ -43,17 +43,18 @@ function did(r: ArchivalRecord, indent: string): string {
   let out = `${indent}<did>\n`;
   if (r.identifier) out += `${i}<unitid>${escapeXml(r.identifier)}</unitid>\n`;
   out += `${i}<unittitle>${escapeXml(r.title)}</unittitle>\n`;
-  if (r.date_begin || r.date_end) {
-    const attr = r.date_begin && r.date_end && r.date_begin !== r.date_end
-      ? ` normal="${r.date_begin}/${r.date_end}"`
-      : r.date_begin || r.date_end
-        ? ` normal="${r.date_begin ?? r.date_end}"`
-        : "";
-    out += `${i}<unitdate${attr}>${escapeXml(r.date_expression ?? `${r.date_begin ?? ""}/${r.date_end ?? ""}`)}</unitdate>\n`;
-  } else if (r.date_expression) {
-    out += `${i}<unitdate>${escapeXml(r.date_expression)}</unitdate>\n`;
-  }
-  if (r.extent) out += `${i}<physdesc>${escapeXml(r.extent)}</physdesc>\n`;
+  // One <unitdate> per date range. With several ranges the date text goes with each range when it has as many
+  // ";"-separated parts, else it is given once on its own and the ranges carry their normalised form.
+  const ranges = r.dates ?? (r.date_begin || r.date_end ? [{ begin: r.date_begin, end: r.date_end }] : []);
+  const texts = (r.date_expression ?? "").split(";").map((t) => t.trim());
+  const own = ranges.length === 1 || (ranges.length > 1 && texts.length === ranges.length);
+  if (!own && r.date_expression) out += `${i}<unitdate>${escapeXml(r.date_expression)}</unitdate>\n`;
+  ranges.forEach((d, k) => {
+    const normal = d.begin && d.end && d.begin !== d.end ? `${d.begin}/${d.end}` : d.begin ?? d.end;
+    const label = own && r.date_expression ? (ranges.length === 1 ? r.date_expression : texts[k]) : `${d.begin ?? ""}/${d.end ?? ""}`;
+    out += `${i}<unitdate${normal ? ` normal="${normal}"` : ""}>${escapeXml(label)}</unitdate>\n`;
+  });
+  for (const x of extentList(r.extent)) out += `${i}<physdesc>${escapeXml(x)}</physdesc>\n`;
   if (r.creator_note) out += `${i}<origination><name><part>${escapeXml(r.creator_note)}</part></name></origination>\n`;
   out += langmaterial(r, i);
   out += `${indent}</did>\n`;

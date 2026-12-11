@@ -4,7 +4,7 @@
 
 import { LEVELS, type Agent, type ArchivalRecord, type Level, type Subject } from "../model.ts";
 import { LEVEL_LABELS, AGENT_KIND_LABELS } from "../labels.ts";
-import { normaliseDatePart, parseDateRange } from "../dates.ts";
+import { normaliseDatePart, parseDateRange, type DateRange } from "../dates.ts";
 import { foldKanji } from "../kanji-variants.ts";
 import type { Table } from "./text.ts";
 import { BUILTIN_ROLES, type SiteConfig } from "./site.ts";
@@ -324,23 +324,37 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
     if (!title) errors.push(`${at(i, row, "title")}: empty`);
     const identifier = orNull(cell(row, "identifier"));
     if (identifier && SCIENTIFIC.test(identifier)) warnings.push(`${at(i, row, "identifier")}: "${identifier}" looks like scientific notation from Excel`);
-    const dates: Record<"date_begin" | "date_end", string | null> = { date_begin: null, date_end: null };
-    for (const col of ["date_begin", "date_end"] as const) {
-      const v = readDate(cell(row, col), (m) => warnings.push(`${at(i, row, col)}: ${m}`));
-      if (v === undefined) errors.push(`${at(i, row, col)}: "${cell(row, col).trim()}" is not a date (use YYYY, YYYY-MM or YYYY-MM-DD)`);
-      else dates[col] = v;
-    }
+    // Several date ranges: ";" in date_begin and date_end, the n-th begin paired with the n-th end. The record's
+    // date_begin/date_end become the overall span (sorting, the year filter, the timeline); the ranges go to `dates`.
+    const reversed = (r: DateRange) => !!(r.begin && r.end && r.begin.slice(0, r.end.length) > r.end);
+    const bound = (col: "date_begin" | "date_end") => cell(row, col).split(MULTI_SEPARATOR).map((raw) => {
+      const v = readDate(raw, (m) => warnings.push(`${at(i, row, col)}: ${m}`));
+      if (v === undefined) errors.push(`${at(i, row, col)}: "${raw.trim()}" is not a date (use YYYY, YYYY-MM or YYYY-MM-DD)`);
+      return v ?? null;
+    });
+    const begins = bound("date_begin"), ends = bound("date_end");
+    let ranges: DateRange[] = [];
+    if (begins.length > 1 || ends.length > 1) {
+      if (ends.length > 1 && begins.length !== ends.length) errors.push(`${at(i, row, "date_end")}: ${ends.length} values but date_begin has ${begins.length}; give one end for each begin (or leave date_end empty)`);
+      else ranges = begins.map((begin, k) => ({ begin, end: ends.length > 1 ? ends[k] : null }));
+    } else ranges = [{ begin: begins[0], end: ends[0] }];
     const date_expression = orNull(cell(row, "date"));
-    // Only an ISO date or interval in "date" fills empty bounds; other text ("昭和初期") is left as display text.
-    if (!dates.date_begin && !dates.date_end && date_expression && /^[\d\-/]+$/.test(date_expression)) {
-      const r = parseDateRange(date_expression);
+    // Only ISO dates or intervals in "date" fill empty bounds; other text ("昭和初期") is left as display text.
+    if (ranges.every((r) => !r.begin && !r.end) && date_expression && /^[\d\-/;\s]+$/.test(date_expression)) {
+      const parsed = date_expression.split(MULTI_SEPARATOR).map((p) => p.trim()).filter(Boolean).map((p) => parseDateRange(p));
       // A reversed interval typed in "date" (e.g. 1868-10/1868-08) stays display text only: a warning, not an
       // error, since the cataloguer did not fill the bound columns and we should not guess which end is wrong.
-      if (r.begin && r.end && r.begin.slice(0, r.end.length) > r.end) warnings.push(`${at(i, row, "date")}: ${date_expression} ends before it begins; kept as text, no year range`);
-      else { dates.date_begin = r.begin; dates.date_end = r.end; }
+      if (parsed.some(reversed)) warnings.push(`${at(i, row, "date")}: ${date_expression} ends before it begins; kept as text, no year range`);
+      else ranges = parsed;
     }
-    const { date_begin: b, date_end: e } = dates;
-    if (b && e && b.slice(0, e.length) > e) errors.push(`${at(i, row, "date_end")}: ${e} is before date_begin ${b}`);
+    ranges.forEach((r) => { if (reversed(r)) errors.push(`${at(i, row, "date_end")}: ${r.end} is before date_begin ${r.begin}`); });
+    ranges = ranges.filter((r) => r.begin || r.end);
+    const dates: Pick<ArchivalRecord, "date_begin" | "date_end" | "dates"> = { date_begin: ranges[0]?.begin ?? null, date_end: ranges[0]?.end ?? null };
+    if (ranges.length > 1) {
+      const starts = ranges.map((r) => (r.begin ?? r.end)!).sort();
+      const stops = ranges.map((r) => (r.end ?? r.begin)!).sort();
+      Object.assign(dates, { date_begin: starts[0], date_end: stops[stops.length - 1], dates: ranges });
+    }
     const pubRaw = cell(row, "published").trim().toLowerCase();
     let published: 0 | 1 = 1;
     if (FALSE.includes(pubRaw)) published = 0;
@@ -474,6 +488,7 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
     for (const k of order) {
       if (k === "published") for (const x of optional) if (r[x] != null) o[x] = r[x];
       o[k] = r[k];
+      if (k === "date_end" && r.dates) o.dates = r.dates;
     }
     return o as unknown as ArchivalRecord;
   });

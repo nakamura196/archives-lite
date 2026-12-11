@@ -10,7 +10,7 @@
 // Limit: the spreadsheet adds archival objects UNDER AN EXISTING RESOURCE. The collection's root record is
 // not written as a row; it must already exist in ArchivesSpace (identified by its EAD ID or URI).
 
-import { childrenMap, type Agent, type ArchivalRecord, type Subject } from "../model.ts";
+import { childrenMap, extentList, type Agent, type ArchivalRecord, type Subject } from "../model.ts";
 import { iso639b } from "../ead3.ts";
 import type { PublicExport } from "./format.ts";
 import { stringifyCsv } from "./text.ts";
@@ -78,6 +78,8 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
   let creatorNotesMerged = 0;
   let coordinatesLost = 0;
   let extentAsNote = 0;
+  let severalDates = 0;
+  let severalExtents = 0;
 
   for (const { r, depth } of rows) {
     const c: Record<string, string> = {
@@ -100,17 +102,21 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
       if (e) c.end = e;
       c.date_type = e ? "inclusive" : "single";
       if (r.date_expression) c.expression = r.date_expression;
+      if (r.dates) severalDates++;
     }
     // 3.1.5 extent: "<number> <type>" becomes an extent; other text a physical description note.
-    const ext = r.extent?.trim();
+    // The sheet has one extent per row: with several (";"), the first becomes the extent and the rest a note.
+    const exts = extentList(r.extent);
+    const ext = exts[0];
     const m = ext ? /^(\d+(?:\.\d+)?)\s*(\S.*)$/.exec(ext) : null;
     const notes: Record<string, { text: string; label?: string; merged?: boolean }> = {};
     if (m && !ext!.includes("\n")) {
-      c.portion = "whole";
+      c.portion = exts.length > 1 ? "part" : "whole";
       c.number = m[1];
       c.extent_type = m[2];
+      if (exts.length > 1) { notes.physdesc = { text: exts.slice(1).join("; ") }; severalExtents++; }
     } else if (ext) {
-      notes.physdesc = { text: ext };
+      notes.physdesc = { text: exts.join("; ") };
       extentAsNote++;
     }
     // 3.4.3 languages: l_lang, l_lang_2, ...; the note goes with the first.
@@ -230,6 +236,8 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
   if (otherRoles) problems.push(`${otherRoles} agent links with a site-specific role were written with role "creator"`);
   if (creatorNotesMerged) problems.push(`${creatorNotesMerged} rows have both creator_note and notes: both went into the one General note (n_odd)`);
   if (coordinatesLost) problems.push(`${coordinatesLost} rows have latitude/longitude, which the spreadsheet cannot carry (the place is written as a geographic subject)`);
+  if (severalDates) problems.push(`${severalDates} rows have several date ranges; the sheet has one date per row, so their overall span was written (the date text keeps them all)`);
+  if (severalExtents) problems.push(`${severalExtents} rows have several extents; the first became the extent (portion "part") and the others a Physical Description note`);
   if (extentAsNote) problems.push(`${extentAsNote} extents are not "<number> <type>" and were written as a Physical Description note`);
   return { csv: stringifyCsv(out), rows: cells.length, problems, overflow };
 }
