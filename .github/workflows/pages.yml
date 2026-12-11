@@ -58,6 +58,13 @@ jobs:
           <p>デモは <a href="https://nakamura196.github.io/archives-lite-demo/">https://nakamura196.github.io/archives-lite-demo/</a> に移りました。</p>
           </html>
           HTML
+      - name: Forward old demo deep links (/<repo>/demo/...) from the 404 page
+        # GitHub Pages serves 404.html for any missing path, so old record links land here and are sent on.
+        run: |
+          test -f _site/404.html
+          script='<script>(function(){var p=location.pathname.split("/");if(p[2]==="demo")location.replace("https://nakamura196.github.io/archives-lite-demo/"+p.slice(3).join("/")+location.search+location.hash);})();</script>'
+          sed -i "s#<head>#<head>${script}#" _site/404.html
+          grep -q 'archives-lite-demo/"+p.slice(3)' _site/404.html
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: _site
