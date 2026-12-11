@@ -78,15 +78,21 @@ const B = withBase;
     <header class="as-header">
       <div class="as-brand"><a href={withBase("/")}>{siteName}</a></div>
       <nav class="as-nav" aria-label="main">
-        {navItems.map((n) => <a href={withBase(n.path)}>{n.label}</a>)}
-        <form class="as-search" action={withBase("/search/")} method="get" role="search">
-          <span class="kbd-field">
-            <input type="search" name="q" aria-label={ui.search} placeholder="すばやく探す" data-palette />
-            <kbd class="as-kbd" aria-hidden="true">⌘K</kbd>
-          </span>
-          <button type="submit">{ui.search}</button>
-        </form>
+        {/* Open by default, so the links show without JavaScript; on a phone the script below folds them
+            behind the menu button (the button itself is hidden on wider screens). */}
+        <details class="as-menu" open>
+          <summary>{lang === "en" ? "Menu" : "メニュー"}</summary>
+          <div class="as-links">{navItems.map((n) => <a href={withBase(n.path)}>{n.label}</a>)}</div>
+        </details>
       </nav>
+      <form class="as-search" action={withBase("/search/")} method="get" role="search">
+        <span class="kbd-field">
+          <input type="search" name="q" aria-label={ui.search} placeholder="すばやく探す" data-palette />
+          <kbd class="as-kbd" aria-hidden="true">⌘K</kbd>
+        </span>
+        <button type="submit">{ui.search}</button>
+      </form>
+      <script is:inline>(()=>{const m=document.querySelector(".as-menu"),q=matchMedia("(max-width: 36rem)");if(!m)return;const set=()=>{m.open=!q.matches};set();q.addEventListener("change",set);m.addEventListener("keydown",e=>{if(e.key==="Escape"&&q.matches&&m.open){m.open=false;m.querySelector("summary").focus()}})})()</script>
     </header>
     ) : (
     <header class="ds-header">

@@ -8,9 +8,12 @@ import { ui } from "../lib/site.ts";
   <PageHead slot="head" title={ui.search} />
   <div class="surface">
     <form id="search-form" class="search-bar" role="search">
-      <input class="ds-input" id="search-q" type="search" aria-label={ui.search} autofocus />
+      <input class="ds-input" id="search-q" type="search" aria-label={ui.search} />
       <button class="ds-btn" type="submit">{ui.search}</button>
     </form>
+    {/* Cursor in the box only on a computer (mouse) and only before a search: on a phone the keyboard would
+        cover the page, and on a results page the reader wants the results, not the box. */}
+    <script is:inline>if(!location.search&&matchMedia("(pointer: fine)").matches)document.getElementById("search-q")?.focus({preventScroll:true})</script>
     <noscript><p>{ui.noScript}</p></noscript>
     <div class="search-layout">
       <div class="search-main">

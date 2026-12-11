@@ -68,10 +68,14 @@
   content: ""; flex: none; width: 26px; height: 26px; border-radius: var(--c-radius-sm);
   background: var(--c-accent-dark);
 }
-.as-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem; margin-left: auto; }
-.as-nav > a { color: var(--c-sub); font-size: .9rem; font-weight: 500; padding: .45rem .8rem; border-radius: var(--c-radius-sm); text-decoration: none; }
-.as-nav > a:hover { background: var(--c-accent-soft); color: var(--c-accent-dark); }
-.as-search { display: flex; margin-left: .5rem; }
+.as-nav { margin-left: auto; }
+.as-menu > summary { display: none; }
+.as-links { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem; }
+.as-links > a { color: var(--c-sub); font-size: .9rem; font-weight: 500; padding: .45rem .8rem; border-radius: var(--c-radius-sm); text-decoration: none; }
+.as-links > a:hover { background: var(--c-accent-soft); color: var(--c-accent-dark); }
+/* The header's 1rem gap already separates the search from the links; pull it back to the old .65rem so the
+   row still fits at 1280px with a long site name. */
+.as-search { display: flex; margin-left: -.35rem; }
 .as-search input { border: 1px solid var(--c-line-strong); border-right: 0; border-radius: var(--c-radius-sm) 0 0 var(--c-radius-sm); padding: .35rem .7rem; font-size: .875rem; width: 12rem; background: #fff; }
 .as-search input:focus { outline: 0; border-color: var(--c-accent); box-shadow: var(--c-focus-ring); }
 .as-search button { border: 1px solid var(--c-accent-fill); border-radius: 0 var(--c-radius-sm) var(--c-radius-sm) 0; background: var(--c-accent-fill); color: #fff; padding: 0 .8rem; font-size: .875rem; cursor: pointer; }
@@ -211,6 +215,7 @@ button.as-action { font-family: var(--c-font); }
 @media (max-width: 48rem) {
   .as-header { padding: .5rem 1rem; }
   .as-nav { margin-left: 0; }
+  .as-search { margin-left: 0; }
   [data-theme="aspace"] main.ds-container { padding: 1.25rem 1rem 2rem; }
   [data-theme="aspace"] main h1 { font-size: 1.4rem; }
 }
@@ -383,8 +388,26 @@ dialog.palette[open] .palette-box { animation: as-pop .16s ease-out; }
 
 /* Responsive fixes: header search and brand fit a 360px screen; sibling links and recent cards shrink. */
 @media (max-width: 36rem) {
+  /* Phones: the header scrolls away with the page (pinned, it took a fifth of the screen), and the links
+     fold behind a menu button that opens a list under the header. */
+  .as-header { position: relative; }
+  .as-brand { flex: 1 1 0; min-width: 0; }
   .as-brand a { font-size: .95rem; }
-  .as-nav { width: 100%; }
+  .as-nav { margin-left: 0; }
+  .as-menu > summary {
+    display: block; list-style: none; cursor: pointer; padding: .4rem .75rem; font-size: .875rem; font-weight: 500;
+    color: var(--c-text); border: 1px solid var(--c-line-strong); border-radius: var(--c-radius-sm); background: #fff;
+  }
+  .as-menu > summary::-webkit-details-marker { display: none; }
+  .as-menu > summary::before { content: "☰"; margin-right: .35rem; }
+  .as-menu[open] > summary { background: var(--c-accent-soft); border-color: var(--c-accent); }
+  .as-links {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 31; flex-direction: column; align-items: stretch; gap: 0;
+    padding: .25rem var(--c-side, 1rem) .5rem; background: #fff; border-bottom: 1px solid var(--c-line);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, .08);
+  }
+  .as-links > a { padding: .7rem .5rem; font-size: 1rem; border-bottom: 1px solid var(--c-line); border-radius: 0; }
+  .as-links > a:last-child { border-bottom: 0; }
   .as-search { flex: 1 1 100%; margin-left: 0; }
   .as-search input { flex: 1; width: auto; min-width: 0; }
   .as-search .kbd-field { flex: 1 1 auto; }
