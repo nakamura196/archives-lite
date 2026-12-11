@@ -1,0 +1,87 @@
+---
+import { withBase } from "../../../lib/url.ts";
+// "Digital materials" of one collection: every file in its subtree, pictures as a grid, other files as a list.
+// Like the Digital Materials tab of ArchivesSpace's public interface. Pages exist only for collections with files.
+// DIGITAL_PAGE_SIZE files per page: /digital/<id>/, /digital/<id>/page/<n>/ (pictures first, then other files).
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import MediaViewer from "../../../components/MediaViewer.astro";
+import Pager from "../../../components/Pager.astro";
+import type { ArchivalRecord } from "@archives-lite/core";
+import { LEVEL_LABELS, label } from "@archives-lite/core";
+import { roots, filesUnder, fileUrl, isImage, recordHref } from "../../../lib/data.ts";
+import { serviceThumb } from "../../../lib/iiif.ts";
+import { lang, ui, recordPath, agencyName } from "../../../lib/site.ts";
+import { DIGITAL_PAGE_SIZE, pageCount, pageParams, rangeText } from "../../../lib/paging.ts";
+
+type File = { record: ArchivalRecord; d: ReturnType<typeof filesUnder>[number]["d"]; href: string };
+
+export function getStaticPaths() {
+  return roots.flatMap((root) => {
+    const files: File[] = filesUnder(root.id).flatMap(({ record, d }) => {
+      const href = fileUrl(d);
+      return href ? [{ record, d, href }] : [];
+    });
+    if (files.length === 0) return [];
+    const ordered = [...files.filter((f) => isImage(f.d)), ...files.filter((f) => !isImage(f.d))];
+    const pictureCount = files.filter((f) => isImage(f.d)).length;
+    return pageParams(ordered.length, DIGITAL_PAGE_SIZE).map(({ page, n }) => ({
+      params: { id: String(root.id), page },
+      props: { root, ordered, pictureCount, n },
+    }));
+  });
+}
+interface Props { root: ArchivalRecord; ordered: File[]; pictureCount: number; n: number }
+const { root, ordered, pictureCount, n } = Astro.props;
+const pages = pageCount(ordered.length, DIGITAL_PAGE_SIZE);
+const from = (n - 1) * DIGITAL_PAGE_SIZE;
+const shown = ordered.slice(from, from + DIGITAL_PAGE_SIZE);
+const pictures = shown.filter((f) => isImage(f.d));
+const others = shown.filter((f) => !isImage(f.d));
+const otherCount = ordered.length - pictureCount;
+const base = `/digital/${root.id}/`;
+const pageNote = pages > 1 ? `（${n} / ${pages} 頁）` : "";
+---
+<Base title={`${ui.digital}: ${root.title}${pageNote}`} description={`${agencyName} 所蔵「${root.title}」のデジタル資料（画像 ${pictureCount} 件、その他のファイル ${otherCount} 件）。${pageNote}`}>
+  <PageHead
+    slot="head"
+    title={ui.digital}
+    meta={`${ordered.length} 件`}
+    crumbs={[{ href: recordPath(root.id), text: root.title }]}
+  />
+  <div class="surface">
+    <p class="digital-lead">
+      {label(LEVEL_LABELS, root.level, lang)}「<a href={withBase(recordPath(root.id))}>{root.title}</a>」に含まれる画像・ファイルです。
+      画像を押すと、その記述を開きます。
+    </p>
+    {pages > 1 && <p class="list-range">{rangeText(from, shown.length, "（画像、その他のファイルの順）")}</p>}
+    <Pager base={base} page={n} pages={pages} />
+    {pictures.length > 0 && (
+      <ul class="digital-grid">
+        {pictures.map(({ record, d, href }) => (
+          <li>
+            <a href={withBase(recordHref(record))}>
+              <img src={withBase(serviceThumb(d, 400)?.url ?? href)} alt={d.title ?? record.title} loading="lazy" />
+              <span class="digital-title">{record.title}</span>
+              {d.title && d.title !== record.title && <span class="digital-sub">{d.title}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+    {others.length > 0 && (
+      <section class="ds-block">
+        <h2 class="ds-block-title">{ui.otherFiles}<span class="ds-count">{otherCount} 件</span></h2>
+        <ul class="rows media-list">
+          {others.map(({ record, d, href }) => (
+            <li>
+              <MediaViewer d={d} href={href} />
+              <span class="meta"><a href={withBase(recordHref(record))}>{record.title}</a></span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    <Pager base={base} page={n} pages={pages} />
+  </div>
+</Base>

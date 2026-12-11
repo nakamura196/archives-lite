@@ -17,6 +17,12 @@ export const COLLECTION_PAGE_SIZE = 24;
 /** Sort orders of /collections/, each a full set of pages (src/lib/collections.ts). */
 export const COLLECTION_SORTS = 6;
 
+/**
+ * Files per page of /digital/<collection>/. One page per collection held 18,760 thumbnails (15 MB of HTML)
+ * on the NAJ demo, too much for a phone; 500 keeps a page near 400 KB of HTML.
+ */
+export const DIGITAL_PAGE_SIZE = 500;
+
 /** Names per page of the agents and subjects indexes (one line each, so more than ArchivesSpace's 10). */
 export const INDEX_PAGE_SIZE = 50;
 
