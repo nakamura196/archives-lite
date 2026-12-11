@@ -1,0 +1,19 @@
+---
+// Agents index, pages 2 and later (/agents/page/<n>/). See src/lib/indexes.ts.
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import NameIndex from "../../../components/NameIndex.astro";
+import { ui, agencyName } from "../../../lib/site.ts";
+import { INDEX_PAGE_SIZE, agentRows } from "../../../lib/indexes.ts";
+import { pageCount } from "../../../lib/paging.ts";
+
+export function getStaticPaths() {
+  return Array.from({ length: pageCount(agentRows.length, INDEX_PAGE_SIZE) - 1 }, (_, i) => ({ params: { n: String(i + 2) } }));
+}
+const n = Number(Astro.params.n);
+const pages = pageCount(agentRows.length, INDEX_PAGE_SIZE);
+---
+<Base title={`${ui.agents}（${n} / ${pages} 頁）`} description={`${agencyName} の所蔵資料に関係する${ui.agents}の一覧（${n} / ${pages} 頁）。`} ground>
+  <PageHead slot="head" title={ui.agents} meta={`${agentRows.length} 件`} />
+  <NameIndex rows={agentRows} base="/agents/" n={n} placeholder="名前で絞り込む" />
+</Base>

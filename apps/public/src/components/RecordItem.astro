@@ -1,0 +1,18 @@
+---
+import { withBase } from "../lib/url.ts";
+import type { ArchivalRecord } from "@archives-lite/core";
+import { LEVEL_LABELS, label } from "@archives-lite/core";
+import { lang } from "../lib/site.ts";
+import { children, recordHref } from "../lib/data.ts";
+
+interface Props { record: ArchivalRecord; note?: string }
+const { record: r, note } = Astro.props;
+const count = children.get(r.id)?.length ?? 0;
+---
+<li>
+  <span class="level">{label(LEVEL_LABELS, r.level, lang)}</span>
+  <a href={withBase(recordHref(r))}>{r.title}</a>
+  {r.date_expression && <span class="meta">{r.date_expression}</span>}
+  {count > 0 && <span class="meta">（下位 {count}）</span>}
+  {note && <span class="meta">{note}</span>}
+</li>

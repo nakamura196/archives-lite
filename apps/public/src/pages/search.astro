@@ -1,0 +1,48 @@
+---
+import { withBase } from "../lib/url.ts";
+import Base from "../layouts/Base.astro";
+import PageHead from "../components/PageHead.astro";
+import { ui } from "../lib/site.ts";
+---
+<Base title={ui.search} noindex ground>
+  <PageHead slot="head" title={ui.search} />
+  <div class="surface">
+    <form id="search-form" class="search-bar" role="search">
+      <input class="ds-input" id="search-q" type="search" aria-label={ui.search} autofocus />
+      <button class="ds-btn" type="submit">{ui.search}</button>
+    </form>
+    <noscript><p>{ui.noScript}</p></noscript>
+    <div class="search-layout">
+      <div class="search-main">
+        <p id="search-status" class="search-status" aria-live="polite"></p>
+        <div id="search-chips" class="search-chips"></div>
+        <ul id="search-results" class="rows"></ul>
+        <nav id="search-pager" class="search-pager" aria-label="頁送り"></nav>
+      </div>
+      <aside id="search-side" class="search-side" hidden>
+        <form id="search-refine" class="search-refine">
+          <label class="refine-field">並び替え
+            <select class="ds-input" id="search-sort">
+              <option value="">関連性</option>
+              <option value="title">タイトル（昇順）</option>
+              <option value="title-desc">タイトル（降順）</option>
+              <option value="year">年（昇順）</option>
+              <option value="year-desc">年（降順）</option>
+              <option value="id">識別子（昇順）</option>
+              <option value="id-desc">識別子（降順）</option>
+            </select>
+          </label>
+          <fieldset class="refine-years">
+            <legend>年の範囲</legend>
+            <input class="ds-input" id="search-from" type="number" inputmode="numeric" min="1" max="9999" placeholder="開始年" aria-label="開始年" />
+            <span aria-hidden="true">–</span>
+            <input class="ds-input" id="search-to" type="number" inputmode="numeric" min="1" max="9999" placeholder="終了年" aria-label="終了年" />
+            <button class="ds-btn" type="submit">適用</button>
+          </fieldset>
+        </form>
+        <div id="search-facets"></div>
+      </aside>
+    </div>
+  </div>
+  <script is:inline src={withBase("/search.js")} defer></script>
+</Base>

@@ -1,0 +1,56 @@
+---
+import { withBase } from "../lib/url.ts";
+// Title band: page title, optional one-line meta, optional breadcrumb trail.
+// LDAS theme: crumbs above the title in a coloured band. ArchivesSpace theme: title, a badge line
+// (level and identifier), page actions on the right, then the crumbs in a grey band, as in ASpace 4.
+import { theme } from "../lib/site.ts";
+interface Props {
+  title: string; meta?: string; crumbs?: { href: string; text: string }[];
+  /** ArchivesSpace theme only: record level key (badge colour) and identifier. */
+  level?: string; identifier?: string | null; cite?: boolean;
+}
+const { title, meta, crumbs = [], level, identifier, cite = false } = Astro.props;
+---
+{theme === "aspace" ? (
+  <div class="as-titlebar">
+    <div class="as-title-row">
+      <div class="as-information">
+        <h1>{title}</h1>
+        {meta && (
+          <div class="as-badges">
+            <span class:list={["as-badge", level && `as-badge--${level}`]}>{meta}</span>
+            {identifier && <span class="as-identifier">識別子 <span>{identifier}</span></span>}
+          </div>
+        )}
+      </div>
+      {cite && (
+        <div class="as-page-actions">
+          <a class="as-action" href="#cite"><span class="as-action-icon" aria-hidden="true">❝</span>引用</a>
+          <button type="button" class="as-action as-print" onclick="window.print()"><span class="as-action-icon" aria-hidden="true">⎙</span>PDF</button>
+        </div>
+      )}
+    </div>
+    {(crumbs.length > 0 || level) && (
+      <nav class="as-breadcrumb" aria-label="breadcrumbs">
+        <ol>
+          {crumbs.map((c, i) => <li class={i === 0 ? "is-root" : undefined}><span class="as-icon" aria-hidden="true"></span><a href={withBase(c.href)}>{c.text}</a></li>)}
+          <li class="is-current"><span class="as-icon" aria-hidden="true"></span>{title}</li>
+        </ol>
+      </nav>
+    )}
+  </div>
+) : (
+<div class="ds-title-band">
+  <div class="ds-container">
+    {crumbs.length > 0 && (
+      <nav class="breadcrumbs" aria-label="breadcrumbs">
+        <ol>
+          {crumbs.map((c) => <li><a href={withBase(c.href)}>{c.text}</a></li>)}
+        </ol>
+      </nav>
+    )}
+    <h1 class="ds-page-title">{title}</h1>
+    {meta && <p class="ds-page-meta">{meta}</p>}
+  </div>
+</div>
+)}

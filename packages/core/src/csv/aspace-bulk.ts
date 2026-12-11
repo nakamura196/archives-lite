@@ -1,0 +1,255 @@
+// export.json -> ArchivesSpace "Load via Spreadsheet" CSV (bulk import of archival objects).
+//
+// Target: ArchivesSpace v4.2.1 (latest release, 2026-12), template
+// frontend/public/bulk_import_templates/bulk_import_template.csv and the reader in
+// backend/app/lib/bulk_import/import_archival_objects.rb. The reader finds the header row by
+// "ArchivesSpace field code" in the first cell, reads every later row whose first cell is empty, and looks
+// columns up by their code, so only the columns used here are written (any order; a second, human-readable
+// header row is added as in the template). See docs/notes/crosswalk.md for the field mapping and the limits.
+//
+// Limit: the spreadsheet adds archival objects UNDER AN EXISTING RESOURCE. The collection's root record is
+// not written as a row; it must already exist in ArchivesSpace (identified by its EAD ID or URI).
+
+import { childrenMap, type Agent, type ArchivalRecord, type Subject } from "../model.ts";
+import { iso639b } from "../ead3.ts";
+import type { PublicExport } from "./format.ts";
+import { stringifyCsv } from "./text.ts";
+
+export interface AspaceBulkOptions {
+  /** The collection to write (its root record). Default: the only root in the export. */
+  rootId?: number;
+  /** EAD ID of the resource in ArchivesSpace. Default: the root's identifier. */
+  eadId?: string;
+  /** URI of the resource (/repositories/2/resources/1); used instead of the EAD ID when given. */
+  resourceUri?: string;
+}
+
+export interface AspaceBulkResult {
+  csv: string;
+  rows: number;
+  problems: string[];
+  /** Links beyond the template's fixed slots (people 5, families 2, corporate 3, subjects 2). */
+  overflow: { records: number; agentLinks: number; subjectLinks: number; droppedSubjects: number };
+}
+
+/** Slots in the v4.2.1 template. More columns are added when needed: the reader loops over agent slots
+ *  until one is empty (process_agents) and reads subject slots 1..10 (process_subjects). */
+const TEMPLATE_SLOTS = { people: 5, families: 2, corporate_entities: 3, subject: 2 };
+const SUBJECT_MAX = 10;
+const AGENT_TYPE: Record<Agent["kind"], "people" | "families" | "corporate_entities"> = {
+  person: "people", family: "families", corporate: "corporate_entities",
+};
+
+/** Notes are checked as XML by ArchivesSpace (wellformed); plain text must be escaped. */
+const xmlText = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions = {}): AspaceBulkResult {
+  const problems: string[] = [];
+  const ids = new Set(data.records.map((r) => r.id));
+  const roots = data.records.filter((r) => r.parent_id == null || !ids.has(r.parent_id));
+  const root = opts.rootId != null ? data.records.find((r) => r.id === opts.rootId) : roots.length === 1 ? roots[0] : undefined;
+  if (!root) {
+    throw new Error(opts.rootId != null
+      ? `record ${opts.rootId} is not in the export`
+      : `the export has ${roots.length} collections; choose one (rootId / --aspace-root): ${roots.map((r) => `${r.id} ${r.identifier ?? r.title}`).join(", ")}`);
+  }
+  const eadId = opts.resourceUri ? "" : opts.eadId ?? root.identifier ?? "";
+  if (!opts.resourceUri && !eadId) problems.push(`the root record ${root.id} has no identifier; give the resource's EAD ID or URI`);
+
+  const agents = new Map(data.agents.map((a) => [a.id, a]));
+  const subjects = new Map(data.subjects.map((s) => [s.id, s]));
+  const kids = childrenMap(data.records);
+
+  // Rows in tree order, with depth below the root (children of the root = 1).
+  const rows: { r: ArchivalRecord; depth: number }[] = [];
+  const walk = (id: number, depth: number) => {
+    for (const c of kids.get(id) ?? []) {
+      rows.push({ r: c, depth });
+      walk(c.id, depth + 1);
+    }
+  };
+  walk(root.id, 1);
+
+  const cells: Record<string, string>[] = [];
+  const slots = { people: TEMPLATE_SLOTS.people, families: TEMPLATE_SLOTS.families, corporate_entities: TEMPLATE_SLOTS.corporate_entities, subject: TEMPLATE_SLOTS.subject };
+  let langSlots = 1;
+  const overflow = { records: 0, agentLinks: 0, subjectLinks: 0, droppedSubjects: 0 };
+  let otherRoles = 0;
+  let creatorNotesMerged = 0;
+  let coordinatesLost = 0;
+  let extentAsNote = 0;
+
+  for (const { r, depth } of rows) {
+    const c: Record<string, string> = {
+      collection_id: root.identifier ?? "",
+      ead: eadId,
+      res_uri: opts.resourceUri ?? "",
+      title: r.title,
+      unit_id: r.identifier ?? "",
+      hierarchy: String(depth),
+      level: r.level,
+      publish: r.published ? "1" : "0",
+    };
+
+    // 3.1.3 dates
+    if (r.date_begin || r.date_end || r.date_expression) {
+      c.dates_label = "creation";
+      const b = r.date_begin ?? r.date_end;
+      const e = r.date_end && r.date_end !== b ? r.date_end : null;
+      if (b) c.begin = b;
+      if (e) c.end = e;
+      c.date_type = e ? "inclusive" : "single";
+      if (r.date_expression) c.expression = r.date_expression;
+    }
+    // 3.1.5 extent: "<number> <type>" becomes an extent; other text a physical description note.
+    const ext = r.extent?.trim();
+    const m = ext ? /^(\d+(?:\.\d+)?)\s*(\S.*)$/.exec(ext) : null;
+    const notes: Record<string, { text: string; label?: string; merged?: boolean }> = {};
+    if (m && !ext!.includes("\n")) {
+      c.portion = "whole";
+      c.number = m[1];
+      c.extent_type = m[2];
+    } else if (ext) {
+      notes.physdesc = { text: ext };
+      extentAsNote++;
+    }
+    // 3.4.3 languages: l_lang, l_lang_2, ...; the note goes with the first.
+    const langs = (r.language ?? "").split(";").map((x) => x.trim()).filter(Boolean).map(iso639b);
+    langs.forEach((code, i) => (c[i === 0 ? "l_lang" : `l_lang_${i + 1}`] = code));
+    langSlots = Math.max(langSlots, langs.length);
+    if (r.language_note) c.n_langmaterial = xmlText(r.language_note);
+
+    // Notes (ISAD(G) order). One column per note type, so some fields share one.
+    const note = (type: string, text: string | null | undefined, label?: string) => {
+      if (!text?.trim()) return;
+      notes[type] = notes[type]
+        ? { ...notes[type], merged: true, text: `${notes[type].text}\n\n${label ? `${label}: ` : ""}${text}` }
+        : { text, label };
+    };
+    note("bioghist", r.admin_history);
+    note("custodhist", r.custodial_history);
+    note("acqinfo", r.acquisition_source);
+    note("scopecontent", r.scope_content);
+    note("appraisal", r.appraisal);
+    note("accruals", r.accruals);
+    note("arrangement", r.arrangement);
+    note("accessrestrict", r.access_conditions);
+    note("userestrict", r.reproduction_conditions);
+    note("phystech", r.physical_characteristics);
+    note("otherfindaid", r.finding_aids);
+    note("originalsloc", r.originals_location);
+    note("altformavail", r.copies_location);
+    note("relatedmaterial", r.related_materials);
+    note("bibliography", r.publication_note);
+    // 3.2.1 as written: a General note labelled 作成者 (what scripts/import-aspace.mjs reads back).
+    if (r.creator_note && !r.notes) note("odd", r.creator_note, "作成者");
+    else {
+      note("odd", r.notes);
+      if (r.creator_note) {
+        note("odd", r.creator_note, "作成者");
+        creatorNotesMerged++;
+      }
+    }
+    // 3.7.1-3.7.3: archival objects have no description-control fields; all go to processing information.
+    note("processinfo", r.archivist_note);
+    note("processinfo", r.rules_conventions, "Rules or conventions");
+    note("processinfo", r.description_dates, "Date(s) of description");
+    for (const [type, n] of Object.entries(notes)) {
+      c[`n_${type}`] = xmlText(n.text);
+      if (n.label && !n.merged) c[`l_${type}`] = n.label;
+    }
+
+    // Agents: one slot per link, by agent kind. Roles beyond creator/subject/source are written as creator.
+    const used = { people: 0, families: 0, corporate_entities: 0 };
+    let over = false;
+    for (const l of data.recordAgents.filter((x) => x.record_id === r.id)) {
+      const a = agents.get(l.agent_id);
+      if (!a) continue;
+      const t = AGENT_TYPE[a.kind] ?? "people";
+      const n = ++used[t];
+      c[`${t}_agent_header_${n}`] = a.name;
+      const role = l.role === "creator" || l.role === "subject" || l.role === "source" ? l.role : "creator";
+      if (role !== l.role) otherRoles++;
+      c[`${t}_agent_role_${n}`] = role;
+      if (n > TEMPLATE_SLOTS[t]) {
+        overflow.agentLinks++;
+        over = true;
+      }
+      slots[t] = Math.max(slots[t], n);
+    }
+    // Subjects, then the place as a geographic subject (coordinates have no column).
+    const subs: { term: string; type: string; source: string }[] = data.recordSubjects
+      .filter((x) => x.record_id === r.id)
+      .map((x) => subjects.get(x.subject_id))
+      .filter((s): s is Subject => !!s)
+      .map((s) => ({ term: s.term, type: "topical", source: s.scheme?.trim() || "local" }));
+    if (r.place) subs.push({ term: r.place, type: "geographic", source: "local" });
+    if (r.latitude != null) coordinatesLost++;
+    subs.forEach((s, i) => {
+      const n = i + 1;
+      if (n > SUBJECT_MAX) return void overflow.droppedSubjects++;
+      if (n > TEMPLATE_SLOTS.subject) {
+        overflow.subjectLinks++;
+        over = true;
+      }
+      c[`subject_${n}_term`] = s.term;
+      c[`subject_${n}_type`] = s.type;
+      c[`subject_${n}_source`] = s.source;
+      slots.subject = Math.max(slots.subject, Math.min(n, SUBJECT_MAX));
+    });
+    if (over) overflow.records++;
+    cells.push(c);
+  }
+
+  // Header: fixed columns, then slots as far as any row needs them, then the note columns in use.
+  const header = ["collection_id", "ead", "res_uri", "title", "unit_id", "hierarchy", "level", "publish"];
+  for (let i = 1; i <= langSlots; i++) header.push(...(i === 1 ? ["l_lang", "n_langmaterial"] : [`l_lang_${i}`]));
+  header.push("dates_label", "begin", "end", "date_type", "expression", "portion", "number", "extent_type");
+  for (const t of ["people", "families", "corporate_entities"] as const) {
+    for (let n = 1; n <= slots[t]; n++) header.push(`${t}_agent_header_${n}`, `${t}_agent_role_${n}`);
+  }
+  for (let n = 1; n <= slots.subject; n++) header.push(`subject_${n}_term`, `subject_${n}_type`, `subject_${n}_source`);
+  const noteCols = [...new Set(cells.flatMap((c) => Object.keys(c).filter((k) => /^[nl]_/.test(k) && k !== "n_langmaterial")))];
+  const NOTE_ORDER = ["bioghist", "custodhist", "acqinfo", "scopecontent", "appraisal", "accruals", "arrangement", "accessrestrict",
+    "userestrict", "physdesc", "phystech", "otherfindaid", "originalsloc", "altformavail", "relatedmaterial", "bibliography", "odd", "processinfo"];
+  for (const t of NOTE_ORDER) for (const p of ["n_", "l_"]) if (noteCols.includes(p + t)) header.push(p + t);
+
+  const MARKER = "ArchivesSpace field code (please don't edit this row)";
+  const out = [
+    [MARKER, ...header],
+    ["Field name", ...header.map(humanLabel)],
+    ...cells.map((c) => ["", ...header.map((h) => c[h] ?? "")]),
+  ];
+
+  problems.push(`the collection's own record (${root.identifier ?? root.title}) is not a row: the spreadsheet only adds archival objects under the resource, which must already exist in ArchivesSpace`);
+  if (overflow.records) {
+    problems.push(`${overflow.records} rows have more agents or subjects than the template's slots (people 5, families 2, corporate 3, subjects 2): ` +
+      `${overflow.agentLinks} agent and ${overflow.subjectLinks} subject links went into extra slot columns, which the v4.2.1 reader also reads`);
+  }
+  if (overflow.droppedSubjects) problems.push(`${overflow.droppedSubjects} subject links beyond the 10 the reader accepts per row were left out`);
+  if (otherRoles) problems.push(`${otherRoles} agent links with a site-specific role were written with role "creator"`);
+  if (creatorNotesMerged) problems.push(`${creatorNotesMerged} rows have both creator_note and notes: both went into the one General note (n_odd)`);
+  if (coordinatesLost) problems.push(`${coordinatesLost} rows have latitude/longitude, which the spreadsheet cannot carry (the place is written as a geographic subject)`);
+  if (extentAsNote) problems.push(`${extentAsNote} extents are not "<number> <type>" and were written as a Physical Description note`);
+  return { csv: stringifyCsv(out), rows: cells.length, problems, overflow };
+}
+
+/** Second header row, as in the template (informational only; the reader ignores it). */
+function humanLabel(code: string): string {
+  const fixed: Record<string, string> = {
+    collection_id: "Resource Identifier", ead: "EAD ID", res_uri: "Resource URI", title: "Title", unit_id: "Component Unique Identifier",
+    hierarchy: "Hierarchical Relationship", level: "Description Level", publish: "Publish?", l_lang: "Language", n_langmaterial: "Language Note",
+    dates_label: "Date Label", begin: "Date Begin", end: "Date End", date_type: "Date Type", expression: "Date expression",
+    portion: "Extent portion", number: "Extent number", extent_type: "Extent type",
+  };
+  if (fixed[code]) return fixed[code];
+  let m = /^(people|families|corporate_entities)_agent_(header|role)_(\d+)$/.exec(code);
+  if (m) return `${{ people: "Agent", families: "Family Agent", corporate_entities: "Corporate Agent" }[m[1]]}(${m[3]}) ${m[2] === "header" ? "header string" : "Role"}`;
+  m = /^subject_(\d+)_(term|type|source)$/.exec(code);
+  if (m) return `Subject (${m[1]}) ${m[2][0].toUpperCase()}${m[2].slice(1)}`;
+  m = /^l_lang_(\d+)$/.exec(code);
+  if (m) return `Language (${m[1]})`;
+  m = /^([nl])_(.+)$/.exec(code);
+  if (m) return `${m[1] === "l" ? "Label " : ""}${m[2]}`;
+  return code;
+}

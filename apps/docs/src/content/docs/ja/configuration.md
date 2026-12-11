@@ -1,0 +1,64 @@
+---
+title: サイトの設定
+description: 公開サイトの名前・アドレス・ベースパス・オプションを指定する環境変数と、検索エンジン向けの出力を説明します。
+---
+
+## site.yml
+
+`site/site.yml` は、CSV から作るサイトの設定です。どのキーも任意です。未知のキーは誤りになります。打ち間違いが黙って無視されないためです。読めるのは、単純な `key: value` の行、`#` のコメント、1 段の字下げの一覧またはマップだけです。
+
+```yaml
+name: "Example Archive"        # ヘッダーとページの題名に出る
+agency: "Example Library"      # 所蔵機関（全コレクションの所蔵者、IIIF の提供者）
+repository_code: EXL           # その機関の短いコード
+language: ja                   # en または ja（既定は ja）
+theme: ldas                    # ldas または aspace
+agent_kind: corporate          # agents.csv にない人物・団体の種類: person、corporate、family
+roles:                         # records.csv の追加の役割の列と、その表示名
+  photographer: "Photographer / 撮影者"
+```
+
+`roles` は、組み込みの `creator`、`subject`、`source` 以外の役割の列を宣言します。値は表示名で、英語と日本語を ` / ` で区切るか、日本語だけを書きます。単純な一覧（`- photographer`）でも書けます。`base` と `url` もありますが、GitHub Pages ではワークフローがアドレスを設定します。
+
+`npm run build:site` を実行すると、名前・所蔵機関・テーマは下の環境変数になります（自分で設定してあればそちらが優先です）。
+
+## ビルドの設定（環境変数）
+
+公開サイトは `npm run build -w apps/public` で作ります。次の環境変数で結果を変えられます。どれも必須ではありません。
+
+| 変数 | 既定値 | 意味 |
+| --- | --- | --- |
+| `EXPORT_FILE` | `data/export.json` | ビルドが読むデータファイル。作業フォルダからの相対パスです。 |
+| `PUBLIC_SITE_NAME` | サンプルサイトの名前 | サイトの名前。ヘッダーとページの題名に出ます。 |
+| `PUBLIC_AGENCY_NAME` | サンプルの機関名 | 所蔵機関の名前。構造化データや IIIF マニフェストなどに使われます。 |
+| `PUBLIC_SITE_URL` | サンプルサイトのアドレス | サブパスを含まないサイトのアドレス。正規 URL（canonical）、サイトマップ、`robots.txt`、IIIF と RiC-O の識別子、引用欄に使われます。実際のサイトでは必ず指定してください。 |
+| `BASE_PATH` | `/` | GitHub Pages のプロジェクトサイトのような、サブパスで公開するときの接頭辞。[GitHub Pages](/ja/deploy/github-pages/) を見てください。 |
+| `PUBLIC_THEME` | `aspace` | サイトの見た目。`ldas`、または `aspace`（ArchivesSpace 4 の公開画面に近いもの）。 |
+| `HOSTING` | `cloudflare` | `cloudflare` は、Workers Assets の上限（20,000 ファイル）に収まるように作ります。`static`（普通の Web サーバ）には、ファイル数の上限がありません。ほかの値だとビルドが止まります。 |
+| `LEAF_PAGES` | `auto` | いちばん下の階層の記述に、専用のページを作るか。`on` / `off` で固定できます。`auto` は、見積もったファイル数が `HOSTING` の上限に収まれば、すべての記述にページを作ります。収まらなければ、いちばん下の階層の記述は、親のページの `#r<id>` の位置に表示されます。 |
+| `OUT_DIR` | `./dist` | 完成したサイトを書き出す場所。 |
+
+## 検索エンジンと共有
+
+どのページにも、固有の題名、説明、正規 URL（canonical）、Open Graph と Twitter カードのタグ、ファビコン（`favicon.svg`、`favicon-32.png`、`apple-touch-icon.png`）が付きます。ページに固有の画像がないときは、既定の共有用画像（`og-default.png`、1200 x 630）を使います。
+
+- **サイトマップ:** `/sitemap.xml` は、`/sitemap-<n>.xml` の索引です。各ファイルには最大 50,000 件の URL が入ります。載るのは、記述・人物・件名・4 つのトップの一覧の、それぞれ最初のページだけです。検索ページ、404 ページ、並べ替えた資料群の一覧には `noindex` が付きます。
+- **robots.txt:** 検索ページを除いてすべて許可し、サイトマップの場所を示します。サブパスで公開する場合は効きません。
+- **構造化データ（JSON-LD）:** 記述のページには、`Collection`（全宗の場合）または `ArchiveComponent` として、名前・識別子・日付・親・所蔵機関・URL と、パンくずリストが入ります。人物と件名のページには、パンくずリストが入ります。非公開の記述は含まれません。
+
+確かめていないこと: スマートフォンやタブレットの幅で、実際のブラウザでどう見えるか（レイアウトの修正は、マークアップを読んで行ったものです）。構造化データと共有カードの、Google や Facebook の検証ツールでの確認。
+
+## 検索
+
+[検索と閲覧](/ja/search/) を見てください。「國」で「国」が見つかり、逆も同じです。
+
+## 予定: YAML ファイル
+
+YAML の設定ファイルは、まだありません。以下は、含める可能性のある項目の案で、仕様ではありません。現在は、上の環境変数がその役目をしています。
+
+```yaml
+title: Example Archive
+language: ja        # en または ja
+data: records.csv   # ファイルのパス、または公開した Google スプレッドシートの CSV の URL
+base: /my-repo      # <owner>.github.io/<repo>/ で必要。独自ドメインなら空
+```

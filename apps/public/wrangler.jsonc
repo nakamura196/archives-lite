@@ -1,0 +1,15 @@
+{
+  // Public site: static files only (Workers Assets). No Worker code runs, so it uses
+  // none of the free plan's Worker CPU or request quota.
+  // This is a template: replace the hostname (or remove the route) before deploying.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "archives-lite-public",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "archives.example.org", "custom_domain": true }],
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

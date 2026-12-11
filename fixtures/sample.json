@@ -1,0 +1,39 @@
+{
+  "format": "archives-lite-tree",
+  "note": "Fictional sample data for development. Not a real collection.",
+  "collections": [
+    {
+      "level": "fonds",
+      "identifier": "SAMPLE-001",
+      "title": "試験用 写真アルバム資料群",
+      "date": "1952/1978",
+      "extent": "アルバム 2 冊",
+      "creator": "試験記念館",
+      "scope_content": "開発用の架空の資料群。来訪者の記念写真と行事の記録写真をまとめたアルバムからなる。",
+      "children": [
+        {
+          "level": "file",
+          "identifier": "SAMPLE-001-01",
+          "title": "来訪者記念写真アルバム",
+          "date": "1952/1965",
+          "extent": "1 冊（48 葉）",
+          "children": [
+            { "level": "item", "identifier": "SAMPLE-001-01-001", "title": "玄関前での集合写真", "date": "1952-05-03" },
+            { "level": "item", "identifier": "SAMPLE-001-01-002", "title": "庭園を散策する来訪者", "date": "1953-10" },
+            { "level": "item", "identifier": "SAMPLE-001-01-003", "title": "応接間での懇談", "date": "1958" }
+          ]
+        },
+        {
+          "level": "file",
+          "identifier": "SAMPLE-001-02",
+          "title": "行事記録アルバム",
+          "date": "1966/1978",
+          "children": [
+            { "level": "item", "identifier": "SAMPLE-001-02-001", "title": "開館記念式典", "date": "1966-04-01" },
+            { "level": "item", "identifier": "SAMPLE-001-02-002", "title": "写真展の会場風景", "date": "1978-99-99", "notes": "撮影月日は不明。" }
+          ]
+        }
+      ]
+    }
+  ]
+}

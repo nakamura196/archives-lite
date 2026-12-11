@@ -1,0 +1,42 @@
+---
+import { withBase } from "../../../../lib/url.ts";
+// Printable finding aid of one collection: /collections/<id>/finding-aid/ (whole collection) or, for a
+// collection over FA_MAX records, an index there plus /collections/<id>/finding-aid/part/<n>/.
+import Base from "../../../../layouts/Base.astro";
+import FindingAid from "../../../../components/FindingAid.astro";
+import type { ArchivalRecord } from "@archives-lite/core";
+import { plans, FA_MAX, findingAidPath } from "../../../../lib/finding-aid.ts";
+import { ancestors } from "../../../../lib/data.ts";
+import { siteName, agencyName } from "../../../../lib/site.ts";
+
+export function getStaticPaths() {
+  return plans.flatMap((p) => [
+    { params: { id: String(p.root.id), part: undefined }, props: { root: p.root, all: p.all, parts: p.parts, n: 0 } },
+    ...p.parts.map((_, i) => ({ params: { id: String(p.root.id), part: `part/${i + 1}` }, props: { root: p.root, all: p.all, parts: p.parts, n: i + 1 } })),
+  ]);
+}
+interface Props { root: ArchivalRecord; all: ArchivalRecord[]; parts: ArchivalRecord[][]; n: number }
+const { root, all, parts, n } = Astro.props;
+const split = parts.length > 0;
+const depthOf = new Map(all.map((r) => [r.id, ancestors(r).length]));
+const records = split ? parts[n - 1] ?? [] : all;
+const heading = `${root.title}　目録${split && n ? `（${n} / ${parts.length}）` : ""}`;
+const desc = `${agencyName} ${siteName}: ${root.title} の印刷用目録（${all.length} 件の記述）。`;
+---
+<Base title={heading} description={desc} noindex ground>
+  {split && n === 0 ? (
+    <article class="fa-doc">
+      <h1>{root.title}　目録</h1>
+      <p><a href={withBase(`/records/${root.id}/`)}>← {root.title}</a></p>
+      <p>この資料群は {all.length.toLocaleString("ja-JP")} 件の記述があるため、{FA_MAX.toLocaleString("ja-JP")} 件ずつ {parts.length} 部に分けています。各部を開き、ブラウザの印刷機能で紙または PDF にできます。</p>
+      <ol class="fa-parts">
+        {parts.map((ps, i) => <li><a href={withBase(findingAidPath(root.id, i + 1))}>第 {i + 1} 部</a>（{ps.length} 件: {ps[0].identifier ? `${ps[0].identifier} ` : ""}{ps[0].title} から）</li>)}
+      </ol>
+    </article>
+  ) : (
+    <>
+      <FindingAid root={root} records={records} depthOf={depthOf} heading={heading} total={all.length} />
+      {split && <p class="fa-noprint"><a href={withBase(findingAidPath(root.id))}>← 目録の部の一覧</a></p>}
+    </>
+  )}
+</Base>

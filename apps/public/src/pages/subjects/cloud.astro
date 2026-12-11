@@ -1,0 +1,35 @@
+---
+// Subject cloud (/subjects/cloud/): each subject sized by its number of records, in 5 steps.
+// Plain links with the count in the text; no script. Large sites show the 150 most used subjects
+// (the full list is /subjects/); names are shown in name order so the cloud is easy to scan.
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import { subjectRowsByCount } from "../../lib/indexes.ts";
+import { withBase } from "../../lib/url.ts";
+import { ui, agencyName } from "../../lib/site.ts";
+const LIMIT = 150;
+const used = subjectRowsByCount.filter((r) => r.count > 0);
+const top = used.slice(0, LIMIT);
+const max = Math.max(1, ...top.map((r) => r.count));
+const min = Math.min(max, ...top.map((r) => r.count));
+// Size step 1..5 on a log scale between the smallest and largest count shown.
+const step = (n: number) => (max === min ? 3 : 1 + Math.min(4, Math.floor((Math.log(n / min) / Math.log(max / min)) * 5)));
+const ja = new Intl.Collator("ja", { numeric: true });
+const shown = [...top].sort((a, b) => ja.compare(a.name, b.name) || a.id - b.id);
+---
+<Base title={`${ui.subjects}の雲`} description={`${agencyName} の所蔵資料の${ui.subjects}を、資料の多さで大きさを変えて並べた一覧。`} ground>
+  <PageHead slot="head" title={`${ui.subjects}の雲`} meta={`${shown.length} 件`} />
+  <div class="surface">
+    <p>
+      文字が大きい件名ほど、関係する資料が多い件名です。
+      {used.length > top.length ? `資料の多い上位 ${top.length} 件を表示しています。` : ""}
+      すべての件名は<a href={withBase("/subjects/")}>{ui.subjects}の一覧</a>で見られます。
+    </p>
+    {shown.length === 0 && <p>資料に結び付いた件名がありません。</p>}
+    <ul class="cloud">
+      {shown.map((r) => (
+        <li class={`cloud-${step(r.count)}`}><a href={withBase(r.href)}>{r.name}<span class="cloud-n"> （{r.count} 件）</span></a></li>
+      ))}
+    </ul>
+  </div>
+</Base>

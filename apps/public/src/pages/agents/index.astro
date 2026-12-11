@@ -1,0 +1,12 @@
+---
+// Agents index, page 1 (/agents/); later pages in page/[n].astro. See src/lib/indexes.ts.
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import NameIndex from "../../components/NameIndex.astro";
+import { agentRows } from "../../lib/indexes.ts";
+import { ui, agencyName } from "../../lib/site.ts";
+---
+<Base title={ui.agents} description={`${agencyName} の所蔵資料に関係する${ui.agents}の一覧（${agentRows.length} 件）。`} ground>
+  <PageHead slot="head" title={ui.agents} meta={`${agentRows.length} 件`} />
+  <NameIndex rows={agentRows} base="/agents/" n={1} placeholder="名前で絞り込む" />
+</Base>

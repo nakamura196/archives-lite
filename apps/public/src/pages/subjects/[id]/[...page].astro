@@ -1,0 +1,47 @@
+---
+// A subject and the records linked to it, PAGE_SIZE per page: /subjects/<id>/, /subjects/<id>/page/<n>/.
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import LinkedRecord from "../../../components/LinkedRecord.astro";
+import Pager from "../../../components/Pager.astro";
+import type { ArchivalRecord, Subject } from "@archives-lite/core";
+import { subjects, recordsOfSubject } from "../../../lib/data.ts";
+import { ui, subjectPath, siteName, agencyName } from "../../../lib/site.ts";
+import { clip, breadcrumbLd } from "../../../lib/seo.ts";
+import { PAGE_SIZE, pageCount, pageParams, rangeText } from "../../../lib/paging.ts";
+
+export function getStaticPaths() {
+  return subjects.flatMap((s) => {
+    const linked = recordsOfSubject(s.id);
+    return pageParams(linked.length).map(({ page, n }) => ({
+      params: { id: String(s.id), page },
+      props: { subject: s, linked, n },
+    }));
+  });
+}
+interface Props { subject: Subject; linked: ArchivalRecord[]; n: number }
+const { subject: s, linked, n } = Astro.props;
+const pages = pageCount(linked.length);
+const from = (n - 1) * PAGE_SIZE;
+const shown = linked.slice(from, from + PAGE_SIZE);
+const base = subjectPath(s.id);
+const authority = s.authority_uri && /^https?:\/\//i.test(s.authority_uri) ? s.authority_uri : null;
+---
+<Base title={n > 1 ? `${s.term}（${n} / ${pages} 頁）` : s.term} description={clip(`件名「${s.term}」${s.scheme ? `（${s.scheme}）` : ""}に関係する ${agencyName} の所蔵資料 ${linked.length} 件。`) + (n > 1 ? `（${n} / ${pages} 頁）` : "")} jsonld={[breadcrumbLd([{ name: siteName, path: "/" }, { name: ui.subjects, path: "/subjects/" }, { name: s.term, path: base }])]}>
+  <PageHead slot="head" title={s.term} meta={s.scheme ?? undefined} crumbs={[{ href: "/subjects/", text: ui.subjects }]} />
+  {(s.scheme || authority) && (
+    <dl class="fields">
+      {s.scheme && <><dt>典拠の種類</dt><dd>{s.scheme}</dd></>}
+      {authority && <><dt>典拠</dt><dd><a href={authority}>{authority}</a></dd></>}
+    </dl>
+  )}
+  <section class="ds-block">
+    <h2 class="ds-block-title">{ui.relatedRecords}<span class="ds-count">{linked.length} 件</span></h2>
+    {pages > 1 && <p class="list-range">{rangeText(from, shown.length)}</p>}
+    <Pager base={base} page={n} pages={pages} />
+    <ul class="rows">
+      {shown.map((r) => <LinkedRecord record={r} />)}
+    </ul>
+    <Pager base={base} page={n} pages={pages} />
+  </section>
+</Base>

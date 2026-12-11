@@ -1,0 +1,30 @@
+# Display config for the NAJ sample. Use it with:
+#   PUBLIC_DISPLAY_FILE=../../samples/naj/display.yml npx astro build
+# Every part is optional; leave a part out to keep the default.
+
+# Fields shown on a record page, in this order. A bare name keeps the default label.
+# Known fields: identifier, date_expression, extent, creator_note, custodial_history,
+# scope_content, arrangement, access_conditions, reproduction_conditions, notes
+fields:
+  - identifier
+  - scope_content
+  - field: date_expression
+    ja: 年代
+    en: Date
+  - extent
+  - access_conditions
+  - notes
+
+# Header menu, in this order (leave it out to keep the default menu, which adds the timeline,
+# map, data and about pages when they exist). Built-in paths need no label:
+# /collections/ /agents/ /subjects/ /timeline/ /map/ /data/ /about/. Other paths need ja and en, e.g.
+#   - path: /links/
+#     ja: 関連リンク
+#     en: Links
+
+# Accent colour (links and buttons) and its hover colour, as #rgb or #rrggbb.
+# Accent colour (optional). Left unset so the LDAS design keeps its own colours.
+# One accent recolours the whole palette (title band, panels, buttons):
+# colors:
+#   accent: "#8a2d1f"
+#   accent_hover: "#b5432f"

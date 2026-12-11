@@ -1,0 +1,12 @@
+---
+import { withBase } from "../lib/url.ts";
+// One row of the timeline: a label linking to the search page, a bar drawn with CSS, and the count as text.
+interface Props { text: string; href: string; count: number; max: number; unit?: string }
+const { text, href, count, max, unit = "件" } = Astro.props;
+const pct = Math.max(1, Math.round((count / max) * 100));
+---
+<div class="tl-row">
+  <a class="tl-label" href={withBase(href)}>{text}</a>
+  <span class="tl-bar" aria-hidden="true"><span style={`width:${pct}%`}></span></span>
+  <span class="tl-count">{count} {unit}</span>
+</div>

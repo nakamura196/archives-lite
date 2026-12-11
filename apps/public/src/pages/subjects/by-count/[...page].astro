@@ -1,0 +1,20 @@
+---
+// subjects index in count order (/subjects/by-count/, pages /subjects/by-count/page/<n>/): the names with
+// the most linked records first. Not indexed by search engines (same names as /subjects/). See src/lib/indexes.ts.
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import NameIndex from "../../../components/NameIndex.astro";
+import { ui, agencyName } from "../../../lib/site.ts";
+import { INDEX_PAGE_SIZE, subjectRowsByCount } from "../../../lib/indexes.ts";
+import { pageCount, pageParams } from "../../../lib/paging.ts";
+
+export function getStaticPaths() {
+  return pageParams(subjectRowsByCount.length, INDEX_PAGE_SIZE).map(({ page, n }) => ({ params: { page }, props: { n } }));
+}
+const { n } = Astro.props as { n: number };
+const pages = pageCount(subjectRowsByCount.length, INDEX_PAGE_SIZE);
+---
+<Base title={`${ui.subjects}（資料の多い順・${n} / ${pages} 頁）`} description={`${agencyName} の所蔵資料に関係する${ui.subjects}の一覧（資料の多い順・${n} / ${pages} 頁）。`} noindex ground>
+  <PageHead slot="head" title={ui.subjects} meta={`${subjectRowsByCount.length} 件`} />
+  <NameIndex rows={subjectRowsByCount} base="/subjects/" n={n} placeholder="件名で絞り込む" sort="count" />
+</Base>

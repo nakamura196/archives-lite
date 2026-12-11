@@ -1,0 +1,40 @@
+{
+  // Admin app: React SPA (served by Workers Assets) + Hono API Worker.
+  // Put the whole hostname behind Cloudflare Access; the Worker verifies the Access JWT as well.
+  // This is a template: replace the placeholders below before the first remote deploy.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "archives-lite-admin",
+  "main": "./worker/index.ts",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Remove this line to deploy without a custom domain, or use your own hostname.
+  "routes": [{ "pattern": "admin.archives.example.org", "custom_domain": true }],
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/files/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "archives-lite",
+      // Replace with the id printed by `wrangler d1 create archives-lite` before the first remote deploy.
+      "database_id": "<your-d1-database-id>",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    // Rename: R2 bucket names are unique per account; create your own and put its name here.
+    { "binding": "FILES", "bucket_name": "archives-lite-files" }
+  ],
+  "vars": {
+    // Cloudflare Access team domain and application AUD: fill in after creating the Access application.
+    // When ACCESS_AUD is empty the API refuses every request unless ALLOW_UNAUTHENTICATED is "true"
+    // (accepted on localhost only; set it in apps/admin/.dev.vars for local development).
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "ALLOW_UNAUTHENTICATED": "false",
+    "AGENCY_NAME": "Your Archives"
+  },
+  "observability": { "enabled": true }
+}

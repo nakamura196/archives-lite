@@ -1,0 +1,68 @@
+name: Deploy to GitHub Pages
+
+# One Pages site: the documentation at /<repo>/ and the full NAJ sample as a demo at /<repo>/demo/.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "samples/**"
+      - "site/**"
+      - "apps/docs/**"
+      - "apps/public/**"
+      - "packages/**"
+      - "scripts/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - run: npm ci
+      - run: npm test
+      - name: Build the documentation
+        env:
+          DOCS_SITE: https://${{ github.repository_owner }}.github.io
+          DOCS_BASE: /${{ github.event.repository.name }}
+        run: |
+          npm run build -w apps/docs
+          mkdir -p _site
+          cp -R apps/docs/dist/. _site/
+      - name: Build the demo (full NAJ sample)
+        # samples/naj/image-sizes.json seeds the image-size cache, so no request goes to the National Archives server.
+        env:
+          SITE_DIR: samples/naj
+          OUT_DIR: ${{ github.workspace }}/_site/demo
+          BASE_PATH: /${{ github.event.repository.name }}/demo/
+          PUBLIC_SITE_URL: https://${{ github.repository_owner }}.github.io
+          PUBLIC_THEME: aspace
+          HOSTING: static
+        run: npm run build:site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

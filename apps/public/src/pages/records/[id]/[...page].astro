@@ -1,0 +1,124 @@
+---
+import { withBase } from "../../../lib/url.ts";
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import RecordItem from "../../../components/RecordItem.astro";
+import RecordBody from "../../../components/RecordBody.astro";
+import type { ArchivalRecord } from "@archives-lite/core";
+import { LEVEL_LABELS, label } from "@archives-lite/core";
+import { pageRecords, ancestors, children, hasOwnPage, filesOf, filesUnder, leafPages, hasManifest, manifestPath, externalManifestOf } from "../../../lib/data.ts";
+import Cite from "../../../components/Cite.astro";
+import Pager from "../../../components/Pager.astro";
+import { siblings } from "../../../lib/viz.ts";
+import { findingAidOn, findingAidPath } from "../../../lib/finding-aid.ts";
+import { lang, ui, recordPath, absoluteUrl, theme } from "../../../lib/site.ts";
+import { recordDescription, recordLd } from "../../../lib/seo.ts";
+import { CHILD_PAGE_SIZE, pageCount, pageParams, rangeText } from "../../../lib/paging.ts";
+
+// Every record has a page, unless the file budget is exceeded (see hasOwnPage in data.ts).
+// Its children are listed CHILD_PAGE_SIZE per page: /records/<id>/, /records/<id>/page/<n>/.
+// The description and Cite are on the first page only; later pages carry the tree and the list.
+export function getStaticPaths() {
+  return pageRecords.flatMap((r) =>
+    pageParams(children.get(r.id)?.length ?? 0, CHILD_PAGE_SIZE).map(({ page, n }) => ({
+      params: { id: String(r.id), page },
+      props: { record: r, n },
+    })),
+  );
+}
+interface Props { record: ArchivalRecord; n: number }
+const { record: r, n } = Astro.props;
+
+const trail = ancestors(r);
+const rootId = trail[0]?.id ?? r.id;
+const allKids = children.get(r.id) ?? [];
+const pages = pageCount(allKids.length, CHILD_PAGE_SIZE);
+const first = (n - 1) * CHILD_PAGE_SIZE;
+const kids = allKids.slice(first, first + CHILD_PAGE_SIZE);
+const base = recordPath(r.id);
+const root = trail[0] ?? r;
+const rootKids = children.get(root.id)?.length ?? 0;
+const rootFiles = filesUnder(root.id).length;
+const sib = theme === "aspace" && n === 1 && r.parent_id != null ? siblings(r) : null;
+const href = (x: ArchivalRecord) => (hasOwnPage(x) ? withBase(recordPath(x.id)) : null);
+---
+<Base title={n > 1 ? `${r.title}（${ui.children} ${n} / ${pages} 頁）` : r.title} description={n > 1 ? `${recordDescription(r)}（${ui.children} ${n} / ${pages} 頁）` : recordDescription(r)} ogType="article" jsonld={n === 1 ? recordLd(r) : []} manifest={n === 1 ? (externalManifestOf(r.id) ?? (hasManifest(r.id) ? absoluteUrl(manifestPath(r.id)) : undefined)) : undefined} rec={n === 1 ? { id: r.id, title: r.title, level: label(LEVEL_LABELS, r.level, lang) } : undefined}>
+  <PageHead
+    slot="head"
+    title={r.title}
+    meta={label(LEVEL_LABELS, r.level, lang)}
+    crumbs={trail.map((a) => ({ href: recordPath(a.id), text: a.title }))}
+    level={r.parent_id == null ? "resource" : (children.get(r.id)?.length ?? 0) > 0 ? "series" : "item"}
+    identifier={r.identifier}
+    cite={n === 1}
+  />
+  <div class={rootKids > 0 ? "record-layout" : undefined}>
+  {rootKids > 0 && (
+    <nav
+      id="tree"
+      class="tree"
+      aria-label={ui.tree}
+      hidden
+      data-root={root.id}
+      data-root-title={root.title}
+      data-root-level={label(LEVEL_LABELS, root.level, lang)}
+      data-root-kids={rootKids}
+      data-root-files={filesOf(root.id).length}
+      data-path={[...trail, r].map((a) => a.id).join(",")}
+      data-current={r.id}
+      data-leaf-pages={leafPages ? "1" : "0"}
+      data-child-page-size={CHILD_PAGE_SIZE}
+      data-page={n}
+    >
+      <form class="tree-search" action={withBase("/search/")} method="get" role="search">
+        <input type="hidden" name="in" value={root.id} />
+        <input class="ds-input" type="search" name="q" aria-label={ui.searchInCollection} placeholder={ui.searchInCollection} />
+        <button class="ds-btn" type="submit">{ui.search}</button>
+      </form>
+      {rootFiles > 0 && <a class="digital-link" href={withBase(`/digital/${root.id}/`)}>{ui.digital}<span class="ds-count">{rootFiles} 件</span></a>}
+      <details class="tree-box" open>
+        <summary>{theme === "aspace" ? "資料群の構成" : ui.tree}</summary>
+        <div class="tree-body"></div>
+      </details>
+    </nav>
+  )}
+  <div class="record-main">
+  {sib && sib.total > 1 && (
+    <nav class="as-siblings" aria-label="前後の記述">
+      {sib.prev && href(sib.prev) ? <a class="as-sib as-sib--prev" data-key="prev" href={href(sib.prev)}><span class="as-sib-dir">← 前</span><span class="as-sib-title">{sib.prev.title}</span></a> : <span class="as-sib as-sib--none"></span>}
+      <span class="as-sib-pos">{sib.index} / {sib.total}</span>
+      {sib.next && href(sib.next) ? <a class="as-sib as-sib--next" data-key="next" href={href(sib.next)}><span class="as-sib-dir">次 →</span><span class="as-sib-title">{sib.next.title}</span></a> : <span class="as-sib as-sib--none"></span>}
+    </nav>
+  )}
+  {n === 1 ? <RecordBody record={r} /> : <p class="list-range">この記述の内容は<a href={withBase(base)}>1 頁目</a>にあります。</p>}
+
+  {kids.length > 0 && (
+    <section class="ds-block">
+      <h2 class="ds-block-title">{ui.children}<span class="ds-count">{allKids.length} 件</span></h2>
+      {pages > 1 && <p class="list-range">{rangeText(first, kids.length, "")}</p>}
+      <Pager base={base} page={n} pages={pages} />
+      <ul class="rows">
+        {kids.map((k) => (children.get(k.id)?.length ?? 0) > 0
+          ? <RecordItem record={k} />
+          : (
+            <li class="entry" id={`r${k.id}`}>
+              <h3 class="entry-title">
+                <span class="level">{label(LEVEL_LABELS, k.level, lang)}</span>
+                <a href={hasOwnPage(k) ? withBase(`/records/${k.id}/`) : `#r${k.id}`}>{k.title}</a>
+              </h3>
+              <RecordBody record={k} compact />
+            </li>
+          ))}
+      </ul>
+      <Pager base={base} page={n} pages={pages} />
+    </section>
+  )}
+
+  {n === 1 && <Cite record={r} trail={trail} />}
+
+  {rootKids === 0 && rootFiles > 0 && <p class="actions"><a class="digital-link" href={withBase(`/digital/${root.id}/`)}>{ui.digital}<span class="ds-count">{rootFiles} 件</span></a></p>}
+  <p class="actions"><a href={withBase(`/ead/${rootId}.xml`)} download>{ui.ead3}</a>・<a href={withBase(`/rico/${rootId}.ttl`)} download>{ui.rico}</a>（{trail[0]?.title ?? r.title} 全体）{findingAidOn && <>・<a href={withBase(findingAidPath(rootId))}>印刷用の目録</a></>}</p>
+  </div>
+  </div>
+  {rootKids > 0 && <script is:inline src={withBase("/tree.js")} defer></script>}
+</Base>

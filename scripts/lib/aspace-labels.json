@@ -1,0 +1,35 @@
+{
+  "extent_extent_type": {
+    "en": {
+      "cassettes": "Cassettes",
+      "cubic_feet": "Cubic Feet",
+      "files": "Files",
+      "gigabytes": "Gigabytes",
+      "leaves": "Leaves",
+      "linear_feet": "Linear Feet",
+      "megabytes": "Megabytes",
+      "photographic_prints": "Photographic Prints",
+      "photographic_slides": "Photographic Slides",
+      "reels": "Reels",
+      "sheets": "Sheets",
+      "terabytes": "Terabytes",
+      "volumes": "Volumes"
+    },
+    "ja": {
+      "cassettes": "カセット",
+      "cubic_feet": "立方フィート",
+      "files": "ファイル",
+      "gigabytes": "ギガバイト",
+      "items": "点",
+      "leaves": "葉",
+      "linear_feet": "リニアフィート",
+      "megabytes": "メガバイト",
+      "photographic_prints": "写真プリント",
+      "photographic_slides": "写真スライド",
+      "reels": "リール",
+      "sheets": "シート",
+      "terabytes": "テラバイト",
+      "volumes": "冊"
+    }
+  }
+}

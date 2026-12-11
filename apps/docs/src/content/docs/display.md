@@ -1,0 +1,47 @@
+---
+title: Display and About page
+description: Choose which record fields to show, the header menu and the colours with display.yml, and add an About page with about.md.
+---
+
+Two optional files in `site/` change how the site looks, without any code.
+
+## display.yml
+
+Each part is optional; leave a part out to keep the default.
+
+```yaml
+fields:                # fields on a record page, in this order
+  - identifier
+  - scope_content
+  - field: date_expression
+    en: Date           # a label of your own, per language
+    ja: 年代
+  - extent
+nav:                   # header menu, in this order
+  - /collections/
+  - /subjects/
+  - path: /about/
+    en: About
+    ja: このサイトについて
+colors:
+  accent: "#8a2d1f"        # links and buttons
+  accent_hover: "#b5432f"
+```
+
+**fields.** The known names are `identifier`, `date_expression`, `extent`, `creator_note`, `custodial_history`, `scope_content`, `arrangement`, `access_conditions`, `reproduction_conditions` and `notes`. A field you leave out is hidden everywhere on the record page. An unknown name stops the build. A bare name keeps the standard label.
+
+**nav.** This list replaces the whole menu. The built-in paths `/collections/`, `/agents/`, `/subjects/`, `/data/`, `/about/` and `/timeline/` need no label. `/data/` and `/about/` appear in the default menu only when they exist; `/timeline/` appears only if you list it. Any other path (an outside page, for example) needs a label for each language.
+
+**colors.** `accent` and `accent_hover` as `#rgb` or `#rrggbb`.
+
+Not available: dark-mode colours, settings per collection.
+
+Use spaces, not tabs, for indentation. A mistake is reported with its line number.
+
+## about.md
+
+A Markdown file for the About page. The first `# heading` becomes the page title. If the file is absent, no About page is built. To add it to the menu, list `/about/` under `nav` in `display.yml` (without a `display.yml` the menu already includes it).
+
+## The Data page
+
+`/data/` is built automatically. It shows counts, links to the CSV files of the public rows, the list of fields, and links to the EAD3, RiC-O, IIIF and sitemap files. The licence text on it is set with the environment variable `PUBLIC_DATA_LICENSE`.

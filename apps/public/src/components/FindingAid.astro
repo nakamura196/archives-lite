@@ -1,0 +1,51 @@
+---
+import { withBase } from "../lib/url.ts";
+// One printable page of a finding aid: the records given, in tree order, with every field of the
+// display config, then agents and subjects as plain text. See lib/finding-aid.ts for the split.
+import type { ArchivalRecord } from "@archives-lite/core";
+import { FIELD_LABELS, AGENT_ROLE_LABELS, LEVEL_LABELS, label } from "@archives-lite/core";
+import { children, agentsOf, subjectsOf } from "../lib/data.ts";
+import { displayFields, fieldText } from "../lib/display.ts";
+import { lang, ui, roleLabels, recordPath } from "../lib/site.ts";
+import "../styles/print.css";
+
+interface Props { root: ArchivalRecord; records: ArchivalRecord[]; depthOf: Map<number, number>; heading: string; total: number }
+const { root, records, depthOf, heading, total } = Astro.props;
+const fieldLabel = (f: string) => displayFields.find((d) => d.name === f)?.label ?? label(FIELD_LABELS, f, lang);
+const toc = records.filter((r) => (children.get(r.id)?.length ?? 0) > 0 && r.id !== root.id);
+---
+<article class="fa-doc">
+  <h1>{heading}</h1>
+  <p class="fa-noprint"><a href={withBase(recordPath(root.id))}>← {root.title}（{ui.collections}のページ）</a></p>
+  <div class="fa-note fa-noprint">
+    この頁は、資料群の記述を 1 つの文書として印刷するためのものです。ブラウザの印刷機能で、紙または PDF に保存できます。
+    <button type="button" onclick="window.print()">印刷 / PDF に保存</button>
+  </div>
+  {toc.length > 0 && (
+    <nav class="fa-toc" aria-label="目次">
+      <h2>目次</h2>
+      <ol>
+        {toc.map((r) => (
+          <li style={`margin-left:${Math.max(0, (depthOf.get(r.id) ?? 1) - 1) * 1.25}rem`}>
+            <a href={`#r${r.id}`}>{r.identifier ? `${r.identifier}　` : ""}{r.title}</a><span class="fa-n">{children.get(r.id)?.length} 件</span>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )}
+  {records.map((r) => {
+    const people = agentsOf(r.id);
+    const terms = subjectsOf(r.id);
+    const shown = displayFields.map((d) => d.name).filter((f) => r[f]);
+    return (
+      <section class="fa-entry" id={`r${r.id}`} style={`--fa-depth:${depthOf.get(r.id) ?? 0}`}>
+        <h2><span class="fa-level">{label(LEVEL_LABELS, r.level, lang)}</span>{r.title}</h2>
+        <dl class="fa-fields">
+          {shown.map((f) => <><dt>{fieldLabel(f)}</dt><dd>{fieldText(f, r[f])}</dd></>)}
+          {people.length > 0 && <><dt>{ui.agents}</dt><dd>{people.map(({ role, agent }) => `${agent.name}（${label({ ...AGENT_ROLE_LABELS, ...roleLabels }, role, lang)}）`).join("、")}</dd></>}
+          {terms.length > 0 && <><dt>{ui.subjects}</dt><dd>{terms.map((s) => s.term).join("、")}</dd></>}
+        </dl>
+      </section>
+    );
+  })}
+</article>

@@ -1,0 +1,6 @@
+id,name,kind,dates,description,authority_uri,sort_name
+,架空町役場,corporate,1950-1975,架空の町の役場（テスト用）。,,かくうちょうやくば
+,架空町議会,corporate,,,,かくうちょうぎかい
+,架空家,family,,架空の家（テスト用）。,,かくうけ
+,田中 一郎,person,1920-1990,架空の写真家（テスト用）。,,たなか いちろう
+,佐藤 花子,person,,架空の人物（テスト用）。,,さとう はなこ

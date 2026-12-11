@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Archive box">
+  <rect x="3" y="5" width="26" height="7" rx="1.5" fill="#2f5d62"/>
+  <path d="M5 12h22v15a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 5 27z" fill="#e9dcc3" stroke="#2f5d62" stroke-width="2"/>
+  <rect x="12" y="16" width="8" height="3" rx="1.5" fill="#2f5d62"/>
+</svg>

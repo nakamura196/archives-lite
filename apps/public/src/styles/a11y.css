@@ -1,0 +1,15 @@
+/* Skip link: hidden until it has keyboard focus. */
+.skip-link { position: absolute; left: .5rem; top: -4rem; z-index: 1000; background: #fff; color: var(--ds-primary, #17709d); padding: .6rem 1rem; border: 2px solid var(--ds-primary, #17709d); border-radius: 6px; font-weight: 600; text-decoration: none; }
+.skip-link:focus { top: .5rem; }
+#main:focus { outline: none; }
+@media print { .skip-link { display: none !important; } }
+
+/* Contrast fixes found by the 2026-12-10 audit (docs/notes/accessibility.md). */
+/* Title band (LDAS theme): the one-line meta was #bfdcee on #17709d, 3.8:1; white is 5.5:1. */
+.ds-title-band .ds-page-meta { color: #fff; }
+/* ArchivesSpace theme: the hover colour #2292ca was 3.5:1 on white; the pressed-state blue is 7.4:1. */
+html[data-theme="aspace"] a:hover { color: color-mix(in srgb, var(--c-accent-dark, #17709d) 80%, #000); }
+/* Text fields: the 1px border was #bfdcee / #cfd7de on white (1.4:1); a field's edge needs 3:1. */
+html .ds-input, html[data-theme="aspace"] .ds-input, html[data-theme="aspace"] .as-search input { border-color: #6f7d8a; }
+/* The themes remove the outline on :focus and keep only a border colour and a faint ring. Put a real outline back. */
+html :is(.ds-input, .as-search input):focus-visible { outline: 3px solid var(--ds-primary, #17709d); outline-offset: 2px; }

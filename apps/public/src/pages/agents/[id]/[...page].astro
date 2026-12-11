@@ -1,0 +1,48 @@
+---
+// An agent and the records linked to it, PAGE_SIZE per page: /agents/<id>/, /agents/<id>/page/<n>/.
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import LinkedRecord from "../../../components/LinkedRecord.astro";
+import Pager from "../../../components/Pager.astro";
+import type { Agent } from "@archives-lite/core";
+import { AGENT_KIND_LABELS, AGENT_ROLE_LABELS, label } from "@archives-lite/core";
+import { agents, recordsOfAgent } from "../../../lib/data.ts";
+import { lang, ui, agentPath, siteName, agencyName } from "../../../lib/site.ts";
+import { clip, breadcrumbLd } from "../../../lib/seo.ts";
+import { PAGE_SIZE, pageCount, pageParams, rangeText } from "../../../lib/paging.ts";
+
+export function getStaticPaths() {
+  return agents.flatMap((a) => {
+    const linked = recordsOfAgent(a.id);
+    return pageParams(linked.length).map(({ page, n }) => ({
+      params: { id: String(a.id), page },
+      props: { agent: a, linked, n },
+    }));
+  });
+}
+interface Props { agent: Agent; linked: ReturnType<typeof recordsOfAgent>; n: number }
+const { agent: a, linked, n } = Astro.props;
+const pages = pageCount(linked.length);
+const from = (n - 1) * PAGE_SIZE;
+const shown = linked.slice(from, from + PAGE_SIZE);
+const base = agentPath(a.id);
+const authority = a.authority_uri && /^https?:\/\//i.test(a.authority_uri) ? a.authority_uri : null;
+---
+<Base title={n > 1 ? `${a.name}（${n} / ${pages} 頁）` : a.name} description={clip(a.description?.trim() ? a.description : `${label(AGENT_KIND_LABELS, a.kind, lang)}「${a.name}」${a.dates ? `（${a.dates}）` : ""}に関係する ${agencyName} の所蔵資料 ${linked.length} 件。`) + (n > 1 ? `（${n} / ${pages} 頁）` : "")} jsonld={[breadcrumbLd([{ name: siteName, path: "/" }, { name: ui.agents, path: "/agents/" }, { name: a.name, path: base }])]}>
+  <PageHead slot="head" title={a.name} meta={[label(AGENT_KIND_LABELS, a.kind, lang), a.dates].filter(Boolean).join(" ・ ")} crumbs={[{ href: "/agents/", text: ui.agents }]} />
+  {(a.description || authority) && (
+    <dl class="fields">
+      {a.description && <><dt>説明</dt><dd>{a.description}</dd></>}
+      {authority && <><dt>典拠</dt><dd><a href={authority}>{authority}</a></dd></>}
+    </dl>
+  )}
+  <section class="ds-block">
+    <h2 class="ds-block-title">{ui.relatedRecords}<span class="ds-count">{linked.length} 件</span></h2>
+    {pages > 1 && <p class="list-range">{rangeText(from, shown.length)}</p>}
+    <Pager base={base} page={n} pages={pages} />
+    <ul class="rows">
+      {shown.map(({ role, record }) => <LinkedRecord record={record} note={label(AGENT_ROLE_LABELS, role, lang)} />)}
+    </ul>
+    <Pager base={base} page={n} pages={pages} />
+  </section>
+</Base>

@@ -1,0 +1,64 @@
+---
+import { readFileSync } from "node:fs";
+import { exportPath } from "../../export-meta.mjs";
+import { withBase } from "../lib/url.ts";
+// "Data" page, as in CollectionBuilder: what can be downloaded, the CSV field list, counts, licence.
+import Base from "../layouts/Base.astro";
+import PageHead from "../components/PageHead.astro";
+import DataFieldTable from "../components/DataFieldTable.astro";
+import { records, agents, subjects, roots, filesOf, hasManifest } from "../lib/data.ts";
+import { lang, ui } from "../lib/site.ts";
+import { baseUrl as oaiBase, eadPrefix, oaiEnabled } from "../lib/oai.ts";
+import { findingAidOn, findingAidPath } from "../lib/finding-aid.ts";
+
+// data.ts does not expose PublicExport.download, so read it from the same export file (same path rule as data.ts).
+const download = (JSON.parse(readFileSync(exportPath, "utf8")).download ?? null) as Record<string, string> | null;
+const downloads = download ? Object.entries(download) : [];
+const license = (process.env.PUBLIC_DATA_LICENSE ?? "").trim();
+
+const ja = lang === "ja";
+const t = (a: string, b: string) => (ja ? a : b);
+const fmt = (n: number) => n.toLocaleString(ja ? "ja-JP" : "en-US");
+const fileCount = records.reduce((n, r) => n + filesOf(r.id).length, 0);
+const manifestCount = records.filter((r) => hasManifest(r.id)).length;
+// EAD3 and RiC-O files are written per collection (top-level record), so the example is a collection.
+const sampleId = roots[0]?.id ?? 1;
+const title = t("データ", "Data");
+---
+<Base title={title} ground>
+  <PageHead slot="head" title={title} />
+  <div class="surface data-page">
+    <p>{t("このサイトの記述データと、そこから作られるファイルの一覧です。", "The description data of this site and the files made from it.")}</p>
+
+    <h2>{t("件数", "Counts")}</h2>
+    <ul class="data-counts">
+      <li><strong>{fmt(records.length)}</strong>{t("記述", "records")}</li>
+      <li><strong>{fmt(roots.length)}</strong>{ui.collections}</li>
+      <li><strong>{fmt(agents.length)}</strong>{ui.agents}</li>
+      <li><strong>{fmt(subjects.length)}</strong>{ui.subjects}</li>
+      <li><strong>{fmt(fileCount)}</strong>{t("デジタルオブジェクト", "digital objects")}</li>
+    </ul>
+
+    <h2>{t("ダウンロード", "Downloads")}</h2>
+    <ul class="data-list">
+      {downloads.map(([key, p]) => (
+        <li><a href={withBase("/" + p.replace(/^\/+/, ""))}>{p.split("/").pop()}</a> {t("CSV。", "CSV. ")}{key === "records" ? t("全記述を 1 行ずつ。列は下の表のとおり。", "One row per record; columns as listed below.") : key}</li>
+      ))}
+      {downloads.length === 0 && <li>{t("このサイトには CSV のダウンロードはありません。", "This site offers no CSV download.")}</li>}
+      <li>{t("EAD3（XML）。資料群ごと：", "EAD3 (XML), per collection: ")}<a href={withBase(`/ead/${sampleId}.xml`)}><code>/ead/{"{id}"}.xml</code></a> {t("（例）", "(example)")}</li>
+      <li>{t("RiC-O（Turtle）。資料群ごと：", "RiC-O (Turtle), per collection: ")}<a href={withBase(`/rico/${sampleId}.ttl`)}><code>/rico/{"{id}"}.ttl</code></a> {t("（例）", "(example)")}</li>
+      {manifestCount > 0 && <li>{t(`IIIF マニフェスト（IIIF Presentation 3.0）。画像のある ${fmt(manifestCount)} 件の記述ごと：`, `IIIF manifests (Presentation 3.0), for the ${fmt(manifestCount)} records with images: `)}<code>/iiif/3/{"{id}"}/manifest.json</code></li>}
+      {findingAidOn && <li>{t("印刷用の目録（HTML）。資料群ごと：", "Printable finding aid (HTML), per collection: ")}<a href={withBase(findingAidPath(sampleId))}><code>/collections/{"{id}"}/finding-aid/</code></a> {t("（例）", "(example)")}</li>}
+      {oaiEnabled && <li>{t("OAI-PMH（ハーベスト用）。ベース URL：", "OAI-PMH (for harvesters). Base URL: ")}<code>{oaiBase}</code>{t(`。形式は oai_dc と ${eadPrefix}（EAD3）。`, `; formats oai_dc and ${eadPrefix} (EAD3). `)}<a href={withBase("/oai/index.html")}>{t("説明", "How it works")}</a></li>}
+      <li>{t("サイトマップ（検索エンジン向けの全ページ一覧）：", "Sitemap (list of all pages for search engines): ")}<a href={withBase("/sitemap.xml")}><code>/sitemap.xml</code></a></li>
+    </ul>
+
+    <h2>{t("records.csv の列", "Fields of records.csv")}</h2>
+    <DataFieldTable />
+
+    <h2>{t("ライセンス・クレジット", "Licence and credit")}</h2>
+    {license
+      ? <p class="data-license">{license}</p>
+      : <p>{t("このサイトのデータ全体に付けるライセンスの表示は、まだ設定されていません。", "No licence statement has been set for the data of this site.")}</p>}
+  </div>
+</Base>

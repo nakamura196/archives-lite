@@ -1,0 +1,12 @@
+{
+  "name": "@archives-lite/oai-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "OAI-PMH 2.0 front for the static files written by apps/public (src/pages/oai). No dependencies; wrangler is only needed to deploy.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  }
+}

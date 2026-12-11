@@ -1,0 +1,50 @@
+---
+// Places with coordinates (/map/, /map/page/<n>/): the list works without JavaScript; public/map.js
+// adds an interactive Leaflet map above it. Rest route so that getStaticPaths can return [] and no
+// page is emitted when no record has coordinates (same trick as about/[...slug].astro).
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import Pager from "../../components/Pager.astro";
+import "../../styles/map.css";
+import { places, hasCoordinates, placePages, placesOnPage, osmUrl } from "../../lib/map.ts";
+import { PAGE_SIZE, pageParams, rangeText } from "../../lib/paging.ts";
+import { withBase } from "../../lib/url.ts";
+import { lang, agencyName } from "../../lib/site.ts";
+
+export function getStaticPaths() {
+  return hasCoordinates ? pageParams(places.length).map(({ page, n }) => ({ params: { page }, props: { n } })) : [];
+}
+interface Props { n: number }
+const { n } = Astro.props;
+const ja = lang === "ja";
+const title = ja ? "地図" : "Map";
+const shown = placesOnPage(n);
+const from = (n - 1) * PAGE_SIZE;
+const INLINE = 10; // records listed open; the rest sit in a <details>
+---
+<Base title={n > 1 ? `${title}（${n} / ${placePages} 頁）` : title} description={ja ? `${agencyName} の所蔵資料に関係する場所 ${places.length} か所の地図と一覧。` : `Map and list of ${places.length} places related to the holdings of ${agencyName}.`} ground>
+  <PageHead slot="head" title={title} meta={ja ? `${places.length} か所` : `${places.length} places`} />
+  <div class="surface">
+    <div id="map" class="map-box" hidden data-points={withBase("/map/points.json")} data-leaflet-js={withBase("/map/leaflet.js")} data-leaflet-css={withBase("/map/leaflet.css")} data-label-records={ja ? "件" : "records"} data-label-more={ja ? "ほかの記述を一覧で見る" : "More records in the list"}></div>
+    <p class="map-osm">{ja ? "地図の背景は OpenStreetMap（© OpenStreetMap contributors）です。JavaScript が使えない場合は、下の場所の一覧から資料をたどれます。" : "Map tiles © OpenStreetMap contributors. Without JavaScript, use the list of places below."}</p>
+    {placePages > 1 && <p class="list-range">{rangeText(from, shown.length, "")}</p>}
+    <Pager base="/map/" page={n} pages={placePages} />
+    {shown.map((p) => (
+      <section class="map-place" id={`p${p.n}`}>
+        <h2>{p.name}<span class="map-n">{p.records.length} {ja ? "件" : "records"}</span></h2>
+        <p class="map-osm"><a href={osmUrl(p)} rel="noopener">{ja ? "OpenStreetMap で見る" : "View on OpenStreetMap"}</a>（{p.lat}, {p.lng}）</p>
+        <ul>
+          {p.records.slice(0, INLINE).map((r) => <li><a href={withBase(r.href)}>{r.title}</a></li>)}
+        </ul>
+        {p.records.length > INLINE && (
+          <details>
+            <summary>{ja ? `残り ${p.records.length - INLINE} 件` : `${p.records.length - INLINE} more`}</summary>
+            <ul>{p.records.slice(INLINE).map((r) => <li><a href={withBase(r.href)}>{r.title}</a></li>)}</ul>
+          </details>
+        )}
+      </section>
+    ))}
+    <Pager base="/map/" page={n} pages={placePages} />
+  </div>
+  <script is:inline src={withBase("/map.js")} defer></script>
+</Base>

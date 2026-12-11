@@ -1,0 +1,43 @@
+---
+// Field list of records.csv (one row per column) with a short description in the UI language.
+import { RECORD_FIELD_COLUMNS, RECORD_TAIL_COLUMNS } from "@archives-lite/core";
+import { lang } from "../lib/site.ts";
+
+const text: Record<string, [string, string]> = {
+  id: ["記述の番号（数字）", "Record number"],
+  parent_id: ["上位の記述の番号。資料群は空", "Parent record number; empty for a collection"],
+  level: ["記述の階層（資料群・シリーズ・ファイル・アイテムなど）", "Level of description (fonds, series, file, item, ...)"],
+  identifier: ["整理番号・請求記号", "Reference code"],
+  title: ["タイトル", "Title"],
+  date: ["日付の表記", "Date as written"],
+  date_begin: ["開始日（ISO 8601）", "Begin date (ISO 8601)"],
+  date_end: ["終了日（ISO 8601）", "End date (ISO 8601)"],
+  extent: ["数量・形態", "Extent"],
+  creator_note: ["作成者に関する注記", "Note on the creator"],
+  scope_content: ["範囲と内容", "Scope and content"],
+  arrangement: ["整理の方法", "Arrangement"],
+  access_conditions: ["利用条件", "Conditions governing access"],
+  reproduction_conditions: ["複製条件", "Conditions governing reproduction"],
+  custodial_history: ["来歴", "Custodial history"],
+  notes: ["その他の注記", "Other notes"],
+  subjects: ["件名。複数あるときは ; で区切る", "Subjects; several values are separated by ;"],
+  image: ["画像の URL。複数あるときは ; で区切る", "Image URL(s), separated by ;"],
+  iiif_info: ["IIIF Image API の info.json の URL", "IIIF Image API info.json URL"],
+  iiif_manifest: ["IIIF マニフェストの URL", "IIIF manifest URL"],
+  published: ["公開するか（空なら公開）", "Published or not (empty means published)"],
+};
+const i = lang === "ja" ? 0 : 1;
+const desc = (c: string) => text[c]?.[i] ?? "";
+const head = lang === "ja" ? ["列", "内容"] : ["Column", "Description"];
+const roleNote = lang === "ja"
+  ? "notes と subjects の間に、人物・団体の役割ごとの列（creator など。複数あるときは ; で区切る）が入ります。"
+  : "Between notes and subjects there are columns per agent role (e.g. creator; several values separated by ;).";
+---
+<table class="data-fields">
+  <thead><tr><th>{head[0]}</th><th>{head[1]}</th></tr></thead>
+  <tbody>
+    {RECORD_FIELD_COLUMNS.map((c) => <tr><td><code>{c}</code></td><td>{desc(c)}</td></tr>)}
+    {RECORD_TAIL_COLUMNS.map((c) => <tr><td><code>{c}</code></td><td>{desc(c)}</td></tr>)}
+  </tbody>
+</table>
+<p>{roleNote}</p>

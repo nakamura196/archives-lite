@@ -1,0 +1,123 @@
+---
+import { withBase } from "../lib/url.ts";
+// Top page: a search box, entrances with counts, and the first collections as cards (with a picture when they have one).
+import Base from "../layouts/Base.astro";
+import CollectionCard from "../components/CollectionCard.astro";
+import { roots, records, agents, subjects, filesOf } from "../lib/data.ts";
+import { siteName, agencyName, ui, theme } from "../lib/site.ts";
+import { yearHistogram } from "../lib/viz.ts";
+import { countInYear, searchRange, undatedCount } from "../lib/timeline.ts";
+import { sortedCollections } from "../lib/collections.ts";
+
+// The top page shows the first TOP_CARDS collections (in the browse's default order) and links to
+// /collections/ for the rest, like ArchivesSpace, whose top page lists no collections at all.
+const TOP_CARDS = 12;
+const firstCards = sortedCollections("").slice(0, TOP_CARDS);
+const fileCount = records.reduce((n, r) => n + filesOf(r.id).length, 0);
+
+const aspace = theme === "aspace";
+// The span of years comes from yearHistogram() (first years, thin tails trimmed). Each bar counts
+// the records whose years include that year, as /timeline/ does, and links to the search for
+// from = to = that year, which finds exactly those records.
+const span = aspace ? yearHistogram() : null;
+const hist = span ? (() => {
+  const bars = span.bars.map((b) => ({ year: b.year, n: countInYear(b.year) }));
+  return { from: span.from, to: span.to, bars, peak: Math.max(1, ...bars.map((b) => b.n)) };
+})() : null;
+// Histogram drawn as an SVG of W x H; each year is one bar and one link (search for that year).
+const W = 1000, H = 160;
+// A short span (e.g. 3 years) would make each bar a third of the page wide: lay the bars out on at least
+// 40 slots and centre them, so a bar never gets wider than 1/40 of the chart.
+const slots = hist ? Math.max(hist.bars.length, 40) : 1;
+const off = hist ? (slots - hist.bars.length) / 2 : 0;
+const bw = hist ? W / slots : 0;
+const xOf = (year: number) => (hist ? (year - hist.from + off) * bw : 0);
+const bh = (n: number) => (hist && n > 0 ? Math.max(2, (Math.sqrt(n) / Math.sqrt(hist.peak)) * (H - 8)) : 0);
+const ticks = hist ? hist.bars.filter((b) => hist.bars.length <= 20 || b.year % (hist.bars.length > 120 ? 20 : 10) === 0) : [];
+const fmt = (n: number) => n.toLocaleString("ja-JP");
+
+const entrances = [
+  { href: "/collections/", title: ui.collections, n: roots.length, text: "資料群ごとに、構成をたどって見る" },
+  { href: "/search/", title: "記述", n: records.length, text: "すべての記述をことばで探す" },
+  { href: "/agents/", title: ui.agents, n: agents.length, text: "作成者や関係者から探す" },
+  { href: "/subjects/", title: ui.subjects, n: subjects.length, text: "主題から探す" },
+].filter((e) => e.n > 0); // an empty index (e.g. no subjects) is not offered as a way in
+---
+<Base ground>
+  <section slot="head" class="hero">
+    <div class="ds-container">
+      <h1 class="hero-title">{siteName}</h1>
+      <p class="hero-lead">{agencyName} が所蔵する資料の目録です。資料群の構成をたどるか、ことばで探せます。</p>
+      <form class="hero-search" action={withBase("/search/")} method="get" role="search">
+        <span class="kbd-field">
+          <input class="ds-input" type="search" name="q" placeholder="資料名・人名・件名などを入力" aria-label={ui.search} data-palette={aspace ? "" : undefined} />
+          {aspace && <kbd class="hero-kbd" aria-hidden="true">⌘K</kbd>}
+        </span>
+        <button class="ds-btn" type="submit">{ui.search}</button>
+      </form>
+      {aspace ? (
+        <dl class="hero-numbers">
+          <div><dt>資料群</dt><dd>{fmt(roots.length)}</dd></div>
+          <div><dt>記述</dt><dd>{fmt(records.length)}</dd></div>
+          <div><dt>人物・団体</dt><dd>{fmt(agents.length)}</dd></div>
+          {subjects.length > 0 && <div><dt>件名</dt><dd>{fmt(subjects.length)}</dd></div>}
+          {fileCount > 0 && <div><dt>画像・ファイル</dt><dd>{fmt(fileCount)}</dd></div>}
+        </dl>
+      ) : <p class="hero-stats">資料群 {roots.length} ・ 記述 {records.length} ・ 画像・ファイル {fileCount}</p>}
+    </div>
+  </section>
+
+  {aspace && (
+    <section id="recent" class="as-recent" hidden>
+      <h2 class="ds-block-title">最近見た記述 <span class="as-note">この端末だけに記録しています</span></h2>
+      <ul></ul>
+    </section>
+  )}
+  {hist && (
+    <section class="as-timeline" aria-labelledby="tl-title">
+      <div class="as-timeline-head">
+        <h2 class="ds-block-title" id="tl-title">年代から探す</h2>
+        <p class="as-note">{hist.from}〜{hist.to} 年の記述を年ごとに数えました。複数の年にまたがる記述は、その各年に数えます（年の無い記述 {fmt(undatedCount)} 件）。棒を押すと、その年の記述を検索します。</p>
+      </div>
+      <svg class="as-hist" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`年ごとの記述の数（${hist.from}〜${hist.to} 年）`} preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="hist-g" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--c-accent)" />
+            <stop offset="1" stop-color="var(--c-accent-2)" />
+          </linearGradient>
+        </defs>
+        {ticks.map((b) => <line class="as-hist-grid" x1={xOf(b.year) + (hist.bars.length <= 20 ? bw / 2 : 0)} x2={xOf(b.year) + (hist.bars.length <= 20 ? bw / 2 : 0)} y1="0" y2={H} />)}
+        {hist.bars.map((b) => b.n > 0 && (
+          <a href={withBase(searchRange(b.year, b.year))} aria-label={`${b.year} 年 ${b.n} 件`}>
+            <rect class="as-hist-hit" x={xOf(b.year)} y="0" width={bw} height={H} />
+            <rect class="as-hist-bar" x={xOf(b.year) + bw * 0.12} y={H - bh(b.n)} width={bw * 0.76} height={bh(b.n)} rx={Math.min(2, bw / 4)} />
+            <title>{b.year} 年：{b.n} 件</title>
+          </a>
+        ))}
+      </svg>
+      <div class="as-hist-axis" aria-hidden="true">
+        {ticks.map((b) => <span style={`left:${((xOf(b.year) + (hist.bars.length <= 20 ? bw / 2 : 0)) / W) * 100}%`}>{b.year}</span>)}
+      </div>
+    </section>
+  )}
+
+  <h2 class="ds-block-title">入口から探す</h2>
+  <ul class="entrances">
+    {entrances.map((e) => (
+      <li>
+        <a href={withBase(e.href)}>
+          <span class="entrance-title">{e.title}<span class="entrance-n">{e.n}</span></span>
+          <span class="entrance-text">{e.text}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <div id="collections">
+    <h2 class="ds-block-title">{ui.collections} <span class="ds-count">{roots.length}</span></h2>
+    <ul class="collection-cards">
+      {firstCards.map((r) => <CollectionCard record={r} />)}
+    </ul>
+    {roots.length > TOP_CARDS && <p class="more-link"><a href={withBase("/collections/")}>すべての資料群（{roots.length} 件）を見る →</a></p>}
+  </div>
+</Base>

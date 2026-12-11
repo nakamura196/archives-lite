@@ -1,0 +1,49 @@
+---
+title: Search and browsing
+description: How search, the quick-search palette and the people and subject indexes work on the public site.
+---
+
+All of this runs in the visitor's browser over files built in advance. No server is needed.
+
+## Search
+
+Search matches substrings in a prebuilt index, so Japanese text needs no word splitting. The search page is `/search/`.
+
+### Old and variant kanji
+
+Searching 国 also finds 國, and 会 also finds 會. Searching 録 finds 錄, and 写真 finds 寫真. It works in both directions, and a variant spelling in a result is highlighted too.
+
+How it works: the site compares "match keys", not the stored text. Each character is first normalised (NFKC, lower case) and then old and variant forms are replaced by the current form. The text you see is never changed. The table has 320 pairs: 302 old-to-new pairs from Unicode's Unihan data (the old forms of the Jōyō kanji table) and 18 glyph variants seen in OCR output (such as 敎/教 and 淸/清). The table is written into the search index at build time, so the build and the browser always use the same one.
+
+Some pairs are left out on purpose, because they are disputed or would give false hits: edge-variant forms such as 邉, 嶋, personal-name variants such as 冨 and 峯, 巖 and 窗. Several old forms can map to one current form (辨, 瓣 and 辯 all become 弁).
+
+Not checked: a site large enough to need several index shards. The same folding is used on both sides, but it has not been run on such a site.
+
+### Searching by year
+
+You can search by year without typing a word. In the search page, give only a range of years (for example from 1871 to 1871, or 1960 to 1969). The site then lists the records whose dates overlap the range. A record dated 1950-1965 belongs to every year from 1950 to 1965. Records with no date are never in a range. If you give a word as well, only records that match both are shown.
+
+The bars of the year histogram on the home page (aspace theme) count records the same way, and each bar links to a search for that year. So a bar's number, the number on the Timeline page and the number of search hits for the same year agree.
+
+## Quick search (palette)
+
+Press `⌘K` (Mac) or `Ctrl+K` on any page, or `/` when you are not typing in a field. A small window opens. Type to see matching record titles, people and subjects. Use `↑` and `↓` to choose and `Enter` to open. If nothing is chosen, `Enter` opens the full search page with what you typed.
+
+- It works with Japanese input. While an input method is composing text, `Enter` and the arrow keys belong to the input method (for example, to confirm a conversion), and the palette ignores them.
+- It also shows the records you viewed recently. They are kept only in your browser (local storage) and are never sent anywhere.
+- On a record page, the `←` and `→` keys go to the previous and next sibling record.
+- Without JavaScript, the search box in the header and all links still work.
+
+## People and subject indexes
+
+The people and organisations index (`/agents/`) and the subjects index (`/subjects/`) each come in two orders, both as ordinary static pages:
+
+- By name: `/agents/` and `/subjects/`.
+- By number of records: `/agents/by-count/` and `/subjects/by-count/`. Entries with the same count are in name order.
+
+A box above the list filters every name at once, not only the current page.
+
+When sorting by name:
+
+- Leading brackets, punctuation and spaces are ignored, so 「（近藤啓吾）」 is filed under 近 and not before every other name.
+- Kanji are in JIS order, which roughly follows the on-reading of the first character. This is not the true reading order of the name. To sort by the real reading, give the reading in the `sort_name` column of `agents.csv` or `subjects.csv` (see [CSV columns](../data/columns/)).

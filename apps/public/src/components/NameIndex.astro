@@ -1,0 +1,41 @@
+---
+import { withBase } from "../lib/url.ts";
+// One page of an agents or subjects index: filter box (shown by public/name-filter.js), range, pager, rows.
+import Pager from "./Pager.astro";
+import { pageCount, rangeText } from "../lib/paging.ts";
+import { INDEX_PAGE_SIZE, type IndexRow, type IndexSort } from "../lib/indexes.ts";
+
+// base: the index's own path (/agents/), used by the filter box and the name-order pages.
+// The count-order pages live under <base>by-count/.
+interface Props { rows: IndexRow[]; base: string; n: number; placeholder: string; sort?: IndexSort }
+const { rows, base, n, placeholder, sort = "name" } = Astro.props;
+const pagerBase = sort === "count" ? `${base}by-count/` : base;
+const orders: { key: IndexSort; label: string; href: string }[] = [
+  { key: "name", label: "名前の順", href: base },
+  { key: "count", label: "資料の多い順", href: `${base}by-count/` },
+];
+const pages = pageCount(rows.length, INDEX_PAGE_SIZE);
+const first = (n - 1) * INDEX_PAGE_SIZE;
+const shown = rows.slice(first, first + INDEX_PAGE_SIZE);
+---
+<form class="search-bar name-filter" id="name-filter" data-base={base} hidden role="search" onsubmit="return false">
+  <input class="ds-input" type="search" aria-label={placeholder} placeholder={placeholder} autocomplete="off" />
+</form>
+<p class="search-status" id="name-filter-status" hidden></p>
+<div class="surface" id="name-filter-results" hidden><ul class="rows"></ul></div>
+<div id="name-index">
+  <nav class="sort-links" aria-label="並び替え">
+    並び替え:
+    {orders.map((o) => (o.key === sort ? <span aria-current="true">{o.label}</span> : <a href={withBase(o.href)}>{o.label}</a>))}
+    {base === "/subjects/" && <a href={withBase("/subjects/cloud/")}>件名の雲</a>}
+  </nav>
+  {pages > 1 && <p class="list-range">{rangeText(first, shown.length, `（${orders.find((o) => o.key === sort)!.label}）`)}</p>}
+  <Pager base={pagerBase} page={n} pages={pages} />
+  <div class="surface">
+    <ul class="rows">
+      {shown.map((r) => <li><a href={withBase(r.href)}>{r.name}</a><span class="meta">{r.meta}</span></li>)}
+    </ul>
+  </div>
+  <Pager base={pagerBase} page={n} pages={pages} />
+</div>
+<script is:inline src={withBase("/name-filter.js")} defer></script>

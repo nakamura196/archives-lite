@@ -1,0 +1,28 @@
+---
+// About page rendered from a Markdown file (env PUBLIC_ABOUT_FILE: absolute, or relative to the repo root).
+// This is a rest route only so that getStaticPaths can return [] when the file is missing; then no page
+// is emitted at all (a plain src/pages/about.astro would always build). With slug undefined the route is /about/.
+// Markdown is rendered with @astrojs/markdown-remark, the renderer Astro itself uses (already installed).
+import { readFileSync } from "node:fs";
+import { aboutFile } from "../../components/AboutFile.ts";
+import { createMarkdownProcessor } from "@astrojs/markdown-remark";
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import { lang } from "../../lib/site.ts";
+
+export function getStaticPaths() {
+  return aboutFile() ? [{ params: { slug: undefined } }] : [];
+}
+
+const p = aboutFile()!;
+const src = readFileSync(p, "utf8");
+const heading = src.match(/^#\s+(.+)$/m)?.[1];
+const body = heading ? src.replace(/^#\s+.+$/m, "") : src; // the title goes into the title band
+const processor = await createMarkdownProcessor();
+const { code } = await processor.render(body);
+const title = heading ?? (lang === "ja" ? "このサイトについて" : "About");
+---
+<Base title={title} ground>
+  <PageHead slot="head" title={title} />
+  <div class="surface about-body" set:html={code} />
+</Base>

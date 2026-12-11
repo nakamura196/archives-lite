@@ -1,0 +1,25 @@
+---
+import { withBase } from "../lib/url.ts";
+// "Cite this record", like ArchivesSpace's Cite button: one line to copy into a paper,
+// with the record's permanent URL. public/cite.js adds the access date and a copy button;
+// without JavaScript the line is still there to select by hand.
+import type { ArchivalRecord } from "@archives-lite/core";
+import { repositories } from "../lib/data.ts";
+import { agencyName, recordPath } from "../lib/site.ts";
+
+interface Props { record: ArchivalRecord; trail: ArchivalRecord[] }
+const { record: r, trail } = Astro.props;
+const root = trail[0] ?? r;
+const holder = repositories.find((x) => x.id === root.repository_id)?.name ?? agencyName;
+const url = new URL(withBase(recordPath(r.id)), Astro.site ?? "https://example.org").href;
+const detail = [r.identifier, r.date_expression].filter(Boolean).join("、");
+const text =
+  `「${r.title}」` + (detail ? `（${detail}）` : "") +
+  (trail.length > 0 ? `、「${root.title}」所収` : "") +
+  `、${holder}${/[\x21-\x7e]$/.test(holder) ? " " : ""}所蔵、${url}`;
+---
+<section class="ds-block cite" id="cite">
+  <h2 class="ds-block-title">引用</h2>
+  <p class="cite-text" data-text={text}>{text}</p>
+  <script is:inline src={withBase("/cite.js")} defer></script>
+</section>

@@ -1,0 +1,36 @@
+---
+// Repository page (/repository/): contact, hours, access and reproduction policy, and a mailto link.
+// Source: the small YAML file named by PUBLIC_REPOSITORY_FILE (absolute, or relative to the repo root or cwd).
+// A rest route only so getStaticPaths can return [] when nothing is configured (no page is built then).
+// Keys (all optional, one value per line; "\n" works inside double quotes):
+//   name, agency, address, email, phone, hours, access, reproduction, website
+import { loadRepository as load } from "../../lib/repository.ts";
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import { siteName, agencyName } from "../../lib/site.ts";
+
+export function getStaticPaths() {
+  return load() ? [{ params: { slug: undefined } }] : [];
+}
+const r = load()!;
+const title = "利用案内";
+const mailto = r.email ? `mailto:${r.email}?subject=${encodeURIComponent(`閲覧・問い合わせ（${siteName}）`)}` : null;
+const rows: [string, string][] = [
+  ["名称", r.name ?? ""], ["所属機関", r.agency ?? agencyName], ["所在地", r.address ?? ""],
+  ["電話", r.phone ?? ""], ["開室時間", r.hours ?? ""],
+].filter(([, v]) => v) as [string, string][];
+---
+<Base title={title} description={`${r.name ?? agencyName} の所在地、連絡先、利用方法。`} ground>
+  <PageHead slot="head" title={title} meta={r.name ?? agencyName} />
+  <div class="surface">
+    <h2>連絡先</h2>
+    <dl class="fields">
+      {rows.map(([k, v]) => <><dt>{k}</dt><dd style="white-space:pre-line">{v}</dd></>)}
+      {r.email && <><dt>メール</dt><dd><a href={`mailto:${r.email}`}>{r.email}</a></dd></>}
+      {r.website && /^https?:\/\//i.test(r.website) && <><dt>ウェブサイト</dt><dd><a href={r.website} rel="noopener">{r.website}</a></dd></>}
+    </dl>
+    {mailto && <p class="actions"><a class="ds-btn" href={mailto}>問い合わせ / 閲覧の申し込み（メールを作成）</a></p>}
+    {r.access && <><h2>閲覧について</h2><p style="white-space:pre-line">{r.access}</p></>}
+    {r.reproduction && <><h2>複製について</h2><p style="white-space:pre-line">{r.reproduction}</p></>}
+  </div>
+</Base>

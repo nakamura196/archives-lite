@@ -1,0 +1,9 @@
+# Site settings of the fixture (fictional data for tests).
+name: 架空町アーカイブズ（テスト）
+agency: 架空町資料館
+repository_code: kaso
+language: ja
+base: /
+theme: aspace
+roles:
+  photographer: "Photographer / 撮影者"

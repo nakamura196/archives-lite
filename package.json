@@ -1,0 +1,39 @@
+{
+  "name": "archives-lite",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A lightweight archival description system (ArchivesSpace-like core) that runs on Cloudflare Workers, D1 and R2.",
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "apps/admin",
+    "apps/public",
+    "apps/docs"
+  ],
+  "scripts": {
+    "dev:admin": "npm run dev -w apps/admin",
+    "build": "npm run build -w apps/admin && npm run build -w apps/public",
+    "typecheck": "npm run typecheck -w packages/core && npm run typecheck -w apps/admin",
+    "test": "node --test packages/core/test/*.test.ts scripts/test/*.test.mjs",
+    "reset:local": "zsh scripts/reset-local.sh",
+    "dev:public": "npm run dev -w apps/public",
+    "export:local": "node scripts/export-public.mjs --local",
+    "dev:docs": "npm run dev -w apps/docs",
+    "build:docs": "npm run build -w apps/docs",
+    "build:csv": "node scripts/build-from-csv.mjs",
+    "build:site": "node scripts/build-site.mjs",
+    "check:layout": "node scripts/check-layout.mjs",
+    "check:layout:samples": "node scripts/check-layout-samples.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "overrides": {
+    "ws": "8.23.1",
+    "css-what": "8.1.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

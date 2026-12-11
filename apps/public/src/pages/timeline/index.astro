@@ -1,0 +1,36 @@
+---
+// Timeline (/timeline/): records per year, grouped by decade. Plain HTML and CSS, no script.
+// Each decade is a <details> (works without JavaScript); the links go to the search page, which
+// needs JavaScript: that is the only part that does not work without it.
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import TimelineBar from "../../components/TimelineBar.astro";
+import { decades, maxDecadeCount, maxYearCount, datedCount, undatedCount, searchRange } from "../../lib/timeline.ts";
+import { agencyName } from "../../lib/site.ts";
+const title = "年表";
+// A short timeline opens every decade; a long one opens none (39,000 records span many decades).
+const openAll = decades.length <= 12;
+---
+<Base title={title} description={`${agencyName} の所蔵資料を年ごとに数えた年表。`} ground>
+  <PageHead slot="head" title={title} meta={`${datedCount} 件に年あり`} />
+  <div class="surface timeline">
+    <p>
+      資料の日付から年を取り、年ごとの件数を示します。複数の年にまたがる資料は、その各年に数えます。
+      年をたどると、その年の資料を検索ページで見られます（検索ページには JavaScript が必要です）。
+      {undatedCount > 0 && <>年の分からない資料が {undatedCount} 件あります。</>}
+    </p>
+    {decades.length === 0 && <p>年の付いた資料がありません。</p>}
+    {decades.map((d) => (
+      <details class="tl-decade" open={openAll}>
+        <summary>
+          <TimelineBar text={`${d.start}年代`} href={searchRange(d.start, d.start + 9)} count={d.count} max={maxDecadeCount} />
+        </summary>
+        <div class="tl-years">
+          {d.years.map((y) => (
+            <TimelineBar text={`${y.year}年`} href={searchRange(y.year, y.year)} count={y.count} max={maxYearCount} />
+          ))}
+        </div>
+      </details>
+    ))}
+  </div>
+</Base>

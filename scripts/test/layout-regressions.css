@@ -1,0 +1,15 @@
+/* Re-creates the three breakages of 2026-12-10, for checking that scripts/check-layout.mjs still
+   catches them:  node scripts/check-layout.mjs --dist <a build with colors.accent set> --base ...
+   --inject-css scripts/test/layout-regressions.css   (every check below must fail).
+   1. colour: the title band and pale panels stay the theme's blue while the accent is another colour. */
+html:root { --ds-title-band: #17709d; --ds-band: #e7f3fa; --ds-blue-50: #e7f3fa; --c-accent-soft: #e7f3fa; }
+.ds-title-band, .as-titlebar { background: #17709d !important; }
+/* 2. strip: no width cap, text in a 46rem column at the left of the window. */
+.ds-container, .ds-header__inner, .ds-footer__inner { max-width: none !important; }
+html[data-theme] main.ds-container { padding-left: 2rem !important; padding-right: 2rem !important; }
+/* 3. squeezed: the tree row does not wrap, so a long nowrap meta squeezes the title. */
+.tree-row { flex-wrap: nowrap !important; }
+.tree-row a { flex: 0 1 auto !important; }
+.tree-meta { flex: none !important; }
+/* A decorative gradient. */
+.ds-footer { background-image: linear-gradient(90deg, #6a5cff, #fff) !important; }

@@ -1,0 +1,19 @@
+---
+// Subjects index, pages 2 and later (/subjects/page/<n>/). See src/lib/indexes.ts.
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import NameIndex from "../../../components/NameIndex.astro";
+import { ui, agencyName } from "../../../lib/site.ts";
+import { INDEX_PAGE_SIZE, subjectRows } from "../../../lib/indexes.ts";
+import { pageCount } from "../../../lib/paging.ts";
+
+export function getStaticPaths() {
+  return Array.from({ length: pageCount(subjectRows.length, INDEX_PAGE_SIZE) - 1 }, (_, i) => ({ params: { n: String(i + 2) } }));
+}
+const n = Number(Astro.params.n);
+const pages = pageCount(subjectRows.length, INDEX_PAGE_SIZE);
+---
+<Base title={`${ui.subjects}（${n} / ${pages} 頁）`} description={`${agencyName} の所蔵資料に関係する${ui.subjects}の一覧（${n} / ${pages} 頁）。`} ground>
+  <PageHead slot="head" title={ui.subjects} meta={`${subjectRows.length} 件`} />
+  <NameIndex rows={subjectRows} base="/subjects/" n={n} placeholder="件名で絞り込む" />
+</Base>

@@ -1,0 +1,23 @@
+---
+import { withBase } from "../lib/url.ts";
+// One row of a list of linked records (agent and subject pages), after ArchivesSpace's result
+// rows: title, level, identifier, date, and where the record sits ("収録先": its ancestors).
+import type { ArchivalRecord } from "@archives-lite/core";
+import { LEVEL_LABELS, label } from "@archives-lite/core";
+import { lang } from "../lib/site.ts";
+import { ancestors, recordHref } from "../lib/data.ts";
+
+interface Props { record: ArchivalRecord; note?: string }
+const { record: r, note } = Astro.props;
+const path = ancestors(r);
+---
+<li>
+  <span class="level">{label(LEVEL_LABELS, r.level, lang)}</span>
+  <a href={withBase(recordHref(r))}>{r.title}</a>
+  {r.identifier && <span class="meta">{r.identifier}</span>}
+  {r.date_expression && <span class="meta">{r.date_expression}</span>}
+  {note && <span class="meta">{note}</span>}
+  {path.length > 0 && (
+    <div class="meta in-path">収録先: {path.map((p, i) => <>{i > 0 && " / "}<a href={withBase(recordHref(p))}>{p.title}</a></>)}</div>
+  )}
+</li>

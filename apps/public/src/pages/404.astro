@@ -1,0 +1,10 @@
+---
+import { withBase } from "../lib/url.ts";
+import Base from "../layouts/Base.astro";
+import PageHead from "../components/PageHead.astro";
+import { ui } from "../lib/site.ts";
+---
+<Base title={ui.notFound} noindex>
+  <PageHead slot="head" title={ui.notFound} />
+  <p class="not-found"><a href={withBase("/")}>{ui.collections}</a></p>
+</Base>

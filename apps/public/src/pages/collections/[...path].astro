@@ -1,0 +1,46 @@
+---
+import { withBase } from "../../lib/url.ts";
+// Collections browse: every collection as a card, COLLECTION_PAGE_SIZE per page, in six sort orders
+// (see src/lib/collections.ts for the URLs).
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import CollectionCard from "../../components/CollectionCard.astro";
+import Pager from "../../components/Pager.astro";
+import type { ArchivalRecord } from "@archives-lite/core";
+import { roots } from "../../lib/data.ts";
+import { ui, agencyName } from "../../lib/site.ts";
+import { pageCount, pageParams, rangeText } from "../../lib/paging.ts";
+import { COLLECTION_PAGE_SIZE, SORTS, sortBase, sortedCollections } from "../../lib/collections.ts";
+
+export function getStaticPaths() {
+  return SORTS.flatMap((s) => {
+    const list = sortedCollections(s.key);
+    return pageParams(list.length, COLLECTION_PAGE_SIZE).map(({ page, n }) => ({
+      params: { path: [s.key, page].filter(Boolean).join("/") || undefined },
+      props: { sort: s.key, list, n },
+    }));
+  });
+}
+interface Props { sort: string; list: ArchivalRecord[]; n: number }
+const { sort, list, n } = Astro.props;
+const pages = pageCount(list.length, COLLECTION_PAGE_SIZE);
+const first = (n - 1) * COLLECTION_PAGE_SIZE;
+const shown = list.slice(first, first + COLLECTION_PAGE_SIZE);
+const base = sortBase(sort);
+const current = SORTS.find((s) => s.key === sort)!;
+---
+<Base title={n > 1 || sort ? `${ui.collections}（${current.label}・${n} / ${pages} 頁）` : ui.collections} description={`${agencyName} が所蔵する資料群の一覧（${list.length} 件${n > 1 || sort ? `・${current.label}・${n} / ${pages} 頁` : ""}）。`} noindex={sort !== ""} ground>
+  <PageHead slot="head" title={ui.collections} meta={`${roots.length} 件`} />
+  <div class="browse-bar">
+    <p class="list-range">{rangeText(first, shown.length, "")}</p>
+    <nav class="sort-links" aria-label="並び替え">
+      並び替え:
+      {SORTS.map((s) => (s.key === sort ? <span aria-current="true">{s.label}</span> : <a href={withBase(sortBase(s.key))}>{s.label}</a>))}
+    </nav>
+  </div>
+  <Pager base={base} page={n} pages={pages} />
+  <ul class="collection-cards">
+    {shown.map((r) => <CollectionCard record={r} />)}
+  </ul>
+  <Pager base={base} page={n} pages={pages} />
+</Base>

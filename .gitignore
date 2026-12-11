@@ -1,0 +1,38 @@
+node_modules/
+dist/
+.wrangler/
+.astro/
+.DS_Store
+.idea/
+.vscode/settings.json
+
+# env / secret files
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+.npmrc
+
+# generated / local-only data (may contain records with unknown rights)
+apps/public/data/export.json
+apps/public/data/image-sizes.json
+apps/public/data-*/
+apps/public/dist-*/
+scratch/
+*.local.sql
+
+apps/public/public/files/
+scripts/setup/access-members.txt
+apps/public/data-csv/
+
+# private (production deployment, test data, owner's notes)
+TODO.md
+scripts/setup/access.zsh
+apps/*/wrangler.*.jsonc
+docs/notes/private/

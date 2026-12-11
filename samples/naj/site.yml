@@ -1,0 +1,6 @@
+# Site settings for the NAJ sample (read by the CSV build).
+name: "国立公文書館 公文録（明治元〜3年）サンプル"
+agency: "国立公文書館"
+repository_code: NAJ
+language: ja
+agent_kind: corporate

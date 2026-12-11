@@ -1,0 +1,140 @@
+---
+import { withBase } from "../lib/url.ts";
+// The description of one record: summary, other fields, agents, subjects and files.
+// Used on a record's own page and for the entries of records without children on their parent's page.
+import type { ArchivalRecord } from "@archives-lite/core";
+import { FIELD_LABELS, AGENT_ROLE_LABELS, LEVEL_LABELS, label } from "@archives-lite/core";
+import MediaViewer from "./MediaViewer.astro";
+import { ancestors, agentsOf, subjectsOf, filesOf, fileUrl, isImage, hasManifest, manifestPath, externalManifestOf } from "../lib/data.ts";
+import { lang, ui, agentPath, subjectPath, absoluteUrl, theme, roleLabels } from "../lib/site.ts";
+import { displayFields, fieldText } from "../lib/display.ts";
+import { serviceThumb } from "../lib/iiif.ts";
+
+interface Props { record: ArchivalRecord; compact?: boolean }
+const { record: r, compact = false } = Astro.props;
+const people = agentsOf(r.id);
+const terms = subjectsOf(r.id);
+const external = externalManifestOf(r.id);
+const manifest = external ?? (hasManifest(r.id) ? absoluteUrl(manifestPath(r.id)) : null);
+const manifestHref = external ?? withBase(manifestPath(r.id));
+const files = filesOf(r.id).map((d) => ({ d, href: fileUrl(d) })).filter((f) => f.href);
+// The institution's own manifest is offered once, in the link line below, not again as an empty card.
+const cards = files.filter(({ d }) => !(d as { iiif_manifest?: boolean }).iiif_manifest);
+const miradorHref = manifest ? `https://projectmirador.org/embed/?iiif-content=${encodeURIComponent(manifest)}` : "";
+
+// Shown in this order (default order, or the one in the display config); empty fields are left out.
+const FIELDS = displayFields.map((d) => d.name);
+const fieldLabel = (f: string) => displayFields.find((d) => d.name === f)?.label ?? label(FIELD_LABELS, f, lang);
+const SUMMARY = ["identifier", "date_expression", "extent"] as const;
+// In a compact entry every field goes into one list; the summary band is for full pages.
+const aspace = theme === "aspace" && !compact;
+const summaryNames: readonly string[] = SUMMARY;
+const summary = compact || aspace ? [] : FIELDS.filter((f) => summaryNames.includes(f) && r[f]);
+const shown = FIELDS.filter((f) => r[f] && !(summary as readonly string[]).includes(f) && !(aspace && f === "identifier"));
+const H = compact ? "h4" : "h2";
+
+// ArchivesSpace theme: a field the record leaves empty is filled from the nearest ancestor that has it,
+// shown as "<level>から:", as ASpace 4 does ("From the Collection:"). Follows ASpace's default
+// record_inheritance (dates, extents, creators, access and scope notes). Done at build time.
+const INHERITED = ["date_expression", "extent", "access_conditions", "scope_content"] as const;
+const trail = aspace ? ancestors(r).reverse() : [];
+const fromLabel = (a: ArchivalRecord) => `${label(LEVEL_LABELS, a.level, lang)}から:`;
+const inherited = new Map(INHERITED.flatMap((f) => {
+  if (r[f]) return [];
+  const a = trail.find((x) => x[f]);
+  return a ? [[f, a] as const] : [];
+}));
+const aspaceFields = aspace
+  ? FIELDS.filter((f) => f !== "identifier" && (r[f] || inherited.has(f)))
+  : [];
+let creatorsFrom: ArchivalRecord | null = null;
+let creators = people.filter((p) => p.role === "creator");
+if (aspace && creators.length === 0) {
+  for (const a of trail) {
+    const c = agentsOf(a.id).filter((p) => p.role === "creator");
+    if (c.length) { creators = c; creatorsFrom = a; break; }
+  }
+}
+---
+{summary.length > 0 && (
+  <dl class="ds-summary">
+    {summary.map((f) => (
+      <div><dt>{fieldLabel(f)}</dt><dd>{r[f]}</dd></div>
+    ))}
+  </dl>
+)}
+
+{aspace && (creatorsFrom || aspaceFields.length > 0) && (
+<div class="as-details">
+{creatorsFrom && (
+  <section class="as-field as-inherited">
+    <h2>{label(AGENT_ROLE_LABELS, "creator", lang)}</h2>
+    <p><span class="as-from">{fromLabel(creatorsFrom)}</span>{creators.map(({ agent }, i) => <>{i > 0 && "、"}<a href={withBase(agentPath(agent.id))}>{agent.name}</a></>)}</p>
+  </section>
+)}
+{aspaceFields.map((f) => {
+  const from = inherited.get(f as (typeof INHERITED)[number]);
+  return (
+    <section class:list={["as-field", { "as-inherited": from }]}>
+      <h2>{fieldLabel(f)}</h2>
+      <p>{from && <span class="as-from">{fromLabel(from)}</span>}{fieldText(f, from ? from[f] : r[f])}</p>
+    </section>
+  );
+})}
+</div>
+)}
+{!aspace && shown.length > 0 && (
+  <dl class:list={["fields", { compact }]}>
+    {shown.map((f) => (
+      <>
+        <dt>{fieldLabel(f)}</dt>
+        <dd>{fieldText(f, r[f])}</dd>
+      </>
+    ))}
+  </dl>
+)}
+
+{people.length > 0 && (
+  <section class:list={["ds-block", { compact }]}>
+    <H class="ds-block-title">{ui.agents}<span class="ds-count">{people.length} 件</span></H>
+    <ul class="rows">
+      {people.map(({ role, agent }) => (
+        <li><a href={withBase(agentPath(agent.id))}>{agent.name}</a><span class="meta">{label({ ...AGENT_ROLE_LABELS, ...roleLabels }, role, lang)}</span></li>
+      ))}
+    </ul>
+  </section>
+)}
+
+{terms.length > 0 && (
+  <section class:list={["ds-block", { compact }]}>
+    <H class="ds-block-title">{ui.subjects}<span class="ds-count">{terms.length} 件</span></H>
+    <ul class="rows">
+      {terms.map((s) => <li><a href={withBase(subjectPath(s.id))}>{s.term}</a></li>)}
+    </ul>
+  </section>
+)}
+
+{files.length > 0 && (
+  <section class:list={["ds-block", { compact }]}>
+    <H class="ds-block-title">{ui.files}<span class="ds-count">{cards.length || files.length} 件</span></H>
+    {cards.length > 0 && <div class="files">
+      {cards.map(({ d, href }) => {
+        // With an Image API service a small image is shown; the link still opens the full one.
+        const thumb = isImage(d) ? serviceThumb(d, 600) : null;
+        // MediaViewer writes its own <figure>; wrapping it would nest one figure in another.
+        return isImage(d) ? (
+        <figure>
+          <a href={external ? miradorHref : withBase(href)}><img src={withBase(thumb?.url ?? href)} width={thumb?.width} height={thumb?.height} alt={d.title ?? r.title} loading="lazy" /></a>
+          {d.title && <figcaption>{d.title}</figcaption>}
+        </figure>
+        ) : <MediaViewer d={d} href={href} />;
+      })}
+    </div>}
+    {manifest && (
+      <p class="actions">
+        <a href={manifestHref} rel={external ? "noopener" : undefined}>IIIF マニフェスト{external ? "（所蔵機関）" : ""}</a>
+        ・ <a href={miradorHref} rel="noopener">Mirador で開く</a>
+      </p>
+    )}
+  </section>
+)}

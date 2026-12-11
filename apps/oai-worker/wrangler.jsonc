@@ -1,0 +1,16 @@
+// Template. Copy to wrangler.local.jsonc (or edit in place), set STATIC_BASE, then `wrangler deploy`.
+// Free plan: no KV, D1 or R2. Each harvester request makes 1 to 3 subrequests to the static site.
+{
+  "name": "archives-lite-oai",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    // Where the static site publishes its /oai/ folder, no trailing slash.
+    // GitHub Pages project site: "https://<owner>.github.io/<repo>/oai"
+    "STATIC_BASE": "https://example.github.io/archives-lite/oai",
+    // "1" only if the site was built with OAI_RECORDS=1 (GetRecord files exist).
+    "RECORDS": "0"
+  }
+  // Optional: serve on your own domain, e.g.
+  // "routes": [{ "pattern": "oai.example.org/*", "custom_domain": true }]
+}

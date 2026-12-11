@@ -1,0 +1,55 @@
+---
+// Viewer for one non-image digital object. Works without JavaScript: native <audio>/<video>/<object>
+// controls, and every kind keeps a plain download link. Only YouTube (youtube-nocookie.com) and Vimeo (dnt=1)
+// are embedded from outside, lazily; the link to the original page stays next to them.
+import { withBase } from "../lib/url.ts";
+import { detectMedia, formatSize } from "../lib/media.ts";
+import type { DigitalObject } from "@archives-lite/core";
+import { isExternalManifest, miradorLink } from "../lib/iiif.ts";
+
+interface Props { d: DigitalObject; href: string; title?: string }
+const { d, href, title } = Astro.props;
+const m = detectMedia(d, href);
+const name = title ?? d.title ?? m.fileName ?? href;
+const size = formatSize(m.size);
+const link = withBase(m.href);
+// An existing IIIF manifest: nothing is fetched at build time, so no thumbnail; two links instead.
+const external = isExternalManifest(d);
+const detail = [m.fileName && m.fileName !== name ? m.fileName : null, size].filter(Boolean).join("・");
+---
+{external ? (
+  <figure class="media media-manifest">
+    <figcaption class="media-caption">
+      <a href={href} rel="noopener">IIIF マニフェスト{d.title ? `（${d.title}）` : ""}</a>
+      ・ <a href={miradorLink(href)} rel="noopener">Mirador で開く</a>
+    </figcaption>
+  </figure>
+) : (
+<figure class={`media media-${m.kind}`}>
+  {m.kind === "pdf" && (
+    <object class="media-frame media-pdf" data={link} type="application/pdf" aria-label={name}>
+      <p class="media-fallback">この環境では PDF を表示できません。下のリンクから開いてください。</p>
+    </object>
+  )}
+  {m.kind === "audio" && <audio controls preload="none" src={link} aria-label={name}></audio>}
+  {m.kind === "video" && <video controls preload="metadata" src={link} aria-label={name}></video>}
+  {(m.kind === "youtube" || m.kind === "vimeo") && (
+    <iframe
+      class="media-frame media-embed"
+      src={m.embed}
+      title={name}
+      loading="lazy"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allow="fullscreen; picture-in-picture"
+      allowfullscreen
+    ></iframe>
+  )}
+  {m.kind === "image" && <img src={link} alt={name} loading="lazy" />}
+  <figcaption class="media-caption">
+    <a href={link} download={m.kind === "youtube" || m.kind === "vimeo" ? undefined : ""} rel={m.kind === "youtube" || m.kind === "vimeo" ? "noopener" : undefined}>
+      {m.kind === "youtube" ? `${name}（YouTube で開く）` : m.kind === "vimeo" ? `${name}（Vimeo で開く）` : name}
+    </a>
+    {detail && <span class="meta">{detail}</span>}
+  </figcaption>
+</figure>
+)}

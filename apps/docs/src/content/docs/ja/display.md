@@ -1,0 +1,47 @@
+---
+title: 表示と About ページ
+description: display.yml で記述に表示する項目・ヘッダーのメニュー・色を選び、about.md で About ページを作ります。
+---
+
+`site/` に置く 2 つの任意のファイルで、コードを触らずにサイトの見た目を変えられます。
+
+## display.yml
+
+どの部分も任意です。書かなければ既定のままです。
+
+```yaml
+fields:                # 記述のページに出す項目。この順に並ぶ
+  - identifier
+  - scope_content
+  - field: date_expression
+    en: Date           # 言語ごとに自分の見出しを付けられる
+    ja: 年代
+  - extent
+nav:                   # ヘッダーのメニュー。この順に並ぶ
+  - /collections/
+  - /subjects/
+  - path: /about/
+    en: About
+    ja: このサイトについて
+colors:
+  accent: "#8a2d1f"        # リンクとボタン
+  accent_hover: "#b5432f"
+```
+
+**fields。** 使える名前は `identifier`、`date_expression`、`extent`、`creator_note`、`custodial_history`、`scope_content`、`arrangement`、`access_conditions`、`reproduction_conditions`、`notes` です。書かなかった項目は、記述のページのどこにも出ません。未知の名前があるとビルドが止まります。名前だけを書くと、標準の見出しのままです。
+
+**nav。** この一覧がメニュー全体を置き換えます。組み込みの `/collections/`、`/agents/`、`/subjects/`、`/data/`、`/about/`、`/timeline/` には見出しは要りません。既定のメニューには、`/data/` と、About ページがあるときの `/about/` が入ります。`/timeline/` は、書いたときだけ出ます。それ以外のパス（外部のページなど）には、言語ごとの見出しが必要です。
+
+**colors。** `accent` と `accent_hover` を `#rgb` か `#rrggbb` で指定します。
+
+できないこと: ダークモードの色、コレクションごとの設定。
+
+字下げにはタブでなく空白を使ってください。誤りは行番号つきで知らせます。
+
+## about.md
+
+About ページの Markdown ファイルです。最初の `# 見出し` がページの題名になります。ファイルがなければ、About ページは作られません。メニューに加えるには、`display.yml` の `nav` に `/about/` を書きます（`display.yml` がなければ、メニューには初めから入ります）。
+
+## Data ページ
+
+`/data/` は自動で作られます。件数、公開分の CSV へのリンク、項目の一覧、EAD3・RiC-O・IIIF・サイトマップへのリンクが出ます。ここに出すライセンスの文は、環境変数 `PUBLIC_DATA_LICENSE` で指定します。

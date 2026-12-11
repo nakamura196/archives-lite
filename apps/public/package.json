@@ -1,0 +1,22 @@
+{
+  "name": "@archives-lite/public",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "export:local": "node ../../scripts/export-public.mjs --local",
+    "export:remote": "node ../../scripts/export-public.mjs --remote",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "wrangler dev",
+    "deploy": "astro build && wrangler deploy"
+  },
+  "dependencies": {
+    "@archives-lite/core": "0.1.0",
+    "astro": "7.4.14",
+    "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.0"
+  }
+}

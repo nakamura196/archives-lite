@@ -1,0 +1,12 @@
+/* Map page (/map/). Leaflet's own stylesheet is /map/leaflet.css. */
+.map-box { height: 28rem; max-height: 70vh; border: 1px solid var(--ds-border, #ccc); border-radius: 4px; margin: 0 0 1.25rem; }
+.map-box[hidden] { display: none; }
+.map-place { margin: 0 0 1.25rem; }
+.map-place h2 { font-size: 1.05rem; margin: 0 0 .25rem; }
+.map-place .map-n { font-weight: normal; font-size: .9rem; opacity: .75; margin-left: .4rem; }
+.map-place ul { margin: .25rem 0 .25rem 1.2rem; padding: 0; }
+.map-place details summary { cursor: pointer; }
+.map-osm { font-size: .9rem; }
+.map-dot { background: var(--ds-primary, #17709d); border: 2px solid #fff; border-radius: 50%; color: #fff; font: 600 .75rem/1 sans-serif; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 2px rgba(0,0,0,.5); }
+.map-pop ul { margin: .3rem 0 0 1rem; padding: 0; max-height: 10rem; overflow: auto; }
+.map-pop-name { font-weight: 600; }

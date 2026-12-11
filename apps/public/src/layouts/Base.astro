@@ -1,0 +1,112 @@
+---
+import { siteName, agencyName, ui, version, builtAt, fmtDate, lang, theme, siteUrl } from "../lib/site.ts";
+import { withBase } from "../lib/seo.ts";
+import { navItems, colorCss } from "../lib/display.ts";
+import { basePrefix } from "../lib/url.ts";
+import { exportedAt } from "../lib/data.ts";
+import "../styles/vendor/ldas-static.css";
+import "../styles/site.css";
+import "../styles/aspace.css";
+import "../styles/display.css";
+import "../styles/a11y.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Grey ground with white surfaces (search and list pages). */
+  ground?: boolean;
+  /** Absolute URL of the record's IIIF manifest, announced as an alternate representation. */
+  manifest?: string;
+  /** The record shown, remembered as "recently viewed" by public/palette.js. */
+  rec?: { id: number; title: string; level: string };
+  /** schema.org structured data blocks (already plain objects), written as application/ld+json. */
+  jsonld?: Record<string, unknown>[];
+  /** "website" (default) or "article" for record pages. */
+  ogType?: string;
+  /** Keep the page out of search engines (search page, 404). */
+  noindex?: boolean;
+}
+const { title, description, ground = false, manifest, rec, jsonld = [], ogType = "website", noindex = false } = Astro.props;
+const fullTitle = title ? `${title} | ${siteName}` : siteName;
+const desc = description ?? `${agencyName} が所蔵する資料の目録「${siteName}」。資料群の構成をたどるか、ことばで探せます。`;
+const canonical = siteUrl + Astro.url.pathname;
+const ogImage = siteUrl + withBase("/og-default.png");
+const B = withBase;
+---
+<!doctype html>
+<html lang={lang} class="light" data-theme={theme} data-base={basePrefix}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href={B("/favicon.svg")} type="image/svg+xml" />
+    <link rel="icon" href={B("/favicon-32.png")} type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href={B("/apple-touch-icon.png")} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={desc} />
+    <meta name="twitter:image" content={ogImage} />
+    {jsonld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j).replace(/</g, "\\u003c")} />)}
+    {manifest && <link rel="alternate" type='application/ld+json;profile="http://iiif.io/api/presentation/3/context.json"' href={manifest} />}
+    <meta name="generator" content={`archives-lite ${version}`} />
+    {colorCss && <style set:html={colorCss}></style>}
+    {theme === "aspace" && <meta name="view-transition" content="same-origin" />}
+  </head>
+  <body data-rec={rec ? JSON.stringify(rec) : undefined}>
+    <a class="skip-link" href="#main">{lang === "en" ? "Skip to main content" : "本文へ移動"}</a>
+    {theme === "aspace" ? (
+    <header class="as-header">
+      <div class="as-brand"><a href={withBase("/")}>{siteName}</a></div>
+      <nav class="as-nav" aria-label="main">
+        {navItems.map((n) => <a href={withBase(n.path)}>{n.label}</a>)}
+        <form class="as-search" action={withBase("/search/")} method="get" role="search">
+          <span class="kbd-field">
+            <input type="search" name="q" aria-label={ui.search} placeholder="すばやく探す" data-palette />
+            <kbd class="as-kbd" aria-hidden="true">⌘K</kbd>
+          </span>
+          <button type="submit">{ui.search}</button>
+        </form>
+      </nav>
+    </header>
+    ) : (
+    <header class="ds-header">
+      <div class="ds-header__inner">
+        <a class="ds-header__brand" href={withBase("/")}>{siteName}</a>
+        <div class="ds-header__actions">
+          <nav class="ds-header__nav" aria-label="main">
+            {navItems.map((n) => <a class="ds-header__nav-link" href={withBase(n.path)}>{n.label}</a>)}
+          </nav>
+          <form class="site-search" action={withBase("/search/")} method="get" role="search">
+            <input class="ds-input" type="search" name="q" aria-label={ui.search} placeholder={ui.search} />
+            <button class="ds-btn ds-btn--sm" type="submit">{ui.search}</button>
+          </form>
+        </div>
+      </div>
+    </header>
+    )}
+    <slot name="head" />
+    <div class={ground ? "ground" : undefined}>
+      <main id="main" tabindex="-1" class="ds-container">
+        <slot />
+      </main>
+    </div>
+    <footer class:list={["ds-footer", { "as-footer": theme === "aspace" }]}>
+      <div class="ds-container site-footer">
+        {ui.version} {version} ・ {ui.built} {fmtDate(builtAt)} ・ {ui.exported} {fmtDate(exportedAt)}
+      </div>
+    </footer>
+    {theme === "aspace" && <script is:inline src={withBase("/palette.js")} defer></script>}
+  </body>
+</html>
