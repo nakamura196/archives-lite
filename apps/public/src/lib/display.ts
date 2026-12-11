@@ -7,6 +7,7 @@ import { lang, theme, ui } from "./site.ts";
 import { aboutFile } from "../components/AboutFile.ts";
 import { loadRepository } from "./repository.ts";
 import { hasCoordinates } from "./map.ts";
+import { agents, subjects } from "./data.ts";
 
 export type FieldName =
   | "identifier" | "date_expression" | "extent" | "creator_note" | "custodial_history"
@@ -154,6 +155,7 @@ export const displayFields: FieldSpec[] = cfg?.fields
 /** Header menu entries, in order. */
 export const navItems: NavItem[] = (cfg?.nav ?? NAV_DEFAULT.map((path) => ({ path })))
   .filter((it) => (it.path !== "/about/" || hasAbout) && (it.path !== "/repository/" || hasRepository) && (it.path !== "/map/" || hasCoordinates)) // pages not built
+  .filter((it) => (it.path !== "/agents/" || agents.length > 0) && (it.path !== "/subjects/" || subjects.length > 0)) // empty indexes
   .map((it) => {
   const b = NAV_BUILTIN[it.path];
   const custom = pick(it);

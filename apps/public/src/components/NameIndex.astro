@@ -4,6 +4,7 @@ import { withBase } from "../lib/url.ts";
 import Pager from "./Pager.astro";
 import { pageCount, rangeText } from "../lib/paging.ts";
 import { INDEX_PAGE_SIZE, type IndexRow, type IndexSort } from "../lib/indexes.ts";
+import { lang, ui } from "../lib/site.ts";
 
 // base: the index's own path (/agents/), used by the filter box and the name-order pages.
 // The count-order pages live under <base>by-count/.
@@ -17,7 +18,12 @@ const orders: { key: IndexSort; label: string; href: string }[] = [
 const pages = pageCount(rows.length, INDEX_PAGE_SIZE);
 const first = (n - 1) * INDEX_PAGE_SIZE;
 const shown = rows.slice(first, first + INDEX_PAGE_SIZE);
+// No names at all (the data has none): one sentence instead of an empty list; the menu leaves the entry out (display.ts).
+const what = base === "/subjects/" ? ui.subjects : ui.agents;
 ---
+{rows.length === 0 ? (
+<p class="surface">{lang === "en" ? `This site's data has no ${what.toLowerCase()}.` : `このサイトのデータには${what}がありません。`}</p>
+) : (<>
 <form class="search-bar name-filter" id="name-filter" data-base={base} hidden role="search" onsubmit="return false">
   <input class="ds-input" type="search" aria-label={placeholder} placeholder={placeholder} autocomplete="off" />
 </form>
@@ -39,3 +45,4 @@ const shown = rows.slice(first, first + INDEX_PAGE_SIZE);
   <Pager base={pagerBase} page={n} pages={pages} />
 </div>
 <script is:inline src={withBase("/name-filter.js")} defer></script>
+</>)}
