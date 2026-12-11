@@ -311,3 +311,26 @@ test("ArchivesSpace bulk import spreadsheet: header rows, hierarchy, notes, slot
   assert.equal(b2.overflow.agentLinks, 1);
   assert.match(b2.problems.join("\n"), /1 rows have more agents/);
 });
+
+test("likely duplicate agents and subjects are warned about, not merged", () => {
+  const r = csvToExport({
+    records: table(
+      "records.csv",
+      'id,level,title,creator,subjects\nA,fonds,One,架空町議会;山田 太郎,地方行政\nB,file,Two,架空町議會,地方 行政\nC,file,Three,"Smith John;Smith, John",Kyoto\nD,file,Four,山田太郎,kyoto\n',
+    ),
+    agents: table("agents.csv", 'id,name,dates\n,架空町議会,\n,"Smith, John",1800-1850\n,Smith John,1900-1950\n'),
+    subjects: table("subjects.csv", "id,term,scheme\n,Kyoto,place\n,kyoto,local\n"),
+    site: readSiteConfig(null).site,
+  });
+  assert.deepEqual(r.errors, []);
+  const warn = r.warnings.join("\n");
+  // An old kanji form (會) and a space are ignored; a name found only in records.csv says so.
+  assert.match(warn, /agents: these may be the same: "架空町議会" \(agents.csv row 2\), "架空町議會" \(records.csv only\)/);
+  assert.match(warn, /agents: these may be the same: "山田 太郎" \(records.csv only\), "山田太郎" \(records.csv only\)/);
+  assert.match(warn, /subjects: these may be the same: "地方行政" .*"地方 行政"/);
+  // Different dates (agents) and different schemes (subjects) mean different entries.
+  assert.doesNotMatch(warn, /Smith/);
+  assert.doesNotMatch(warn, /Kyoto/i);
+  // Nothing is merged.
+  assert.equal(r.data!.agents.length, 6);
+});

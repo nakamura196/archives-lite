@@ -5,6 +5,7 @@
 import { LEVELS, type Agent, type ArchivalRecord, type Level, type Subject } from "../model.ts";
 import { LEVEL_LABELS, AGENT_KIND_LABELS } from "../labels.ts";
 import { normaliseDatePart, parseDateRange } from "../dates.ts";
+import { foldKanji } from "../kanji-variants.ts";
 import type { Table } from "./text.ts";
 import { BUILTIN_ROLES, type SiteConfig } from "./site.ts";
 import {
@@ -188,6 +189,32 @@ function columns(
 
 /** Spreadsheet row number of data row i. */
 const rowNo = (t: Table, i: number) => t.rowNumbers?.[i] ?? i + 2;
+
+/** Key for spotting the same name written two ways: width, case, old kanji forms, spaces and punctuation are ignored. */
+export const duplicateKey = (s: string) => foldKanji(s.normalize("NFKC").toLowerCase()).replace(/[\s\p{P}]/gu, "");
+
+/**
+ * Groups entries whose labels share a duplicateKey. Entries whose `extra` (agent dates, subject scheme) are both
+ * set and differ are taken as different, so "Smith, John (1800-1850)" and "Smith, John (1900-1950)" are not reported.
+ */
+export function likelyDuplicates(items: { label: string; extra: string | null; at: string }[], kind: string, hint: string): string[] {
+  const groups = new Map<string, typeof items>();
+  for (const it of items) {
+    const k = duplicateKey(it.label);
+    if (!k) continue;
+    const g = groups.get(k);
+    if (g) g.push(it);
+    else groups.set(k, [it]);
+  }
+  const out: string[] = [];
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    const extras = new Set(g.map((x) => x.extra?.trim()).filter(Boolean));
+    if (extras.size > 1) continue;
+    out.push(`${kind}: these may be the same: ${g.map((x) => `"${x.label}" (${x.at})`).join(", ")}; merge them, or ${hint}`);
+  }
+  return out;
+}
 
 export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): ConvertResult {
   const errors: string[] = [];
@@ -477,6 +504,21 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
   }
   const agents: Agent[] = agentRows.flatMap((a, i) => (usedAgents.has(i) ? [{ id: idMap.agents[a.key], ...a.agent }] : []));
   const subjects: Subject[] = subjectRows.flatMap((s, i) => (usedSubjects.has(i) ? [{ id: idMap.subjects[s.key], ...s.subject }] : []));
+
+  // ---- likely duplicates among the published agents and subjects (a warning only; merging is done in the CSV)
+  const where = (t: Table | null | undefined, row: number) => (row >= 0 && t ? `${t.name} row ${rowNo(t, row)}` : "records.csv only");
+  warnings.push(
+    ...likelyDuplicates(
+      agentRows.flatMap((a, i) => (usedAgents.has(i) ? [{ label: a.agent.name, extra: a.agent.dates, at: where(input.agents, a.row) }] : [])),
+      "agents",
+      "if they are different people, tell them apart with the dates column",
+    ),
+    ...likelyDuplicates(
+      subjectRows.flatMap((s, i) => (usedSubjects.has(i) ? [{ label: s.subject.term, extra: s.subject.scheme, at: where(input.subjects, s.row) }] : [])),
+      "subjects",
+      "if they mean different things, tell them apart with the scheme column",
+    ),
+  );
 
   // ---- files
   const digitalObjects: ExportDigitalObject[] = [];

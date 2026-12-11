@@ -58,19 +58,29 @@ So the limit of about 18,000 records applies to Cloudflare only. Upload time and
 
 Based on a comparison with ArchivesSpace 4.2.1 (2026-12-09 and 2026-12-10).
 
-| Feature | ArchivesSpace | %%PRODUCT%% |
-|---|---|---|
-| Several repositories in one system, publishing per repository | Yes | Collections are in one list |
-| Physical locations and containers (boxes, shelves, barcodes) | Yes | No |
-| Edit history, protection against two people overwriting each other | Yes | Timestamps only |
-| Roles and permissions per user | Yes | Access is all or nothing |
-| Accessions | Yes | No |
-| Several dates and extents per record | Yes | One date, extent as text |
-| Full set of EAD notes | About 30 types | 6 fixed fields plus free notes |
-| Merging duplicate agents or subjects | Yes | No |
-| Import and export formats (EAD, MARC, METS and others) | Many | EAD3, plus RiC-O (experimental) |
-| OAI-PMH, reports, public API | Yes | No |
-| Batch editing, drag-and-drop tree | Yes | One record at a time, up and down buttons |
+The last column says why each feature is missing.
+
+- **Static site:** a static site cannot do it. It needs a server that answers each request.
+- **Not built yet:** a static site could do it. %%PRODUCT%% does not do it yet. These are the ones we add first.
+- **Editing side:** the tool you edit the data in already does it. With Google Sheets or Excel and git, this covers editing together, history and bulk edits.
+
+| Feature | ArchivesSpace | %%PRODUCT%% | Why missing |
+|---|---|---|---|
+| Physical locations and containers (boxes, shelves, barcodes) | Yes | No | Not built yet |
+| Accessions | Yes | No | Not built yet |
+| Several dates and extents per record | Yes | One date, extent as text | Not built yet |
+| Full set of EAD notes | About 30 types | 7 note fields and 15 ISAD(G) fields in CSV; the editor has the 7 only | Not built yet (the rest) |
+| Merging duplicate agents or subjects | Yes, in the staff interface | The build warns about likely duplicates | Editing side (fix the names in the spreadsheet) |
+| Import formats (EAD, MARC and others) | Many | CSV only | Not built yet |
+| Export formats | EAD, MARC, METS, MODS, Dublin Core and others | EAD3, Dublin Core (OAI-PMH), IIIF, RiC-O (experimental) | Not built yet (MARCXML and others) |
+| Reports | On demand, in the staff interface | Counts on the Data page, printable finding aid | Static site (on demand). Fixed reports at build time are Not built yet |
+| Public API with queries | Yes | Static files only (EAD3, RiC-O, IIIF, search index) | Static site |
+| Editing together, protection against overwriting | Yes | No | Editing side (Google Sheets) |
+| Edit history | Yes | No | Editing side (git or the spreadsheet's version history) |
+| Roles and permissions per user | Yes | No | Editing side (sharing settings of the sheet, GitHub permissions) |
+| Batch editing, reordering the tree | Yes | No | Editing side (edit columns and row order in the spreadsheet) |
+
+Repositories (with a publish switch for each) and OAI-PMH are supported, so they are not in this table.
 
 :::note
 RiC-O output (Turtle per record) exists but is experimental. Do not rely on it as a finished mapping. As far as we could find (2026-12-10), neither ArchivesSpace nor AtoM exports RiC-O in its core.

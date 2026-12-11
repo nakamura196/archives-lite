@@ -67,7 +67,7 @@ The build lists all problems at once. Each names the file, the spreadsheet row (
 
 Errors (they stop the build): unknown or duplicated column; missing required column; empty `id`; duplicate `id`; `parent_id` that matches no row; a parent loop; unknown or empty `level`; empty `title`; a date that is not ISO; end before begin; a bad `published` value; an image path outside `images/` or an absolute path; a non-http IIIF URL; a local image file that is missing.
 
-Warnings (the build goes on): ids, parent ids or identifiers that look like `1.23E+05` (Excel changed them); dates as Excel rewrites them (`1926/4/1`, read as `1926-04-01`); five-digit numbers in a date column (Excel date serials; also an error with a hint). A lost leading zero (`001` became `1`) cannot be detected, so see [Excel](../excel/).
+Warnings (the build goes on): ids, parent ids or identifiers that look like `1.23E+05` (Excel changed them); dates as Excel rewrites them (`1926/4/1`, read as `1926-04-01`); five-digit numbers in a date column (Excel date serials; also an error with a hint). Agents or subjects that may be the same, such as `Smith, John` and `Smith John`, or `議会` and `議會`: width, case, spaces, punctuation and old kanji forms are ignored. Agents with different `dates`, and subjects with different `scheme`, are taken as different. Nothing is merged; fix the CSV if they are the same. A lost leading zero (`001` became `1`) cannot be detected, so see [Excel](../excel/).
 
 ## Record URLs
 
