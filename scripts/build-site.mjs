@@ -4,11 +4,12 @@
 //
 // Environment: SITE_DIR (folder with records.csv, default "site"), OUT_DIR (where the site goes, default
 // apps/public/dist), BASE_PATH, PUBLIC_SITE_URL (passed through to the build).
-// image-sizes.json in the folder, when present, seeds the size cache. about.md and display.yml in the folder are used when present. PUBLIC_SITE_NAME, PUBLIC_AGENCY_NAME and
+// image-sizes.json in the folder, when present, is merged into the size cache. IMAGE_SIZES=cache-only builds
+// without fetching any image size (images not in the cache get no width/height and no generated IIIF manifest). about.md and display.yml in the folder are used when present. PUBLIC_SITE_NAME, PUBLIC_AGENCY_NAME and
 // PUBLIC_THEME are taken from site.yml unless already set.
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readSiteConfig } from "../packages/core/src/index.ts";
@@ -27,13 +28,18 @@ function run(cmd, args, env = {}) {
 }
 
 // A cache of image sizes kept beside the source (<SITE_DIR>/image-sizes.json) saves fetching them again on every build.
+// It is merged (not only copied when absent), so a cache left from an earlier build never hides newer sizes.
 const sizeCache = join(siteDir, "image-sizes.json");
-if (existsSync(sizeCache) && !existsSync(join(dataDir, "image-sizes.json"))) {
+const dataCache = join(dataDir, "image-sizes.json");
+if (existsSync(sizeCache)) {
   mkdirSync(dataDir, { recursive: true });
-  copyFileSync(sizeCache, join(dataDir, "image-sizes.json"));
+  const old = existsSync(dataCache) ? JSON.parse(readFileSync(dataCache, "utf8")) : {};
+  writeFileSync(dataCache, JSON.stringify({ ...old, ...JSON.parse(readFileSync(sizeCache, "utf8")) }, null, 1));
 }
 
-run(process.execPath, [join(root, "scripts", "build-from-csv.mjs"), siteDir, "--out", dataDir]);
+const fromCsv = [join(root, "scripts", "build-from-csv.mjs"), siteDir, "--out", dataDir];
+if (process.env.IMAGE_SIZES === "cache-only") fromCsv.push("--offline");
+run(process.execPath, fromCsv);
 
 const env = { EXPORT_FILE: join(dataDir, "export.json") };
 // A CSV-built site goes to a plain static host (GitHub Pages): no Workers Assets file limit.

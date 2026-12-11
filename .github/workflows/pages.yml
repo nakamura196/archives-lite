@@ -44,8 +44,9 @@ jobs:
           mkdir -p _site
           cp -R apps/docs/dist/. _site/
       - name: Build the demo (full NAJ sample)
-        # samples/naj/image-sizes.json seeds the image-size cache, so no request goes to the National Archives server.
+        # Image sizes come only from samples/naj/image-sizes.json: no request goes to the National Archives server.
         env:
+          IMAGE_SIZES: cache-only
           SITE_DIR: samples/naj
           OUT_DIR: ${{ github.workspace }}/_site/demo
           BASE_PATH: /${{ github.event.repository.name }}/demo/

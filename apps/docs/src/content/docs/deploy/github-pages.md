@@ -31,6 +31,14 @@ The output (`apps/public/dist`, or the folder in `OUT_DIR`) is what you publish.
 
 The workflow `pages.yml` sets these for you: `BASE_PATH=/<repository>/`, or `/` when the repository is named `<owner>.github.io`, and `PUBLIC_SITE_URL=https://<owner>.github.io`. It then runs `npm ci`, `npm test` and `npm run build:site`, and publishes the result with the official Pages actions, pinned by commit. For a custom domain, set the domain in *Settings → Pages* and change the two values in the workflow.
 
+**Remote images and their sizes.** For an image given by URL (column `image`), the build needs its width and height: they are written on the `<img>` tag and into the IIIF manifest the site generates for it. Fetching thousands of sizes from another server is slow and loads that server, so fetch them once, apart from the build, and commit the result:
+
+```sh
+node scripts/fetch-image-sizes.mjs site
+```
+
+This writes `site/image-sizes.json`, fetching 4 images at a time; run it again to resume or to retry failures. Set `IMAGE_SIZES=cache-only` on the build (the demo workflow does) so that it never fetches a size and uses only this file. An image missing from the file is still shown, but without a size and without a generated IIIF manifest.
+
 Two things to know:
 
 - **`robots.txt` has no effect under a sub-path.** Crawlers read only `https://<owner>.github.io/robots.txt`, at the root of the domain, which you do not control. The file is still written, and the sitemap is still reachable at `/<repo>/sitemap.xml`.

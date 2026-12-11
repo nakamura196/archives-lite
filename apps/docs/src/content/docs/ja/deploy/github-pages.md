@@ -31,6 +31,14 @@ BASE_PATH=/my-archive/ PUBLIC_SITE_URL=https://example-owner.github.io npm run b
 
 ワークフロー `pages.yml` が、これらを設定します。`BASE_PATH=/<リポジトリ名>/`（リポジトリ名が `<owner>.github.io` のときは `/`）と、`PUBLIC_SITE_URL=https://<owner>.github.io` です。そのうえで `npm ci`、`npm test`、`npm run build:site` を実行し、公式の Pages 用アクションで公開します。アクションはコミットで固定してあります。独自ドメインにするときは、*Settings → Pages* でドメインを設定し、ワークフローのこの 2 つの値を変えます。
 
+**外部の画像と、その大きさ。** URL で指定した画像（`image` 列）について、ビルドは幅と高さを使います。`<img>` タグと、サイトが作る IIIF マニフェストに書き込むためです。数千枚の大きさを他所のサーバーから取ると時間がかかり、相手のサーバーにも負担をかけます。そこで、ビルドとは別に一度だけ取り、結果をコミットします。
+
+```sh
+node scripts/fetch-image-sizes.mjs site
+```
+
+`site/image-sizes.json` に書き込みます。同時に取るのは 4 枚までです。途中で止めても、もう一度実行すれば続きから取り、失敗したものも取り直します。ビルドに `IMAGE_SIZES=cache-only` を付けると（デモのワークフローは付けています）、大きさを取りに行かず、このファイルだけを使います。ファイルに無い画像も表示はされますが、大きさが書かれず、IIIF マニフェストも作られません。
+
 注意点が 2 つあります。
 
 - **サブパスでは `robots.txt` は効きません。** 検索エンジンが読むのはドメインの直下の `https://<owner>.github.io/robots.txt` だけで、これは自分では管理できません。ファイルは作られ、サイトマップは `/<repo>/sitemap.xml` で引き続き読めます。
