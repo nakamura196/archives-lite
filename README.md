@@ -19,7 +19,7 @@ License: MIT (see `LICENSE`). Third-party notices: `THIRD_PARTY_NOTICES.md`.
 - EAD3 export, generated in the browser
 - Import from JSON trees (`fixtures/sample.json` format, or archivebase `kurax-archival-hierarchy` exports)
 
-Deliberately left out: accessions, locations/containers, assessments, rights records, MARC, background jobs, fine-grained permissions.
+Deliberately left out: accessions, locations/containers, assessments, rights records, MARC import, background jobs, fine-grained permissions.
 
 ## Layout
 

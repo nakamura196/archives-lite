@@ -107,3 +107,19 @@ Physical locations and containers (top containers, shelves, barcodes), accession
 user accounts and roles. These are collection management, not description: ISAD(G) does not cover them, and they
 change daily inside a holding institution's own system (ArchivesSpace, AtoM). archives-lite publishes descriptions;
 the reference code (3.1.1) and the source agent (3.2.4) are the link back to that system.
+
+## 2026-12-11: MARCXML
+
+What: `/marc/<collection id>.xml`, one MARC 21 record per collection (`packages/core/src/marc.ts`). The column-to-field
+table is in the docs (data/crosswalk.md).
+
+- Source for the choice of fields: ArchivesSpace `backend/app/exporters/models/marc21.rb` (main, read 2026-12-11). It also
+  exports the resource only, not the components.
+- Different from ArchivesSpace on purpose: no punctuation added to names and titles (Japanese names, and the text stays as
+  written); related materials in 544 $n (note), not $d (title); creator_note in 720 (uncontrolled name); no "Processing
+  Information:" style prefixes in 500.
+- Rejected: one record per component (tens of thousands of records without their context; EAD3 carries the hierarchy);
+  coordinates in 034 (needs a scale category and has its own number format; little use for a collection).
+- Checked: the 2 fixture and 4 demo collections validate against the Library of Congress MARC21slim.xsd; leader 24 and 008
+  40 characters (the schema does not check the meaning of the codes).
+- Not checked: loading into a library system; kana readings (880) are not written.

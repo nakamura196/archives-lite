@@ -61,7 +61,7 @@ Note: the public tree (tree.js, tree/[id].json.ts, records/[id].astro) is uncomm
 | Not-found / error pages | error/*, not_found | has: pages/404.astro | - |
 | Public REST API (backend routes via PUI) / OAI-PMH endpoint | backend /oai, PUI uses solr | no (public site is static JSON for search/tree only) | #15, #22 |
 | EAD export of a collection from public page | resources "download EAD" (EAD2002) | has (EAD3): "download" link, pages/ead/[id].xml.ts | #14 |
-| MARC / METS / DC export from public | exports (staff), PUI limited | no | #14 |
+| MARC / METS / DC export from public | exports (staff), PUI limited | MARCXML (pages/marc/[id].xml.ts, 2026-12-11); no METS, DC only by OAI-PMH | #14 |
 | Access control per collection (publish / suppress at repo, resource, component, note, agent levels) | publish flags everywhere, "suppressed" | partial: published on record + repository + whole-tree switch (worker/index.ts publish-tree); not per note/agent/file-version | NEW (granularity) |
 | Whole-site access limit (internal only) | n/a (PUI is public) | has: Cloudflare Access in front (apps/admin/worker/auth.ts; public can be put behind Access too) | - |
 
