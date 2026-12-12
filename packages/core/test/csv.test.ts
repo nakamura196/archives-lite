@@ -183,7 +183,7 @@ test("several dates and extents: overall span, ranges kept, EAD3 and the Archive
   assert.deepEqual(cellsOf("One date", [...extentCols, ...second(extentCols)]), ["whole", "2", "冊", "", "", ""]);
   assert.equal(labels[codes.indexOf("begin_2")], "Date Begin (2)");
   assert.ok(!codes.includes("begin_3") && !codes.includes("number_3") && !codes.includes("n_physdesc"));
-  assert.ok(!sheet.problems.some((p) => /date|extent/.test(p)), sheet.problems.join("\n"));
+  assert.ok(!sheet.problems.some((p) => /date|extent/.test(p) && !/extent types are not in the default list/.test(p)), sheet.problems.join("\n"));
   const { before, after } = roundTrip(ok.data, "x");
   assert.deepEqual(after, before);
   const back = csvToExport({ records: table("records.csv", exportToCsv(ok.data).files["records.csv"]), site: readSiteConfig("").site }, { now: NOW });
@@ -221,6 +221,22 @@ test("ArchivesSpace sheet: more dates and extents than the template, date text a
   assert.match(said, /2 rows have more than the template's 2 dates/);
   assert.match(said, /1 rows have more than the template's 2 extents/);
   assert.match(said, /1 extents are not/);
+});
+
+test("ArchivesSpace bulk import: extent types outside the default v4.2.1 list are named, most frequent first", () => {
+  const said = (extents: string[]) => {
+    const rows = extents.map((e, i) => `R${i},A,file,T${i},${e}\n`).join("");
+    const { data, errors } = csvToExport({ records: table("records.csv", `id,parent_id,level,title,extent\nA,,fonds,Fonds,9 crates\n${rows}`), site: readSiteConfig("").site }, { now: NOW });
+    assert.deepEqual(errors, []);
+    return exportToAspaceBulk(data).problems.filter((p) => /extent types/.test(p));
+  };
+  // Codes of the list are known. A label ("Volumes") depends on the interface language, so it is named too.
+  assert.deepEqual(said(["3 volumes;1.5 linear_feet", "loose papers"]), []);
+  const [message, ...rest] = said(["1 箱;2 volumes", "12 冊;3 箱", "1 Volumes"]);
+  assert.deepEqual(rest, []);
+  // The root is not a row, so its "crates" is not named.
+  assert.match(message, /^3 extent types are not in the default list of ArchivesSpace v4\.2\.1: 箱 \(2\), 冊 \(1\), Volumes \(1\)\. /);
+  assert.match(said(Array.from({ length: 23 }, (_, i) => `1 type${i}`))[0], /^23 extent types .*type19 \(1\) and 3 more \(see/);
 });
 
 test("unknown columns are errors; agent role columns must be declared", () => {

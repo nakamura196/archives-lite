@@ -285,3 +285,16 @@ collections with at least one public file (`packages/core/src/mods.ts`, `mets.ts
 
 - The EAD3, MARCXML, MODS and METS links of a record page had the `download` attribute, so a click saved the file. It is
   removed: the files are `application/xml`, which browsers show. RiC-O keeps it: browsers download `text/turtle` anyway.
+
+## 2026-12-11: --aspace-bulk names the extent types to add first
+
+- The output now lists the extent types of the rows that are not in the default list of v4.2.1, with the number of extents,
+  most frequent first, at most 20. Before, the loss was visible only in the job log after the import.
+- The default list has 12 values: cassettes, cubic_feet, gigabytes, leaves, linear_feet, megabytes, photographic_prints,
+  photographic_slides, reels, sheets, terabytes, volumes. Source: `001_create_base_schema.rb` at tag v4.2.1; a search of all
+  files in `common/db/migrations` found no later change. The locale files also have a label for `files`, but it is not a value.
+- Labels are not treated as known: `Volumes` is accepted only under an English interface, and 冊 only with a local
+  translation. The message says that a label also matches. Rejected: counting the shipped English and Japanese labels as
+  known, because the sheet does not know the interface language and a loss would go unannounced.
+- Limit: the tool does not ask the running ArchivesSpace, so types already added there are still named.
+- Checked with unit tests and the fixture; not loaded into ArchivesSpace again (the sheet itself is unchanged).

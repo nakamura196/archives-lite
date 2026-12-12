@@ -41,6 +41,13 @@ const SUBJECT_MAX = 10;
 const TEMPLATE_GROUPS = 2;
 const DATE_COLUMNS = ["dates_label", "begin", "end", "date_type", "expression"];
 const EXTENT_COLUMNS = ["portion", "number", "extent_type"];
+/** The extent types of a new v4.2.1 (extent_extent_type in 001_create_base_schema.rb; no later migration adds any). The
+ *  reader drops an extent of any other type (cv_list.rb), with an error only in the job log. It also accepts the label of a
+ *  type, but that depends on the interface language and local translations, so labels are not counted as known here. */
+const DEFAULT_EXTENT_TYPES = new Set(["cassettes", "cubic_feet", "gigabytes", "leaves", "linear_feet", "megabytes",
+  "photographic_prints", "photographic_slides", "reels", "sheets", "terabytes", "volumes"]);
+/** Types named in the message; a catalogue with free text after the number can have very many. */
+const EXTENT_TYPES_SHOWN = 20;
 /** Column code of the n-th group (from 1): "begin", "begin_2", "begin_3"... */
 const nth = (code: string, n: number) => (n === 1 ? code : `${code}_${n}`);
 const AGENT_TYPE: Record<Agent["kind"], "people" | "families" | "corporate_entities"> = {
@@ -90,6 +97,7 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
   let dateTextApart = 0;
   let manyDates = 0;
   let manyExtents = 0;
+  const newExtentTypes = new Map<string, number>();
 
   for (const { r, depth } of rows) {
     const c: Record<string, string> = {
@@ -144,6 +152,7 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
       c[nth("portion", n)] = exts.length > 1 ? "part" : "whole";
       c[nth("number", n)] = m[1];
       c[nth("extent_type", n)] = m[2];
+      if (!DEFAULT_EXTENT_TYPES.has(m[2])) newExtentTypes.set(m[2], (newExtentTypes.get(m[2]) ?? 0) + 1);
     }
     extentSlots = Math.max(extentSlots, extentCount);
     if (extentCount > TEMPLATE_GROUPS) manyExtents++;
@@ -282,6 +291,14 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
   if (dateTextApart) problems.push(`${dateTextApart} rows have several date ranges but a date text that does not split into as many parts at ";": the text was written as a date of its own, before the ranges`);
   if (manyDates) problems.push(`${manyDates} rows have more than the template's ${TEMPLATE_GROUPS} dates; the others went into extra columns (begin_3 ...), which the v4.2.1 reader also reads`);
   if (manyExtents) problems.push(`${manyExtents} rows have more than the template's ${TEMPLATE_GROUPS} extents; the others went into extra columns (number_3 ...), which the v4.2.1 reader also reads`);
+  if (newExtentTypes.size) {
+    const types = [...newExtentTypes].sort((a, b) => b[1] - a[1]);
+    const more = types.length - EXTENT_TYPES_SHOWN;
+    problems.push(`${types.length} extent types are not in the default list of ArchivesSpace v4.2.1: ` +
+      `${types.slice(0, EXTENT_TYPES_SHOWN).map(([t, n]) => `${t} (${n})`).join(", ")}${more > 0 ? ` and ${more} more (see the extent_type columns)` : ""}. ` +
+      `Add them to the controlled value list "Extent Extent Type" before the import, unless your list has them or shows them as a label: ` +
+      `extents of an unknown type are left out, and only the job log says so`);
+  }
   if (extentAsNote) problems.push(`${extentAsNote} extents are not "<number> <type>" and were written as a Physical Description note`);
   return { csv: stringifyCsv(out), rows: cells.length, problems, overflow };
 }

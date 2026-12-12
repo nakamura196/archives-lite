@@ -150,7 +150,7 @@ node scripts/build-from-csv.mjs site --aspace-bulk aspace.csv
 - `abstract`、`dimensions`、`physical_facet`、`material_specifics`、`legal_status`、`preferred_citation`、`separated_material`、`file_plan` は、対応する注記の列に書きます。`location`（`publish_locations` のときだけ）は、物理的な所在の注記に入ります。
 - ArchivesSpace では、1 行に、種類ごとに注記の列が 1 つあります。そのため、`creator_note` と `notes` は 1 つの注記にまとまり、`archivist_note`、`rules_conventions`、`description_dates` も 1 つの注記にまとまります。自分で作った役割（たとえば `photographer`）は、作成者として書かれます。影響した行の数は、ビルドが表示します。
 - 座標は移りません。地名は、地理的な件名として書かれます。
-- `3 箱` のような数量は、数 3 と種類「箱」になります。取り込みでは、新しい種類は追加されません。ArchivesSpace の数量の種類の一覧に「箱」が無いと、記述は作られますが、**その数量は入りません**。そのことはジョブのログにしか出ません。使う種類を、先に一覧（統制値リストの「Extent Extent Type」）に足してください。ArchivesSpace が画面に出す種類の名前と同じでも一致します。ほかの数量の文字列は、形態の注記に入ります。
+- `3 箱` のような数量は、数 3 と種類「箱」になります。取り込みでは、新しい種類は追加されません。ArchivesSpace の数量の種類の一覧に「箱」が無いと、記述は作られますが、**その数量は入りません**。そのことはジョブのログにしか出ません。ビルドは、ArchivesSpace 4.2.1 の標準の一覧に無い種類と、その数量の件数を表示します。お使いの一覧にまだ無ければ、先に一覧（統制値リストの「Extent Extent Type」）に足してください。ArchivesSpace が画面に出す種類の名前と同じでも一致します。ほかの数量の文字列は、形態の注記に入ります。
 - 日付や数量が複数ある（`;` で区切った）ときは、`begin`、`begin_2`、`number`、`number_2` のように、それぞれ別の列に書きます。テンプレートにあるのは 2 組までです。3 組目からは列を足します。足した列も ArchivesSpace が読み込みます。数量が複数あるとき、範囲（portion）はどれも `part` になります。
 - 日付の範囲が複数あり、`date` も `;` で同じ数に区切られているときは、1 つずつ割り当てます。数が合わないときは、`date` の文字列を独立した 1 つの日付として、範囲の前に書きます。該当する行の数は、ビルドが表示します。
 - デジタルオブジェクト、容器（トップコンテナとインスタンス）、受入れ（accession）は書き出しません。`container` もスプレッドシートには移りません。
