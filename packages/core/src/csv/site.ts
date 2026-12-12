@@ -92,6 +92,15 @@ export interface SiteConfig {
    * Written in site.yml as space-separated pairs, variant first: `search_variants: 髙高 嶋島`.
    */
   search_variants: string;
+  /**
+   * Background picture of the top page's search area: a file beside site.yml (jpg, jpeg, png or webp), "" when not set.
+   * The build copies it into the site; the page darkens it so the white text stays readable.
+   */
+  hero_image: string;
+  /** Credit line shown on the picture (author, licence), required with hero_image. */
+  hero_credit: string;
+  /** Where the credit links to (the picture's source page), "" when not set. */
+  hero_credit_url: string;
 }
 
 export const BUILTIN_ROLES = ["creator", "subject", "source"] as const;
@@ -104,7 +113,7 @@ export const BUILTIN_ROLES = ["creator", "subject", "source"] as const;
 export function readSiteConfig(text: string | null): { site: SiteConfig; errors: string[] } {
   const y = text ? parseSimpleYaml(text) : {};
   const errors: string[] = [];
-  const known = ["name", "agency", "repository_code", "language", "base", "url", "theme", "roles", "agent_kind", "publish_locations", "search_variants"];
+  const known = ["name", "agency", "repository_code", "language", "base", "url", "theme", "roles", "agent_kind", "publish_locations", "search_variants", "hero_image", "hero_credit", "hero_credit_url"];
   for (const k of Object.keys(y)) if (!known.includes(k)) errors.push(`site.yml: unknown key "${k}" (known: ${known.join(", ")})`);
   const str = (k: string, d: string) => {
     const v = y[k];
@@ -137,6 +146,17 @@ export function readSiteConfig(text: string | null): { site: SiteConfig; errors:
     else variants.push(c[0] + c[1]);
   }
 
+  // hero_image: a file name beside site.yml. A picture without a credit is refused: its terms nearly always ask for one.
+  const heroImage = str("hero_image", "").trim();
+  const heroCredit = str("hero_credit", "").trim();
+  const heroCreditUrl = str("hero_credit_url", "").trim();
+  if (heroImage) {
+    if (/^[a-z]+:\/\//i.test(heroImage) || heroImage.split(/[\\/]/).includes("..")) errors.push(`site.yml: hero_image must be a file in the site folder, not "${heroImage}"`);
+    else if (!/\.(jpe?g|png|webp)$/i.test(heroImage)) errors.push(`site.yml: hero_image must be a .jpg, .jpeg, .png or .webp file, not "${heroImage}"`);
+    if (!heroCredit) errors.push(`site.yml: hero_image needs hero_credit (who made the picture and its licence)`);
+  } else if (heroCredit || heroCreditUrl) errors.push(`site.yml: hero_credit and hero_credit_url need hero_image`);
+  if (heroCreditUrl && !/^https?:\/\//.test(heroCreditUrl)) errors.push(`site.yml: hero_credit_url must start with http:// or https://`);
+
   const roles: SiteConfig["roles"] = {};
   const r = y.roles;
   const addRole = (key: string, labelText: string) => {
@@ -163,6 +183,9 @@ export function readSiteConfig(text: string | null): { site: SiteConfig; errors:
     agent_kind: agentKind as SiteConfig["agent_kind"],
     publish_locations: ["yes", "true", "1", "on"].includes(pl),
     search_variants: variants.join(""),
+    hero_image: heroImage,
+    hero_credit: heroCredit,
+    hero_credit_url: heroCreditUrl,
   };
   return { site, errors };
 }

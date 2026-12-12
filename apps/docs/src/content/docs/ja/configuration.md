@@ -16,11 +16,16 @@ theme: ldas                    # ldas または aspace
 agent_kind: corporate          # agents.csv にない人物・団体の種類: person、corporate、family
 publish_locations: no          # yes: 内部の列 location と container_barcode も公開する（既定は no）
 search_variants: 髙高 嶋島       # 検索で同じ字として扱う組を足す。異体字、検索で使う字の順
+hero_image: images/top.jpg      # トップページの検索欄の後ろの写真（site.yml と同じフォルダのファイル）
+hero_credit: "写真：○○、CC BY 4.0"   # hero_image には必須。写真の上に出る
+hero_credit_url: https://example.org/photo   # 任意：表示のリンク先
 roles:                         # records.csv の追加の役割の列と、その表示名
   photographer: "Photographer / 撮影者"
 ```
 
 `search_variants` は、検索の旧字・異体字の表に組を足します（[検索](../search/)を参照）。1 組は 2 字で、異体字を先に、検索で使う字を後に書きます。`髙高` と書くと、高橋で探しても髙橋が見つかり、逆も同じです。組み込みの表がわざと外している字（髙・嶋・冨など）を、目録が使っているときに足してください。表に既にある字の組を書くと、組み込みの組を置き換えます。
+
+`hero_image` は、トップページの検索欄の後ろに写真を敷きます。`site.yml` と同じフォルダにある `.jpg`・`.jpeg`・`.png`・`.webp` のファイルを書きます（`images/top.jpg` のような下のフォルダは可、ウェブのアドレスは不可）。ビルドが `hero.jpg`（または `.png`・`.webp`）としてサイトに写します。写真の上には暗い膜を重ねるので、どの写真でも白い題名と件数が読めます。`hero_credit` は必須で、写真の右下に出ます。撮影者とライセンスなど、その写真の利用条件が求める表示を書いてください。`hero_credit_url` を書くと、表示がリンクになります（ふつうは写真の出典の頁）。公開してよい写真（自分で撮ったもの、クリエイティブ・コモンズのものなど）を、幅 1,600 px・300 KB 以下くらいにして使ってください。500 KB を超えるとビルドが警告します。`hero_image` を書かなければ、トップページは今までどおりの無地の帯です。
 
 `publish_locations` は、`records.csv` の `location` 列と `container_barcode` 列の扱いを決めます。`no`（既定）のときは、読み込みはしますが、ビルドが公開するどの出力からも外します。データファイル、Data ページで配る `records.csv` の写し、検索、JSON、EAD3・MARCXML・RiC-O です。`container` 列は、いつでも公開します。[CSV の列](../data/columns/)を参照してください。`locations.csv` と `container_sizes.csv` は、どちらの設定でも公開しません。`yes` のときは、使われている棚の名称（`label`）が容器別一覧に出ます。[棚と棚の報告](../data/locations/)を参照してください。
 

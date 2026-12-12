@@ -6,7 +6,7 @@
 //
 // <source> is one of
 //   a folder        holding records.csv (or records.xlsx), and optionally agents.csv, subjects.csv,
-//                   files.csv, site.yml and an images/ folder;
+//                   files.csv, site.yml and an images/ folder (and the hero_image file site.yml names);
 //   a .csv file     records.csv itself (the other files are looked for beside it);
 //   an .xlsx file   with sheets named records, agents, subjects, files (records = the first sheet if none is so named);
 //   an http(s) URL  a CSV, e.g. a Google Sheets "Publish to the web" link (other files then need the options below).
@@ -149,6 +149,16 @@ export async function buildFromCsv(argv) {
     const p = join(imagesDir, f.path);
     if (!existsSync(p)) errors.push(`image "${f.path}" not found in ${imagesDir}`);
   }
+  // site.yml hero_image: a file beside site.yml. Large pictures slow the top page, so warn above 500 KB.
+  let heroSrc = null;
+  if (site.hero_image) {
+    if (!sitePath || isUrl(sitePath)) errors.push(`site.yml: hero_image needs a site.yml on disk (the picture is looked for beside it)`);
+    else {
+      heroSrc = join(dirname(resolve(sitePath)), site.hero_image);
+      if (!existsSync(heroSrc)) errors.push(`site.yml: hero_image "${site.hero_image}" not found beside site.yml (${dirname(resolve(sitePath))})`);
+      else if (statSync(heroSrc).size > 500 * 1024) warnings.push(`hero_image "${site.hero_image}" is ${Math.round(statSync(heroSrc).size / 1024)} KB; about 1600 px wide and under 300 KB keeps the top page fast`);
+    }
+  }
   for (const w of warnings) console.warn(`warning: ${w}`);
   if (errors.length) {
     for (const e of errors) console.error(`error: ${e}`);
@@ -281,6 +291,7 @@ export async function buildFromCsv(argv) {
   writeFileSync(cachePath, JSON.stringify(cache, null, 1));
   writeFileSync(idMapPath, JSON.stringify(result.idMap, null, 1));
   writeFileSync(join(outDir, "export.json"), JSON.stringify(data));
+  if (heroSrc && data.site?.hero) copyFileSync(heroSrc, join(outDir, data.site.hero.file));
   say(`wrote ${join(outDir, "export.json")} (${fetched} remote sizes fetched, ${result.localFiles.length} local images in ${filesDir})`);
   // Site name, agency, base, url and theme are read from export.json's site block.
   say(`build: EXPORT_FILE=${join(outDir, "export.json")} npm run build -w apps/public`);

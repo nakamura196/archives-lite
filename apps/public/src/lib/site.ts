@@ -19,6 +19,8 @@ export const absoluteUrl = (path: string) => (/^https?:\/\//i.test(path) ? path 
 export const siteRoot = siteUrl + basePrefix;
 /** Look of the public site: "aspace" (default; ArchivesSpace 4 public interface, modernised) or "ldas" (an optional theme: the LDAS design system, same author). */
 export const theme: "ldas" | "aspace" = (process.env.PUBLIC_THEME ?? exported?.theme) === "ldas" ? "ldas" : "aspace";
+/** site.yml hero_image (CSV builds): the picture behind the top page's search area, served at /<file>; null when not set. */
+export const hero: { file: string; credit: string; creditUrl?: string } | null = exported?.hero ?? null;
 export const version = pkg.version;
 export const builtAt = new Date().toISOString();
 

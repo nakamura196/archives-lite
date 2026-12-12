@@ -22,3 +22,13 @@ Trigger: the Daisen City Archives catalogues (35 spreadsheets, about 25,000 flat
 - Rows are a `<ul>` of CSS grid lines, not a `<table>`, because a `<details>` cannot span table cells. The header is `aria-hidden`; every cell carries a visually hidden label, shown on narrow screens where the grid collapses to one column.
 - Verified: NAJ demo site (`archives-lite-demo/site`, which has a display.yml without these keys), built before and after: 37,860 files, the same set. The only differences are the stylesheet (new rules, so a new hash) and build timestamps in EAC (`eventDateTime`) and MARC (`005`).
 - Rejected: a component library shared by the sites. A site-specific need becomes a setting in the engine instead, so sites keep only data and config.
+
+## 2026-12-11 — top page picture (site.yml hero_image)
+
+Trigger: the user asked for a Daisen picture behind the top page's search area, changeable by a setting. Approved earlier the same day as "let each institution show its character" (one picture and its credit, nothing else).
+
+- Keys in site.yml, not display.yml: `hero_image` (a file beside site.yml), `hero_credit` (required with it), `hero_credit_url`. site.yml already travels in export.json, so the setting works for both build paths (build-site.mjs and a direct `EXPORT_FILE=` build).
+- build-from-csv copies the file beside export.json as `hero.<ext>`; the public site serves it from routes `[hero].jpg.ts`, `[hero].png.ts`, `[hero].webp.ts`. Only the route for the picture's own extension writes a file. A route with the extension as a parameter (`hero.[ext].ts`) was tried first: the dev server treated it as a page and answered only `/hero.jpg/` (with a trailing slash), so the CSS URL failed.
+- Readability: a fixed dark veil `rgba(12,22,30,.62)` over the picture. Worst case is a white picture: the veil gives about rgb(104,111,115), and white text on it is about 5.1:1 (WCAG AA for normal text is 4.5:1). No per-picture tuning.
+- Refused at build: a web address (the site would depend on another server), `..` in the path, other formats, a picture without a credit. Warning above 500 KB.
+- Without `hero_image` the output is unchanged (no class, no style, no extra file).

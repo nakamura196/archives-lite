@@ -28,6 +28,8 @@ export interface ExportSite {
   roleLabels: Record<string, { en: string; ja: string }>;
   /** site.yml search_variants: extra old/variant -> current pairs for search, "oldnew" repeated. Absent when not set. */
   searchVariants?: string;
+  /** site.yml hero_image: the picture behind the top page's search area, copied beside export.json as `file`. Absent when not set. */
+  hero?: { file: string; credit: string; creditUrl?: string };
 }
 
 export interface PublicExport {

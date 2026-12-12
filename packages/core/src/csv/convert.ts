@@ -630,6 +630,8 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
       name: site.name, agency: site.agency, language: site.language, base: site.base, url: site.url, theme: site.theme,
       roleLabels: site.roles,
       ...(site.search_variants ? { searchVariants: site.search_variants } : {}),
+      // The file keeps only its extension: build-from-csv copies it beside export.json under this name.
+      ...(site.hero_image ? { hero: { file: "hero" + site.hero_image.slice(site.hero_image.lastIndexOf(".")).toLowerCase().replace(".jpeg", ".jpg"), credit: site.hero_credit, ...(site.hero_credit_url ? { creditUrl: site.hero_credit_url } : {}) } } : {}),
     },
   };
   // With publish_locations, the labels of the shelves the public records name (so the inventory page can show them). Never capacities.

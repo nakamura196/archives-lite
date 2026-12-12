@@ -4,7 +4,7 @@ import { withBase } from "../lib/url.ts";
 import Base from "../layouts/Base.astro";
 import CollectionCard from "../components/CollectionCard.astro";
 import { roots, records, agents, subjects, filesOf } from "../lib/data.ts";
-import { siteName, agencyName, ui, theme } from "../lib/site.ts";
+import { siteName, agencyName, ui, theme, hero } from "../lib/site.ts";
 import { yearHistogram } from "../lib/viz.ts";
 import { countInYear, searchRange, undatedCount } from "../lib/timeline.ts";
 import { sortedCollections } from "../lib/collections.ts";
@@ -44,7 +44,7 @@ const entrances = [
 ].filter((e) => e.n > 0); // an empty index (e.g. no subjects) is not offered as a way in
 ---
 <Base ground>
-  <section slot="head" class="hero">
+  <section slot="head" class:list={["hero", hero && "has-image"]} style={hero ? `--hero-image: url("${withBase("/" + hero.file)}")` : undefined}>
     <div class="ds-container">
       <h1 class="hero-title">{siteName}</h1>
       <p class="hero-lead">{agencyName} が所蔵する資料の目録です。資料群の構成をたどるか、ことばで探せます。</p>
@@ -65,6 +65,9 @@ const entrances = [
         </dl>
       ) : <p class="hero-stats">資料群 {roots.length} ・ 記述 {records.length} ・ 画像・ファイル {fileCount}</p>}
     </div>
+    {hero && (
+      <p class="hero-credit">{hero.creditUrl ? <a href={hero.creditUrl} rel="noopener">{hero.credit}</a> : hero.credit}</p>
+    )}
   </section>
 
   {aspace && (

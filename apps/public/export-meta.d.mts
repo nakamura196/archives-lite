@@ -9,6 +9,8 @@ export function readExportMeta(): {
     url?: string;
     theme?: "ldas" | "aspace";
     roleLabels?: Record<string, { en: string; ja: string }>;
+    searchVariants?: string;
+    hero?: { file: string; credit: string; creditUrl?: string };
   };
   download?: Record<string, string>;
   fileKeys?: string[];

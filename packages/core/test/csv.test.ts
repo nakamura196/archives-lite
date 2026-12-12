@@ -77,6 +77,20 @@ test("site.yml search_variants: pairs of a variant and its search form, into exp
   assert.equal("searchVariants" in (plain.data.site ?? {}), false);
 });
 
+test("site.yml hero_image: a file beside site.yml with a credit, into export.json as hero.<ext>", () => {
+  const { site, errors } = readSiteConfig('hero_image: images/Top.JPEG\nhero_credit: "Photo: A (CC BY 4.0)"\nhero_credit_url: https://example.org/p\n');
+  assert.deepEqual(errors, []);
+  const out = csvToExport({ records: toTable("records.csv", parseCsv("id,parent_id,level,title\n1,,collection,A\n")), site });
+  assert.deepEqual(out.data.site?.hero, { file: "hero.jpg", credit: "Photo: A (CC BY 4.0)", creditUrl: "https://example.org/p" });
+  assert.match(readSiteConfig("hero_image: top.jpg\n").errors[0], /needs hero_credit/);
+  assert.match(readSiteConfig("hero_image: top.gif\nhero_credit: x\n").errors[0], /\.jpg, \.jpeg, \.png or \.webp/);
+  assert.match(readSiteConfig("hero_image: ../top.jpg\nhero_credit: x\n").errors[0], /file in the site folder/);
+  assert.match(readSiteConfig("hero_image: https://x.org/a.jpg\nhero_credit: x\n").errors[0], /file in the site folder/);
+  assert.match(readSiteConfig("hero_credit: x\n").errors[0], /need hero_image/);
+  const plain = csvToExport({ records: toTable("records.csv", parseCsv("id,parent_id,level,title\n1,,collection,A\n")), site: readSiteConfig("name: X\n").site });
+  assert.equal("hero" in (plain.data.site ?? {}), false);
+});
+
 test("assignIds keeps earlier numbers, uses free integer ids, numbers the rest", () => {
   assert.deepEqual(assignIds(["A", "7", "B"]), { "7": 7, A: 8, B: 9 });
   assert.deepEqual(assignIds(["A", "C"], { A: 3, B: 4 }), { A: 3, B: 4, C: 5 });

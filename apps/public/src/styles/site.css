@@ -166,6 +166,19 @@ body > .ground, body > div:has(> main) { flex: 1; }
 .kbd-field > input { flex: 1; min-width: 0; width: 100%; }
 .hero-search .ds-btn { padding-left: 1.5rem; padding-right: 1.5rem; }
 .hero-stats { margin: 1rem 0 0; font-size: 0.875rem; color: var(--ds-fg-muted); }
+/* site.yml hero_image: the picture under a dark veil, so white text keeps a contrast of 4.5:1 or more over any picture.
+   section.hero (one element more) wins over both themes' .hero rules, whichever file comes later. */
+section.hero.has-image {
+  position: relative; border-bottom: 0;
+  background: linear-gradient(rgba(12, 22, 30, .62), rgba(12, 22, 30, .62)), var(--hero-image) center / cover no-repeat, #22313c;
+  padding-top: 4rem; padding-bottom: 3.25rem;
+}
+section.hero.has-image :is(.hero-title, .hero-lead, .hero-stats, .hero-numbers dt, .hero-numbers dd) { color: #fff; }
+section.hero.has-image .hero-title, section.hero.has-image .hero-lead { text-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
+/* The blue focus outline is too close to the dark veil. */
+html section.hero.has-image :is(.ds-input, .ds-btn, a):focus-visible { outline-color: #fff; }
+.hero-credit { position: absolute; right: .75rem; bottom: .4rem; margin: 0; font-size: .72rem; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); text-align: right; max-width: 60%; }
+.hero-credit a { color: inherit; }
 .entrances { list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
 .entrances a { display: block; height: 100%; padding: 1rem 1.25rem; background: #fff; border: 1px solid var(--ds-border); border-radius: 8px; text-decoration: none; color: var(--ds-fg); transition: border-color 0.15s, box-shadow 0.15s; }
 .entrances a:hover { border-color: var(--ds-primary); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); }
