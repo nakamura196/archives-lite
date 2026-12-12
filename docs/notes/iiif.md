@@ -49,4 +49,5 @@ publishes a site made with this MIT project. Mirador is 6 times heavier than nee
 - Checked in headless Chrome at 1280 and 390 px under a sub-path: own images, outside image, v3 service, outside manifest, a 5-page book, full screen,
   Escape and focus return, arrow keys (they do not open the next record), refused manifest, 404, `info.json` down, JavaScript off.
 - Checked once in normal desktop Chrome on the NAJ sample (record 2343757, manifest v2, 2 pages): paging and zoom work.
-- Not checked: a real phone, Safari, behind Cloudflare Access.
+- Deployed the same day. Behind Cloudflare Access it works with the site's own images (MRA site, desktop Chrome).
+- Not checked: a real phone, Safari.
