@@ -75,17 +75,17 @@ The site writes EAD3 for each collection, and the files validate against the EAD
 
 ## EAD 2002
 
-`/ead2002/<id>.xml` is the same finding aid for each collection in EAD 2002 (namespace `urn:isbn:1-931666-22-9`), which is what ArchivesSpace, AtoM and most older tools read. It is written with the EAD 2002 elements, not with the EAD3 names: `eadheader` instead of `control`, `physdesc/extent`, `container` with `type` (`Box 3` becomes type `Box` and text `3`; the levels of one container are tied with `parent`), `dao` with `xlink:href`, and `legalstatus` inside `accessrestrict`. The files validate against the Library of Congress schema (`ead.xsd`).
+`/ead2002/<id>.xml` is the same finding aid for each collection in EAD 2002 (namespace `urn:isbn:1-931666-22-9`), which is what ArchivesSpace, AtoM and most older tools read. It is written with the EAD 2002 elements, not with the EAD3 names: `eadheader` instead of `control`, `physdesc/extent`, `container` with `type` (`Box 3` becomes type `Box` and text `3`; the levels of one container are tied with `parent`), `dao` with `xlink:href`, and `legalstatus` inside `accessrestrict`. The `eadid` is the identifier of the collection. The files validate against the Library of Congress schema (`ead.xsd`), and the sample files load into ArchivesSpace 4.2.1. Loading a collection a second time is refused there: it does not update the first one.
 
 Where EAD 2002 has no element, the data goes here:
 
 | Column | In EAD 2002 |
 |---|---|
-| `container_barcode` (only with `publish_locations`) | `label="Barcode: ..."` of the container, as ArchivesSpace writes it |
+| `container_barcode` (only with `publish_locations`) | `label="mixed_materials [barcode]"` of the container, the form ArchivesSpace reads a barcode from |
 | `latitude`, `longitude` | `normal="geo:lat,lon"` on `geogname` (a geo URI); the place stays the text |
 | `rules_conventions`, `description_dates` | the root: `profiledesc/descrules` and `creation`; lower levels: `processinfo type="rules"` and `type="description_dates"` |
 | `creator` and other agents | `origination label="creator"` at every level (the EAD3 file writes the root's creators only); other roles as `role="..."` on the name in `controlaccess` |
-| public files | `dao`, at the record they belong to (the EAD3 file does not write files) |
+| public files | `dao`, at the record they belong to, with the title of the record when the file has none (the EAD3 file does not write files) |
 
 `location` and `container_barcode` stay out unless `site.yml` sets `publish_locations`, as in every other file.
 
@@ -95,11 +95,11 @@ Read back with the EAD importer, a file written here returns every field except:
 
 `/eac/<agent id>.xml` is an authority record in EAC-CPF (2010 revised schema) for each person, family or corporate body: the name (and the reading used for sorting, as a second form), the dates, the free-text description as `biogHist`, the authority address as `entityId`, and one `resourceRelation` for each linked record (`creatorOf`, `subjectOf`, or `other` with the role named). Only what the agent table holds is written. Where the schema demands a value the data has not got, its neutral value is used: `maintenanceStatus` is `derived`, the agency is the agency of the site, and the history has one event of the machine that wrote it. The agent page links to the file.
 
-An agent list can be long (a test site has 4,237 agents). For a Cloudflare build the number of files matters (20,000 per deployment), so the build decides: leaf record pages come first, and when the estimate for the whole build plus one file per agent fits the budget, every agent gets a file. Otherwise the agents are written together in a few files of at most 20 MB, `/eac/agents.xml`, `/eac/agents-2.xml`, ... Each record in them is a complete EAC-CPF record, inside a wrapper element `eacCpfCollection` that is not part of the standard (EAC-CPF has no element for several records). In that case agent pages have no link. `EAC=files|combined|off` overrides the choice. A plain web server (`HOSTING=static`) has no limit and always gets one file per agent.
+An agent list can be long (a test site has 4,237 agents). For a Cloudflare build the number of files matters (20,000 per deployment), so the build decides: leaf record pages come first, and when the estimate for the whole build plus one file per agent fits the budget, every agent gets a file. Otherwise the agents are written together in a few files of at most 20 MB, `/eac/agents.xml`, `/eac/agents-2.xml`, ... Each record in them is a complete EAC-CPF record, inside a wrapper element `eacCpfCollection` that is not part of the standard (EAC-CPF has no element for several records). In that case agent pages have no link. **Do not load the combined file into ArchivesSpace** (seen with 4.2.1): it reports no error, but gives every agent the names, dates and ids of all the others. Load one file per agent, or the MARC authority file below. `EAC=files|combined|off` overrides the choice. A plain web server (`HOSTING=static`) has no limit and always gets one file per agent.
 
 ## MARC authority records
 
-`/marc-auth/agents.xml` holds one MARC 21 authority record for each person, family or organization, in one MARCXML `<collection>` (`agents-2.xml`, ... above 20 MB). Name: 100 (first indicator 3 for a family) or 110. Dates: `$d` of 100, and 046 when they are plain years or dates; the dates of an organization that are not plain go to 678. Reading used for sorting: 400 or 410. Authority address: 024. Description: 678. Agency: 040. Links to records are not written; EAC-CPF has them.
+`/marc-auth/agents.xml` holds one MARC 21 authority record for each person, family or organization, in one MARCXML `<collection>` (`agents-2.xml`, ... above 20 MB). Name: 100 (first indicator 3 for a family; 1 for a name with a comma or written in Chinese, Japanese or Korean characters, where the family name comes first; otherwise 0) or 110. Dates: `$d` of 100, and 046 when they are plain years or dates; the dates of an organization that are not plain go to 678. Reading used for sorting: 400 or 410. Authority address: 024. Description: 678. Agency: 040. Links to records are not written; EAC-CPF has them. ArchivesSpace 4.2.1 loads the file, but gives all agents the record id (001) of the last one. It does not join an agent from this file or from EAC-CPF with the same agent from the EAD file: merge them by hand.
 
 ## MARCXML
 

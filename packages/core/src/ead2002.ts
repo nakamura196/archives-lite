@@ -31,8 +31,8 @@ const NAME_TAG = (a: Agent) => (a.kind === "person" ? "persname" : a.kind === "f
  * One <container> per part, as in the EAD3 export: ";" separates containers, "," the levels of one container.
  * A type is given, as written, when the text starts with a container word and a number ("Box 3": type="Box", text "3"); the text
  * of a part that does not is given as it is, with no type (EAD 2002 allows that). The levels of one container point to
- * the first one with parent="...". The n-th barcode goes to the label of the first part of the n-th container, as
- * ArchivesSpace writes it (it has no element of its own in EAD 2002).
+ * the first one with parent="...". The n-th barcode goes to the label of the first part of the n-th container as
+ * "mixed_materials [barcode]": EAD 2002 has no element for it, and ArchivesSpace reads a label as "instance type [barcode]".
  */
 function containers(r: ArchivalRecord, indent: string): string {
   const barcodes = containerList(r.container_barcode);
@@ -42,7 +42,7 @@ function containers(r: ArchivalRecord, indent: string): string {
     c.split(/\s*[,、]\s*/).filter(Boolean).forEach((part, n) => {
       const m = /^([A-Za-z][A-Za-z-]*)\.?\s+(\S.*)$/.exec(part);
       const typed = m && CONTAINER_TYPES.has(m[1].toLowerCase());
-      const label = n === 0 && barcodes[k] ? `Barcode: ${barcodes[k]}` : null;
+      const label = n === 0 && barcodes[k] ? `mixed_materials [${barcodes[k]}]` : null;
       const link = n === 0 ? ` id="${first}"` : ` parent="${first}"`;
       out += `${indent}<container${link}${typed ? attr("type", m![1]) : ""}${attr("label", label)}>${escapeXml(typed ? m![2] : part)}</container>\n`;
     });
@@ -50,14 +50,15 @@ function containers(r: ArchivalRecord, indent: string): string {
   return out;
 }
 
-/** ISAD(G) 3.4.3: codes as <language langcode>, the free text in a <langmaterial> of its own (text beside coded languages is a loose note). */
+/**
+ * ISAD(G) 3.4.3: codes as empty <language langcode>, then the free text, in one <langmaterial>. (For a <langmaterial> of the root with
+ * no code ArchivesSpace adds the language "undetermined", so the text does not get an element of its own.)
+ */
 function langmaterial(r: ArchivalRecord, indent: string): string {
   const codes = (r.language ?? "").split(";").map((c) => c.trim()).filter(Boolean);
   const note = r.language_note?.trim();
-  let out = "";
-  if (codes.length) out += `${indent}<langmaterial>${codes.map((c) => `<language langcode="${escapeXml(iso639b(c))}"/>`).join("")}</langmaterial>\n`;
-  if (note) out += `${indent}<langmaterial>${escapeXml(note)}</langmaterial>\n`;
-  return out;
+  if (!codes.length && !note) return "";
+  return `${indent}<langmaterial>${codes.map((c) => `<language langcode="${escapeXml(iso639b(c))}"/>`).join("")}${escapeXml(note ?? "")}</langmaterial>\n`;
 }
 
 function origination(r: ArchivalRecord, creators: { agent: Agent }[], indent: string): string {
@@ -96,7 +97,8 @@ function did(
   out += origination(r, creators, i);
   out += langmaterial(r, i);
   for (const f of files) {
-    out += `${i}<dao xlink:type="simple" xlink:href="${escapeXml(f.url)}" xlink:show="new" xlink:actuate="onRequest"${attr("xlink:title", f.title)}/>\n`;
+    // Always a title: ArchivesSpace refuses the whole finding aid when one <dao> has none.
+    out += `${i}<dao xlink:type="simple" xlink:href="${escapeXml(f.url)}" xlink:show="new" xlink:actuate="onRequest"${attr("xlink:title", f.title?.trim() || r.title)}/>\n`;
   }
   return out + `${indent}</did>\n`;
 }
@@ -190,7 +192,8 @@ export function toEad2002(input: Ead2002Input): string {
   let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
   xml += `<ead xmlns="${EAD2002_NS}" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="${EAD2002_NS} https://www.loc.gov/ead/ead.xsd">\n`;
   xml += `  <eadheader>\n`;
-  xml += `    <eadid>r${root.id}</eadid>\n`;
+  // The identifier, not the number in this site: ArchivesSpace wants <eadid> unique in a repository, and every site has an r1.
+  xml += `    <eadid>${escapeXml(root.identifier?.trim() || `r${root.id}`)}</eadid>\n`;
   xml += `    <filedesc>\n`;
   xml += `      <titlestmt><titleproper>${escapeXml(root.title)}</titleproper></titlestmt>\n`;
   xml += `      <publicationstmt><publisher>${escapeXml(input.agencyName)}</publisher><date normal="${when}">${when}</date></publicationstmt>\n`;

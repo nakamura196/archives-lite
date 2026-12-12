@@ -201,10 +201,13 @@ function langmaterial(b: Builder, r: Rec, el: XmlNode): void {
   }
   const complete = langs.length > 0 && coded.length === langs.length;
   if (complete) {
-    const note = kids(el, "descriptivenote").flatMap((d) => blocks(d, b)).join("\n\n");
+    const text = el.children.filter((c): c is string => typeof c === "string").join("");
+    const outside = text.replace(/[\s.,;:]+/g, " ").trim();
+    // <language> elements with a code and no words: the text beside them is a note of its own (our EAD 2002), not the rest of a sentence.
+    const loose = langs.every((l) => !inline(l)) && outside.length > 3;
+    const note = [...kids(el, "descriptivenote").flatMap((d) => blocks(d, b)), ...(loose ? [squash(text)] : [])].join("\n\n");
     b.text(r, { column: "language_note", label: "Language of the material" }, note, "langmaterial");
-    const outside = el.children.filter((c): c is string => typeof c === "string").join("").replace(/[\s.,;:]+/g, " ").trim();
-    if (outside.length > 3) b.drop("langmaterial text beside <language langcode>");
+    if (!loose && outside.length > 3) b.drop("langmaterial text beside <language langcode>");
   } else b.text(r, { column: "language_note", label: "Language of the material" }, inline(el), "langmaterial");
   descendants(el, "script").forEach(() => b.drop("script"));
 }

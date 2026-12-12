@@ -29,8 +29,9 @@ export function marcAuthorityRecord(a: Agent, agencyName: string, when: string):
   };
   const corporate = a.kind === "corporate";
   const tag = corporate ? "10" : "00";
-  // First indicator: 2 = name in direct order (corporate); 3 = family; 1 = surname first (with a comma), 0 = as written.
-  const ind1 = (name: string) => (corporate ? "2" : a.kind === "family" ? "3" : name.includes(",") ? "1" : "0");
+  // First indicator: 2 = name in direct order (corporate); 3 = family; 1 = family name first (with a comma, or a Chinese, Japanese or
+  // Korean name, written that way without one); 0 = as written. ArchivesSpace turns a name with 0 round at the first space.
+  const ind1 = (name: string) => (corporate ? "2" : a.kind === "family" ? "3" : /[,，\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(name) ? "1" : "0");
   const name = flat(a.name), sort = flat(a.sort_name), dates = flat(a.dates);
   const range = plainRange(dates);
   // 046: $f/$g birth and death, $s/$t start and end (corporate body, family); $2 edtf = ISO 8601 form.

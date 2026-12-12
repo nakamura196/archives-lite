@@ -185,3 +185,25 @@ So after loading both, agents must be merged by hand.
 - The public pages of ArchivesSpace were not looked at, only the data.
 - Still not tried: a library system (MARC), AtoM (EAD 2002, EAC-CPF).
 - The test repository was deleted afterwards. ArchivesSpace leaves the top containers of a deleted repository in its database.
+
+## 2026-12-11: the exports changed after the ArchivesSpace test
+
+Changed, with the point of the section above:
+
+- (1) `<dao>` always has `xlink:title`: the title of the file, or of its record. Read back, such a file has a title it did not have before.
+- (2) `<eadid>` is the identifier of the collection (`r<id>` only when there is none).
+- (3) The barcode is written `label="mixed_materials [barcode]"`.
+- (4) Language codes and the language note share one `<langmaterial>`. The importer used to drop text beside coded languages; it now keeps it as the
+  language note when the `<language>` elements hold no words (`<language langcode="jpn"/>Mostly Japanese`). A sentence with the languages marked up
+  in it is read as before.
+- (9) MARC authority: first indicator 1 also for a name with Chinese, Japanese or Korean characters. A foreign name in katakana gets 1 too, although it is in direct
+  order (`ジョン スミス`): with 0 ArchivesSpace would turn it round. `Jane Roe`, with no comma, keeps 0 and is still turned round there.
+- (8) The Data page (in combined mode) and the docs say that the combined EAC-CPF file must not be loaded into ArchivesSpace.
+
+Not changed: container types in lower case (5). `Box 3` would come back as `box 3` from our own importer, and the cost in ArchivesSpace is only
+a second value in a list. The points that are defects of ArchivesSpace (10, 11) stay. Point 6 (two links per record) stays too: the identifier would be lost without
+the second `<relationEntry>`. The bibliographic MARC file (`marc.ts`) keeps its indicator rule: that converter does not split names (read in the source, not loaded).
+
+Checked: the EAD 2002 and MARC files of the fixture, the rich record and the four invented agents were loaded again into ArchivesSpace 4.2.1, **with no
+hand edits**. All jobs completed; titles, `ead_id`, barcodes, languages (no "undetermined" beside a code) and Japanese names are right. All 123 tests pass with the EAD, EAC-CPF and MARC
+schemas at hand (none skipped).

@@ -41,7 +41,7 @@ The result is checked with the same converter that builds the site. Its errors a
 | `controlaccess` / `subject`, `genreform`, `occupation`, `function`, `title` | `subjects` (the `source` attribute is the scheme; the parts of an EAD3 heading are joined with " -- ") |
 | `controlaccess` / `geogname` with coordinates | `place`, `latitude`, `longitude` |
 | other `geogname` | `subjects` |
-| `langmaterial` / `language@langcode` | `language`; a descriptive note, or text with no code, goes to `language_note` |
+| `langmaterial` / `language@langcode` | `language`; a descriptive note, text with no code, or text beside empty `language` elements goes to `language_note` |
 | `dao`, `daogrp`/`daoloc`, `daoset` | `files.csv` (image, PDF, IIIF `info.json` or manifest); other addresses go to `notes`. In a `daoset`, a thumbnail beside an IIIF address is left out (counted) |
 | `scopecontent`; `abstract` | `scope_content`; `abstract` |
 | `bioghist` | `admin_history` |

@@ -33,7 +33,10 @@ test("MARC authority: fields, and fixed fields of the right length", () => {
   assert.match(xml, /tag="100" ind1="3" ind2=" "><subfield code="a">Poe family</);
   assert.match(xml, /tag="110" ind1="2" ind2=" "><subfield code="a">Example Office<\/subfield><\/datafield>/);
   assert.match(xml, /tag="046" ind1=" " ind2=" "><subfield code="s">1901<\/subfield><subfield code="2">edtf</);
-  assert.match(xml, /tag="400" ind1="0" ind2=" "><subfield code="a">かくう たろう</);
+  assert.match(xml, /tag="400" ind1="1" ind2=" "><subfield code="a">かくう たろう</);
+  assert.match(xml, /tag="100" ind1="1" ind2=" "><subfield code="a">架空 太郎</); // family name first, with no comma
+  const [plain] = toMarcAuthorityParts({ agents: [agent(6, "person", "Jane Roe")], agencyName: "A", generatedAt: NOW });
+  assert.match(plain, /tag="100" ind1="0" ind2=" "><subfield code="a">Jane Roe</);
 });
 
 test("MARC authority: round trip; an organization's dates that are not plain come back in the description", () => {

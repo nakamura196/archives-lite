@@ -41,7 +41,7 @@ SITE_DIR=my-site npm run build:site
 | `controlaccess` / `subject`、`genreform`、`occupation`、`function`、`title` | `subjects`（`source` 属性が語彙名。EAD3 の見出しの部分は「 -- 」でつなぐ） |
 | 座標のある `controlaccess` / `geogname` | `place`、`latitude`、`longitude` |
 | そのほかの `geogname` | `subjects` |
-| `langmaterial` / `language@langcode` | `language`。説明文や、コードのない文字は `language_note` |
+| `langmaterial` / `language@langcode` | `language`。説明文、コードのない文字、中身が空の `language` の横に書かれた文字は `language_note` |
 | `dao`、`daogrp`/`daoloc`、`daoset` | `files.csv`（画像、PDF、IIIF の `info.json` かマニフェスト）。ほかのアドレスは `notes`。`daoset` の中で IIIF と並ぶ縮小画像は取り込まない（件数を数える） |
 | `scopecontent`／`abstract` | `scope_content`／`abstract` |
 | `bioghist` | `admin_history` |

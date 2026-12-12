@@ -75,17 +75,17 @@ EAD3 の `physfacet` と `dimensions` は、構造をもつ形態の記述（`ph
 
 ## EAD 2002
 
-`/ead2002/<id>.xml` は、同じ目録を EAD 2002（名前空間 `urn:isbn:1-931666-22-9`）で資料群ごとに書き出したものです。ArchivesSpace・AtoM・古いツールの多くが読むのはこの形式です。EAD3 の名前の置き換えではなく、EAD 2002 の要素で書いています。`control` ではなく `eadheader`、`physdesc/extent`、`type` 付きの `container`（`Box 3` は type が `Box`、本文が `3`。同じ容器の段は `parent` で結びます）、`xlink:href` 付きの `dao`、`accessrestrict` の中の `legalstatus` です。ファイルは米国議会図書館のスキーマ（`ead.xsd`）で検証を通っています。
+`/ead2002/<id>.xml` は、同じ目録を EAD 2002（名前空間 `urn:isbn:1-931666-22-9`）で資料群ごとに書き出したものです。ArchivesSpace・AtoM・古いツールの多くが読むのはこの形式です。EAD3 の名前の置き換えではなく、EAD 2002 の要素で書いています。`control` ではなく `eadheader`、`physdesc/extent`、`type` 付きの `container`（`Box 3` は type が `Box`、本文が `3`。同じ容器の段は `parent` で結びます）、`xlink:href` 付きの `dao`、`accessrestrict` の中の `legalstatus` です。`eadid` には資料群の識別子を書きます。ファイルは米国議会図書館のスキーマ（`ead.xsd`）で検証を通っており、見本のファイルは ArchivesSpace 4.2.1 に読み込めます。同じ資料群をもう一度読み込むと、更新にはならず、拒否されます。
 
 EAD 2002 に対応する要素がないものは、次のように書きます。
 
 | 列 | EAD 2002 での書き方 |
 |---|---|
-| `container_barcode`（`publish_locations` のときだけ） | 容器の `label="Barcode: ..."`（ArchivesSpace と同じ） |
+| `container_barcode`（`publish_locations` のときだけ） | 容器の `label="mixed_materials [バーコード]"`（ArchivesSpace がバーコードとして読む形） |
 | `latitude`・`longitude` | `geogname` の `normal="geo:緯度,経度"`（geo URI）。場所の名前は本文のまま |
 | `rules_conventions`・`description_dates` | 最上位は `profiledesc/descrules` と `creation`。下位は `processinfo type="rules"` と `type="description_dates"` |
 | `creator` とそのほかの人物・団体 | 全レベルの `origination label="creator"`（EAD3 は最上位の作成者だけ）。それ以外の役割は `controlaccess` の名前の `role="..."` |
-| 公開しているファイル | 所属する記述の `dao`（EAD3 はファイルを書きません） |
+| 公開しているファイル | 所属する記述の `dao`。ファイルに題名がなければ記述の題名を書きます（EAD3 はファイルを書きません） |
 
 `location` と `container_barcode` は、ほかのファイルと同じく、`site.yml` で `publish_locations` を指定しない限り出ません。
 
@@ -95,11 +95,11 @@ EAD の取り込み機能で読み戻すと、次を除いて、すべての項�
 
 `/eac/<人物・団体の番号>.xml` は、人物・家・団体ごとの典拠レコードです（EAC-CPF、2010 revised スキーマ）。名前（並べ替え用の読みは 2 つ目の名前の形として）、年代、説明文（`biogHist`）、典拠の URL（`entityId`）、そして結びついた記述ごとに `resourceRelation` を 1 つ（`creatorOf`、`subjectOf`、それ以外は `other` で役割名を添えます）書きます。人物・団体の表にあるものだけを書き、無いものは作りません。スキーマが値を求めるのにデータに無いところは、スキーマ自身の中立な値にしています。`maintenanceStatus` は `derived`、機関はサイトの機関、履歴は書き出した機械の 1 件だけです。人物・団体のページから、このファイルへリンクします。
 
-人物・団体は多いことがあります（テスト用のサイトには 4,237 件）。Cloudflare 向けのビルドではファイルの数（1 回の配置で 20,000 まで）が問題になるので、ビルドが次のように決めます。まず末端の記述のページを優先します。ビルド全体の見積もりに人物・団体 1 件ごとに 1 ファイルを足して予算に収まれば、1 件ずつファイルにします。収まらなければ、20 MB までの数個のファイル（`/eac/agents.xml`、`/eac/agents-2.xml`、……）にまとめて書きます。中の 1 件ずつは完全な EAC-CPF レコードで、外枠の `eacCpfCollection` だけが標準にありません（EAC-CPF には複数のレコードをまとめる要素がありません）。まとめた場合、人物・団体のページにリンクは出ません。環境変数 `EAC=files|combined|off` で選べます。ふつうのウェブサーバ（`HOSTING=static`）は上限が無いので、いつも 1 件 1 ファイルです。
+人物・団体は多いことがあります（テスト用のサイトには 4,237 件）。Cloudflare 向けのビルドではファイルの数（1 回の配置で 20,000 まで）が問題になるので、ビルドが次のように決めます。まず末端の記述のページを優先します。ビルド全体の見積もりに人物・団体 1 件ごとに 1 ファイルを足して予算に収まれば、1 件ずつファイルにします。収まらなければ、20 MB までの数個のファイル（`/eac/agents.xml`、`/eac/agents-2.xml`、……）にまとめて書きます。中の 1 件ずつは完全な EAC-CPF レコードで、外枠の `eacCpfCollection` だけが標準にありません（EAC-CPF には複数のレコードをまとめる要素がありません）。まとめた場合、人物・団体のページにリンクは出ません。**まとめたファイルは ArchivesSpace に読み込まないでください**（4.2.1 で確認）。エラーは出ませんが、どの人物・団体にも全員分の名前・年代・識別子が付きます。1 件 1 ファイルの EAC-CPF か、下の MARC 典拠のファイルを使ってください。環境変数 `EAC=files|combined|off` で選べます。ふつうのウェブサーバ（`HOSTING=static`）は上限が無いので、いつも 1 件 1 ファイルです。
 
 ## MARC の典拠レコード
 
-`/marc-auth/agents.xml` に、人物・家・団体ごとの MARC 21 の典拠レコードを、1 つの MARCXML の `<collection>` として入れます（20 MB を超えるときは `agents-2.xml`、……に分けます）。名前は 100（家は第 1 指示子が 3）か 110 です。年代は 100 の `$d` に書き、年や日付として読めるときは 046 にも書きます。団体の年代で、年や日付として読めないものは 678 に書きます。並べ替え用の読みは 400 か 410、典拠の URL は 024、説明文は 678、機関は 040 です。記述との結びつきは書きません（EAC-CPF にあります）。
+`/marc-auth/agents.xml` に、人物・家・団体ごとの MARC 21 の典拠レコードを、1 つの MARCXML の `<collection>` として入れます（20 MB を超えるときは `agents-2.xml`、……に分けます）。名前は 100（第 1 指示子は、家が 3、コンマのある名前と、姓が先に来る漢字・かな・ハングルの名前が 1、そのほかが 0）か 110 です。年代は 100 の `$d` に書き、年や日付として読めるときは 046 にも書きます。団体の年代で、年や日付として読めないものは 678 に書きます。並べ替え用の読みは 400 か 410、典拠の URL は 024、説明文は 678、機関は 040 です。記述との結びつきは書きません（EAC-CPF にあります）。ArchivesSpace 4.2.1 で読み込めますが、レコードの番号（001）は全件が最後の 1 件のものになります。また、このファイルや EAC-CPF から入れた人物・団体は、EAD から入った同じ人物・団体とは別の件になるので、手で統合してください。
 
 ## MARCXML
 

@@ -74,9 +74,9 @@ test("EAD 2002: the elements of EAD 2002 for every field (not the EAD3 names)", 
   assert.match(xml, /<unitdate type="inclusive" normal="1950\/1960">1950-1960<\/unitdate>/);
   assert.match(xml, /<physdesc><extent>2 boxes<\/extent><extent>1 map<\/extent><\/physdesc>/);
   // containers: type and number apart, the levels of one container tied with parent=, the barcode in the label
-  assert.match(xml, /<container id="r\d+c1" type="Box" label="Barcode: BC-3">3<\/container>/);
+  assert.match(xml, /<container id="r\d+c1" type="Box" label="mixed_materials \[BC-3\]">3<\/container>/);
   assert.match(xml, /<container parent="r\d+c1" type="Folder">12<\/container>/);
-  assert.match(xml, /<container id="r\d+c2" type="Box" label="Barcode: BC-4">4<\/container>/);
+  assert.match(xml, /<container id="r\d+c2" type="Box" label="mixed_materials \[BC-4\]">4<\/container>/);
   assert.match(xml, /<container id="r\d+c1">Cabinet 1<\/container>/); // "Cabinet" is not a container word: the text as it is
   assert.match(xml, /<container id="r\d+c2">箱3<\/container>/);
   assert.match(xml, /<physloc>Shelf A-4<\/physloc>/);
@@ -90,13 +90,15 @@ test("EAD 2002: the elements of EAD 2002 for every field (not the EAD3 names)", 
     assert.match(xml, new RegExp(`<${tag}>\\s*<p>${text}</p>\\s*</${tag}>`), tag);
   }
   // languages: coded and free text, creators with the role, other agents with role=, subjects, place
-  assert.match(xml, /<langmaterial><language langcode="jpn"\/><language langcode="eng"\/><\/langmaterial>\s*<langmaterial>Mostly Japanese<\/langmaterial>/);
+  assert.match(xml, /<langmaterial><language langcode="jpn"\/><language langcode="eng"\/>Mostly Japanese<\/langmaterial>/);
   assert.match(xml, /<origination label="creator"><persname>Example Office<\/persname><\/origination>|<origination label="creator"><corpname>Example Office<\/corpname><\/origination>/);
   assert.match(xml, /<origination><name>Maker of the map<\/name><\/origination>/);
   assert.match(xml, /role="source"[^>]*>Roe R</);
   assert.match(xml, /role="photographer"[^>]*>Poe E</);
   assert.match(xml, /<subject>Subject A<\/subject>/);
   assert.match(xml, /<geogname normal="geo:35.5,139.5">Example Town<\/geogname>/);
+  // the collection's identifier, not its number in the site
+  assert.match(xml, /<eadid>R<\/eadid>/);
   // the header: rules and the date of description of the root
   assert.match(xml, /<creation>2026-01-01<\/creation>\s*<descrules>DACS<\/descrules>/);
   assert.match(xml, /<publicationstmt><publisher>Agency<\/publisher><date normal="2026-01-01">2026-01-01<\/date><\/publicationstmt>/);
@@ -107,7 +109,7 @@ test("EAD 2002: the elements of EAD 2002 for every field (not the EAD3 names)", 
 test("EAD 2002: barcodes and shelf locations stay out unless the site publishes locations", () => {
   const off = rich(`name: T\n${ROLES}`);
   const xml = ead2002Of(off.data, off.data.records.find((x) => x.identifier === "R")!.id);
-  assert.ok(!/BC-3|BC-4|Shelf A-4|physloc|Barcode/.test(xml));
+  assert.ok(!/BC-3|BC-4|Shelf A-4|physloc|label="mixed_materials/.test(xml));
   assert.match(xml, /<container id="r\d+c1" type="Box">3<\/container>/); // the container itself is public
   const on = rich(`name: T\npublish_locations: yes\n${ROLES}`);
   assert.match(ead2002Of(on.data, on.data.records.find((x) => x.identifier === "R")!.id), /BC-3/);
@@ -123,6 +125,8 @@ test("EAD 2002: public files become <dao>, a repository goes in the root <did>; 
   });
   assert.match(xml, /<dao xlink:type="simple" xlink:href="https:\/\/example\.org\/files\/a b\.jpg" xlink:show="new" xlink:actuate="onRequest" xlink:title="Page &lt;1&gt;"\/>/);
   assert.match(xml, /<repository><corpname>Repo &amp; Co<\/corpname><\/repository>/);
+  // a file with no title takes the title of its record
+  assert.match(ead2002Of(d, root.id, { files: [{ record_id: root.id, title: null, mime: "image/png", size: 1, url: "https://example.org/f.png" }] }), new RegExp(`f\\.png"[^>]* xlink:title="${root.title}"/>`));
   // not given: no dao, no repository
   const plain = ead2002Of(d, root.id);
   assert.ok(!plain.includes("<dao") && !plain.includes("<repository>"));
@@ -185,6 +189,7 @@ test("round trip of a rich record: containers, processinfo types and legal statu
   const row = (i: number) => Object.fromEntries(t.header.map((h, k) => [h, t.rows[i][k]]));
   assert.equal(row(1).container, "Box 3, Folder 12; Box 4");
   assert.equal(row(2).container, "Cabinet 1; 箱3");
+  assert.equal(row(0).language_note, "Mostly Japanese");
   assert.equal(row(0).rules_conventions, "DACS");
   assert.equal(row(0).description_dates, "2026-01-01");
   assert.equal(row(0).abstract, "A short summary.");
