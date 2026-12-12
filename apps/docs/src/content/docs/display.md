@@ -44,7 +44,7 @@ A Markdown file for the About page. The first `# heading` becomes the page title
 
 ## The Data page
 
-On a record page, the EAD3, MARCXML, MODS and METS links open in the browser as XML; use "Save link as" to keep a file. RiC-O (Turtle) is downloaded, because browsers do not show that type.
+On a record page, the EAD3, MARCXML, MODS and METS links open in the browser as XML; use "Save link as" to keep a file. RiC-O (Turtle) opens as plain text: browsers do not show that type, so a small script displays it. The file itself is still served as `text/turtle`, and without JavaScript the link downloads it.
 
 `/data/` is built automatically. It shows counts and build-time reports (by collection: records, files, year range and undated records; by level of description; and how many records fill each of the six essential ISAD(G) elements), links to the CSV files of the public rows, the list of fields, and links to the EAD3, MARCXML, MODS, METS, JSON, RiC-O, IIIF and sitemap files. The licence text on it is set with the environment variable `PUBLIC_DATA_LICENSE`.
 

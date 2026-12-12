@@ -298,3 +298,12 @@ collections with at least one public file (`packages/core/src/mods.ts`, `mets.ts
   known, because the sheet does not know the interface language and a loss would go unannounced.
 - Limit: the tool does not ask the running ArchivesSpace, so types already added there are still named.
 - Checked with unit tests and the fixture; not loaded into ArchivesSpace again (the sheet itself is unchanged).
+
+## 2026-12-11: RiC-O (Turtle) opens in the browser too
+
+- Asked by the user after the XML links. `public/turtle.js` fetches the file on a plain click and shows it as `text/plain`
+  through a blob URL in the same tab. The `.ttl` file keeps its media type, `text/turtle`.
+- Rejected: serving `.ttl` as `text/plain` with a `_headers` file. RDF tools may choose a parser by media type, and GitHub
+  Pages has no `_headers`. Rejected: one HTML page per collection; it adds files under the 20,000 limit.
+- Limits: the address shown is a `blob:` URL, so it cannot be shared or reloaded; copy the link itself for that. Without
+  JavaScript, or with a modifier key (new tab), the browser downloads the file as before.
