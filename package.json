@@ -14,7 +14,7 @@
     "dev:admin": "npm run dev -w apps/admin",
     "build": "npm run build -w apps/admin && npm run build -w apps/public",
     "typecheck": "npm run typecheck -w packages/core && npm run typecheck -w apps/admin",
-    "test": "node --test packages/core/test/*.test.ts scripts/test/*.test.mjs",
+    "test": "node --test --test-concurrency=1 packages/core/test/*.test.ts scripts/test/*.test.mjs",
     "reset:local": "zsh scripts/reset-local.sh",
     "dev:public": "npm run dev -w apps/public",
     "export:local": "node scripts/export-public.mjs --local",

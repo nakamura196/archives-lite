@@ -48,6 +48,8 @@ test("a site without files gets no files or download folder", () => {
   assert.deepEqual(readdirSync(out), []);
 });
 
+// Astro writes to apps/public/.astro/.prerender whenever OUT_DIR is outside apps/public, so two builds must not run at
+// the same time (locations-leak.test.mjs builds too). npm test therefore runs the files one by one: --test-concurrency=1.
 test("a real build leaves out another site's image lying in public/files and beside export.json", () => {
   const data = mkdtempSync(join(tmpdir(), "export-files-data-"));
   const out = mkdtempSync(join(tmpdir(), "export-files-site-"));
