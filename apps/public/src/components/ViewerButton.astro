@@ -1,0 +1,10 @@
+---
+import { withBase } from "../lib/url.ts";
+// "拡大して見る": opens the image viewer inside the page. The button is hidden until the script runs, so a page
+// without JavaScript has no dead button; the viewer itself is fetched on the first press only.
+interface Props { manifest: string; title: string }
+const { manifest, title } = Astro.props;
+---
+<p class="viewer-open"><button type="button" class="ds-btn" data-viewer={manifest} data-viewer-title={title} aria-expanded="false" hidden>拡大して見る</button></p>
+{/* A module runs once however many buttons the page has. */}
+<script is:inline type="module" src={withBase("/viewer/open.js")}></script>

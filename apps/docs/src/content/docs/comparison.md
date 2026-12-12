@@ -61,12 +61,13 @@ Based on a comparison with ArchivesSpace 4.2.1 (2026-12-09 to 2026-12-11; the im
 The last column says why each feature is missing.
 
 - **Not built yet:** a static site can do it, but %%PRODUCT%% does not have it yet.
+- **Not planned:** a static site can do it, but we decided not to build it.
 - **Static site:** a static site cannot do it. It needs a server that answers each request.
 - **Editing side:** the tool you edit the data in already does it. With Google Sheets or Excel and git, this covers editing together, history and bulk edits.
 
 | Feature | ArchivesSpace | %%PRODUCT%% | Why missing |
 |---|---|---|---|
-| Languages of the public interface | 11, with a switcher | Japanese only (menus, search page, field labels) | Not built yet |
+| Languages of the public interface | 11, with a switcher | Japanese only (menus, search page, field labels) | Not planned |
 | Advanced search | By field, with AND, OR and NOT | All words must occur. Results can be narrowed by level, repository, collection, name, subject and year | Not built yet |
 | Agent pages | Several names, dates, biography, relations to other agents, functions, linked records | One name, kind, dates, a description, an authority link, linked records | Not built yet |
 | Filters on the list of collections | Yes | No. Six sort orders | Not built yet |
@@ -84,7 +85,7 @@ The last column says why each feature is missing.
 | Roles and permissions per user | Yes | No | Editing side (sharing settings of the sheet, GitHub permissions) |
 | Batch editing, reordering the tree | Yes | No | Editing side (edit columns and row order in the spreadsheet) |
 
-There is no image viewer with zoom inside the page; records with images link to the external viewer Mirador. ArchivesSpace 4.2.1 has no built-in viewer either, but the 5.0 release candidate embeds one (checked 2026-12-10).
+Records with images have a viewer with zoom inside the page (see [Images](../data/images/#the-viewer)). It opens the IIIF manifests the site generates and manifests published elsewhere. ArchivesSpace 4.2.1 has no built-in viewer, but the 5.0 release candidate embeds one (checked 2026-12-10).
 
 The export formats of ArchivesSpace are all there: EAD 2002, EAD3, EAC-CPF, MARCXML (one record per collection, and authority records), MODS and METS (collections with files), Dublin Core (through OAI-PMH) and a printable finding aid. IIIF and RiC-O (experimental) come on top. The content of each format is not identical to what ArchivesSpace writes; see the [crosswalk](../data/crosswalk/).
 

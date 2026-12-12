@@ -5,6 +5,7 @@ import { withBase } from "../lib/url.ts";
 import type { ArchivalRecord } from "@archives-lite/core";
 import { FIELD_LABELS, AGENT_ROLE_LABELS, LEVEL_LABELS, label } from "@archives-lite/core";
 import MediaViewer from "./MediaViewer.astro";
+import ViewerButton from "./ViewerButton.astro";
 import { ancestors, agentsOf, subjectsOf, filesOf, fileUrl, isImage, hasManifest, manifestPath, externalManifestOf } from "../lib/data.ts";
 import { lang, ui, agentPath, subjectPath, absoluteUrl, theme, roleLabels } from "../lib/site.ts";
 import { displayFields, fieldText, LIST_FIELD_NAMES } from "../lib/display.ts";
@@ -133,6 +134,7 @@ if (aspace && creators.length === 0) {
         ) : <MediaViewer d={d} href={href} />;
       })}
     </div>}
+    {manifest && <ViewerButton manifest={manifestHref} title={r.title} />}
     {manifest && (
       <p class="actions">
         <a href={manifestHref} rel={external ? "noopener" : undefined}>IIIF マニフェスト{external ? "（所蔵機関）" : ""}</a>

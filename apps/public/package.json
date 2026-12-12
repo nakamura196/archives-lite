@@ -14,7 +14,8 @@
   "dependencies": {
     "@archives-lite/core": "0.1.0",
     "astro": "7.4.14",
-    "leaflet": "1.9.4"
+    "leaflet": "1.9.4",
+    "openseadragon": "6.1.1"
   },
   "devDependencies": {
     "wrangler": "4.171.0"

@@ -13,6 +13,11 @@ apart from the removal of a web-font import.
 (https://www.digital.archives.go.jp/). The catalogue data is provided under CC0; images are referenced
 by IIIF manifest, not copied. See `samples/naj/about.md` for the credit text and terms of use.
 
+## OpenSeadragon
+
+Sites built from this project include [OpenSeadragon](https://openseadragon.github.io/) 6.1.1 (BSD-3-Clause) as
+`viewer/openseadragon.js`. The licence text is at the top of that file.
+
 ## npm dependencies
 
 Installed from the npm registry and locked in `package-lock.json`; each keeps its own licence.

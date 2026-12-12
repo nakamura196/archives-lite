@@ -161,3 +161,5 @@ The "behind" rows were checked again against the current code (reading the sourc
 - Still behind because the site is static: request form (#23, now a mailto link), query API (#30), search without
   JavaScript (#39).
 - The comparison page of the docs had none of these except the query API. Added, with a new reason "Not built yet".
+
+Later on 2026-12-11: the embedded viewer (#19) is built (iiif.md). The interface language (#31) was dropped by the user's decision.
