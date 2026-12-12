@@ -64,6 +64,19 @@ test("site.yml subset: values, comments, quoted strings, roles as map or list, e
   assert.throws(() => parseSimpleYaml("name X\n"), /line 1/);
 });
 
+test("site.yml search_variants: pairs of a variant and its search form, into export.json", () => {
+  const { site, errors } = readSiteConfig("search_variants: 髙高　嶋島 冨富\n");
+  assert.deepEqual(errors, []);
+  assert.equal(site.search_variants, "髙高嶋島冨富");
+  assert.equal(readSiteConfig("name: X\n").site.search_variants, "");
+  assert.match(readSiteConfig("search_variants: 髙\n").errors[0], /two different characters/);
+  assert.match(readSiteConfig("search_variants: 高高\n").errors[0], /two different characters/);
+  const out = csvToExport({ records: toTable("records.csv", parseCsv("id,parent_id,level,title\n1,,collection,髙橋家文書\n")), site });
+  assert.equal(out.data.site?.searchVariants, "髙高嶋島冨富");
+  const plain = csvToExport({ records: toTable("records.csv", parseCsv("id,parent_id,level,title\n1,,collection,A\n")), site: readSiteConfig("name: X\n").site });
+  assert.equal("searchVariants" in (plain.data.site ?? {}), false);
+});
+
 test("assignIds keeps earlier numbers, uses free integer ids, numbers the rest", () => {
   assert.deepEqual(assignIds(["A", "7", "B"]), { "7": 7, A: 8, B: 9 });
   assert.deepEqual(assignIds(["A", "C"], { A: 3, B: 4 }), { A: 3, B: 4, C: 5 });

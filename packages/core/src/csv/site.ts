@@ -87,6 +87,11 @@ export interface SiteConfig {
    * CSV, search index, per-collection JSON, EAD3, MARCXML, RiC-O). `container` is always public.
    */
   publish_locations: boolean;
+  /**
+   * Extra variant pairs for search, beyond the built-in table (kanji-variants.ts): "oldnew" repeated, "" when not set.
+   * Written in site.yml as space-separated pairs, variant first: `search_variants: 髙高 嶋島`.
+   */
+  search_variants: string;
 }
 
 export const BUILTIN_ROLES = ["creator", "subject", "source"] as const;
@@ -99,7 +104,7 @@ export const BUILTIN_ROLES = ["creator", "subject", "source"] as const;
 export function readSiteConfig(text: string | null): { site: SiteConfig; errors: string[] } {
   const y = text ? parseSimpleYaml(text) : {};
   const errors: string[] = [];
-  const known = ["name", "agency", "repository_code", "language", "base", "url", "theme", "roles", "agent_kind", "publish_locations"];
+  const known = ["name", "agency", "repository_code", "language", "base", "url", "theme", "roles", "agent_kind", "publish_locations", "search_variants"];
   for (const k of Object.keys(y)) if (!known.includes(k)) errors.push(`site.yml: unknown key "${k}" (known: ${known.join(", ")})`);
   const str = (k: string, d: string) => {
     const v = y[k];
@@ -123,6 +128,14 @@ export function readSiteConfig(text: string | null): { site: SiteConfig; errors:
   if (!base.endsWith("/")) base += "/";
   const url = str("url", "").trim().replace(/\/+$/, "");
   if (url && !/^https?:\/\//.test(url)) errors.push(`site.yml: url must start with http:// or https://`);
+
+  // search_variants: pairs of two characters, the variant then the form it is searched as.
+  const variants: string[] = [];
+  for (const p of str("search_variants", "").split(/[\s\u3000]+/).filter(Boolean)) {
+    const c = Array.from(p.normalize("NFC"));
+    if (c.length !== 2 || c[0] === c[1]) errors.push(`site.yml: search_variants: "${p}" must be two different characters, the variant then the form it is searched as (e.g. 髙高)`);
+    else variants.push(c[0] + c[1]);
+  }
 
   const roles: SiteConfig["roles"] = {};
   const r = y.roles;
@@ -149,6 +162,7 @@ export function readSiteConfig(text: string | null): { site: SiteConfig; errors:
     roles,
     agent_kind: agentKind as SiteConfig["agent_kind"],
     publish_locations: ["yes", "true", "1", "on"].includes(pl),
+    search_variants: variants.join(""),
   };
   return { site, errors };
 }

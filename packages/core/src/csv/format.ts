@@ -26,6 +26,8 @@ export interface ExportSite {
   theme: "ldas" | "aspace";
   /** Labels of agent roles beyond creator, subject and source. */
   roleLabels: Record<string, { en: string; ja: string }>;
+  /** site.yml search_variants: extra old/variant -> current pairs for search, "oldnew" repeated. Absent when not set. */
+  searchVariants?: string;
 }
 
 export interface PublicExport {

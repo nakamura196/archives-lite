@@ -27,3 +27,12 @@ Searching 国 now finds 國 and vice versa on the public site (client-side searc
   records; 錄/録 5; 寫真/写真 2; 眞/真 2. The browser UI itself was not opened.
 - Not verified: a multi-shard site (key files hash the folded 1-2 character keys; same `norm`
   on both sides, but not exercised here).
+
+## 2026-12-11 — per-site pairs (site.yml search_variants)
+
+Trigger: the Daisen City Archives catalogues use forms the built-in table leaves out on purpose. Counted in their records.csv (24,928 catalogue rows, after NFKC): 嶋 195 (島 100), 髙 89, 冨 46, 舘 39, 曾 4, 峯 6, 苅 3, 邉 1, 嶌 1, 淵 1, 遙 1, 舩 1.
+
+- `search_variants: 髙高 嶋島 …` in site.yml (variant, then the search form) goes into export.json as `site.searchVariants` and is appended to the built-in table. The index and meta.json `fold` use the combined table, so the browser folds the same way. A pair for a character already in the table replaces the built-in one (a later Map entry wins).
+- Kept per site, not added to the built-in table: these forms are distinct in people's and place names, so whether to merge them is the holder's decision.
+- 舘 is left out of the Daisen list: in Akita place names it is a form of its own, not a stand-in for 館. Asked the user.
+- Verified on the Daisen build (multi-shard): meta.json fold has 331 pairs (320 + 11); searching 嶋 and 島 both return 245 records. Highlighting of the variant in results was not checked.

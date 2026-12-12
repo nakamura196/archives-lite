@@ -15,9 +15,12 @@ language: en                   # en or ja (default ja)
 theme: ldas                    # ldas or aspace
 agent_kind: corporate          # kind of an agent missing from agents.csv: person, corporate or family
 publish_locations: no          # yes: also publish the internal columns location and container_barcode (default no)
+search_variants: 髙高 嶋島       # extra variant pairs for search: the variant, then the form it is searched as
 roles:                         # extra agent columns of records.csv, with display labels
   photographer: "Photographer / 撮影者"
 ```
+
+`search_variants` adds pairs to the old and variant kanji table of search (see [Search](../search/)). Each pair is two characters: the variant first, then the form it is searched as. With `髙高`, searching 高橋 also finds 髙橋, and the other way round. Use it for forms the built-in table leaves out on purpose (such as 髙, 嶋, 冨) when your records use them. A pair for a character already in the table replaces the built-in pair.
 
 `publish_locations` decides what happens to the `location` and `container_barcode` columns of `records.csv`. With `no` (the default) they are read but left out of everything the build publishes: the data file, the downloadable copy of `records.csv`, search, the JSON and EAD3/MARCXML/RiC-O files. The `container` column is always public. See [CSV columns](../data/columns/). The shelf files `locations.csv` and `container_sizes.csv` are never published, with either setting; with `yes` the labels of the shelves in use appear on the container inventory page. See [Shelves and the shelf report](../data/locations/).
 

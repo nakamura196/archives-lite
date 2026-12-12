@@ -629,6 +629,7 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
     site: {
       name: site.name, agency: site.agency, language: site.language, base: site.base, url: site.url, theme: site.theme,
       roleLabels: site.roles,
+      ...(site.search_variants ? { searchVariants: site.search_variants } : {}),
     },
   };
   // With publish_locations, the labels of the shelves the public records name (so the inventory page can show them). Never capacities.

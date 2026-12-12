@@ -33,7 +33,7 @@ Searching 国 also finds 國, and 会 also finds 會. Searching 録 finds 錄, a
 
 How it works: the site compares "match keys", not the stored text. Each character is first normalised (NFKC, lower case) and then old and variant forms are replaced by the current form. The text you see is never changed. The table has 320 pairs: 302 old-to-new pairs from Unicode's Unihan data (the old forms of the Jōyō kanji table) and 18 glyph variants seen in OCR output (such as 敎/教 and 淸/清). The table is written into the search index at build time, so the build and the browser always use the same one.
 
-Some pairs are left out on purpose, because they are disputed or would give false hits: edge-variant forms such as 邉, 嶋, personal-name variants such as 冨 and 峯, 巖 and 窗. Several old forms can map to one current form (辨, 瓣 and 辯 all become 弁).
+Some pairs are left out on purpose, because they are disputed or would give false hits: edge-variant forms such as 邉, 嶋, personal-name variants such as 冨 and 峯, 巖 and 窗. Several old forms can map to one current form (辨, 瓣 and 辯 all become 弁). A site built from CSV can add its own pairs with `search_variants` in `site.yml` (see [Site settings](../configuration/)).
 
 ### Searching by year
 

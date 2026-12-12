@@ -25,7 +25,8 @@
 // downloads only those. A shard that holds the word always holds all of its keys, so no hit is
 // lost; the final match is the same substring test as before, so the results do not change.
 // With one shard there are no key files.
-import { LEVEL_LABELS, label, foldKanji, indexEntries, KANJI_FOLD_TABLE } from "@archives-lite/core";
+import { LEVEL_LABELS, label, makeFolder, indexEntries, KANJI_FOLD_TABLE } from "@archives-lite/core";
+import { readExportMeta } from "../../export-meta.mjs";
 import { treeOrder, hasOwnPage, childPageOf, agentsOf, subjectsOf, agents, subjects, roots, repositories, repositoryById } from "./data.ts";
 import { lang } from "./site.ts";
 
@@ -35,6 +36,10 @@ const SHARD_BYTES = 256 * 1024;
 const KEY_FILE_BYTES = 64 * 1024;
 
 /** Must match norm() in public/search.js. */
+// The built-in old/new kanji table plus the site's own pairs (site.yml search_variants, CSV builds); a site pair
+// for a character already in the table replaces it. The browser gets the same table in meta.json (fold).
+const FOLD_TABLE = KANJI_FOLD_TABLE + (readExportMeta().site?.searchVariants ?? "");
+const foldKanji = makeFolder(FOLD_TABLE);
 export const norm = (s: string) => foldKanji(s.normalize("NFKC").toLowerCase());
 
 /** FNV-1a over UTF-16 code units. Must match keyFile() in public/search.js. */
@@ -212,7 +217,7 @@ function build() {
   const counts = shards.map((s) => s.length);
   const meta = {
     version: 5,
-    fold: KANJI_FOLD_TABLE,
+    fold: FOLD_TABLE,
     shards: shards.length,
     keyFiles: keyFileCount,
     records: rows.length,
