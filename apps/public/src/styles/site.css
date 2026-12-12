@@ -124,6 +124,9 @@ body > .ground, body > div:has(> main) { flex: 1; }
 /* Collection tree beside record pages (public/tree.js). Hidden until the script fills it. */
 .record-layout { display: grid; grid-template-columns: 1fr; gap: 1rem 2rem; }
 .record-layout > .record-main { min-width: 0; }
+/* The tree is hidden until public/tree.js fills it. Where scripts run, keep its place from the start, so the record
+   does not first sit in the left column and then jump right (layout shift). Without scripts it stays out of the way. */
+@media (scripting: enabled) { .record-layout > .tree[hidden] { display: block; visibility: hidden; } }
 @media (min-width: 64rem) {
   .record-layout { grid-template-columns: minmax(20rem, 25%) 1fr; align-items: start; }
   .tree { position: sticky; top: 4.5rem; }
@@ -358,7 +361,8 @@ img { max-width: 100%; height: auto; }
   position: sticky; top: 57px; z-index: 5; background: var(--ds-bg, #fff); }
 [data-theme="aspace"] .ct-head { top: 64px; background: var(--c-surface, #fff); }
 .ct-rows { list-style: none; margin: 0; padding: 0; }
-.ct-row { border-bottom: 1px solid var(--ds-border); scroll-margin-top: 5rem; }
+/* Clear of the sticky site header and the sticky column headings when a #r<id> link opens a row. */
+.ct-row { border-bottom: 1px solid var(--ds-border); scroll-margin-top: 7.5rem; }
 .ct-c { min-width: 0; overflow-wrap: anywhere; }
 .ct-title { font-weight: 600; }
 summary.ct-line { list-style: none; }

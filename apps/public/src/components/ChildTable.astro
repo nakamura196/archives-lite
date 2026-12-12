@@ -7,7 +7,7 @@ import { withBase } from "../lib/url.ts";
 import type { ArchivalRecord } from "@archives-lite/core";
 import { FIELD_LABELS, LEVEL_LABELS, label } from "@archives-lite/core";
 import RecordBody from "./RecordBody.astro";
-import { children, agentsOf, hasOwnPage, ancestors, recordHref, repositories } from "../lib/data.ts";
+import { children, agentsOf, hasOwnPage, ancestors, repositories } from "../lib/data.ts";
 import { lang, ui, agencyName } from "../lib/site.ts";
 import { childColumns, displayFields, fieldText } from "../lib/display.ts";
 
@@ -32,11 +32,12 @@ const cell = (r: ArchivalRecord, name: string): string => {
   if (name === "creator") return agentsOf(r.id).filter((p) => p.role === "creator").map((p) => p.agent.name).join(lang === "ja" ? "、" : "; ");
   return fieldText(name, (r as unknown as Record<string, unknown>)[name]);
 };
-// Share link and citation of a row (a record without its own page): the row's place on this page, #r<id>.
+// Share link and citation of a row (a record without its own page): the short link /r/#<id>.
 // The citation follows Cite.astro; it names the top collection and, when different, the part right above the row.
 const siteUrl = Astro.site ?? "https://example.org";
 const share = (k: ArchivalRecord) => {
-  const url = new URL(withBase(recordHref(k)), siteUrl).href;
+  // The short link (pages/r/index.astro) stays valid when the page size or the order changes.
+  const url = new URL(withBase(`/r/#${k.id}`), siteUrl).href;
   const trail = ancestors(k);
   const root = trail[0] ?? k;
   const parent = trail[trail.length - 1];

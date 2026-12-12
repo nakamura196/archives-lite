@@ -1,0 +1,35 @@
+---
+// Short, stable link to a record: /r/#<id>. The record's address can change when the page size or the order of a
+// list changes (a record without its own page sits on page n of its parent), so shared links and citations use this.
+// The script reads /r/<bucket>.json and moves on; without JavaScript the page says where to look instead.
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import { withBase } from "../../lib/url.ts";
+---
+<Base title="記述へ移動" noindex>
+  <PageHead slot="head" title="記述へ移動" />
+  <p id="r-status">移動しています…</p>
+  <noscript><p>このリンクを開くには JavaScript が必要です。<a href={withBase("/search/")}>検索</a>から探してください。</p></noscript>
+  <script is:inline define:vars={{ base: withBase("/r/"), searchUrl: withBase("/search/") }}>
+    (function () {
+      var status = document.getElementById("r-status");
+      var id = Number((location.hash || "").replace(/^#r?/, ""));
+      function fail(msg) {
+        status.textContent = msg;
+        var a = document.createElement("a");
+        a.href = searchUrl;
+        a.textContent = "検索へ";
+        status.append(" ", a);
+      }
+      if (!id) { fail("記述の番号がありません。"); return; }
+      fetch(base + Math.floor(id / 1000) + ".json")
+        .then(function (res) { if (!res.ok) throw new Error(); return res.json(); })
+        .then(function (map) {
+          var href = map[id];
+          if (!href) { fail("記述 " + id + " は見つかりませんでした。"); return; }
+          location.replace((document.documentElement.dataset.base || "") + href);
+        })
+        .catch(function () { fail("記述 " + id + " を探せませんでした。"); });
+    })();
+  </script>
+</Base>
