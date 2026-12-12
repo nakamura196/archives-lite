@@ -419,3 +419,5 @@ summary.ct-line .ct-title { cursor: pointer; }
   .ct-label { position: static; width: auto; height: auto; clip: auto; color: var(--ds-fg-muted); margin-right: 0.5em; font-size: 0.75rem; }
 }
 @media print { .ct-body { display: block; } }
+/* data page: long addresses wrap on a phone */
+.data-page .data-list code { overflow-wrap: anywhere; }
