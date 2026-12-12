@@ -58,6 +58,7 @@ npm run preview -w apps/public   # serves dist/ exactly as Workers Assets would
 A record appears on the public site only if it and all its ancestors are published.
 Files are copied into the static build, so the public site needs no Worker and no public R2 bucket;
 the export removes copies of files that are no longer published.
+A build takes only the files its own `export.json` names, so several sites can be built from one checkout without mixing their images.
 Search runs in the browser over `/search-index.json`; the query is kept in the fragment (`/search/#q=...`).
 Each collection is also published as EAD3 at `/ead/<id>.xml`, as EAD 2002 at `/ead2002/<id>.xml` and as one MARCXML record at `/marc/<id>.xml`;
 a collection with files also has MODS at `/mods/<id>.xml` and METS at `/mets/<id>.xml`.

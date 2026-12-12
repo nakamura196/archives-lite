@@ -11,4 +11,5 @@ export function readExportMeta(): {
     roleLabels?: Record<string, { en: string; ja: string }>;
   };
   download?: Record<string, string>;
+  fileKeys?: string[];
 };

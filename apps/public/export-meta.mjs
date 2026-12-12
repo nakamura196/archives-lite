@@ -7,12 +7,16 @@ import { dirname, resolve } from "node:path";
 export const exportPath = resolve(process.cwd(), process.env.EXPORT_FILE ?? "data/export.json");
 export const exportDir = dirname(exportPath);
 
-/** `site` and `download` of export.json (CSV builds only); {} when the file is missing or has none. */
+/** `site` and `download` of export.json (CSV builds only) and the keys of its stored files; {} when the file is missing. */
 export function readExportMeta() {
   if (!existsSync(exportPath)) return {};
   try {
     const j = JSON.parse(readFileSync(exportPath, "utf8"));
-    return { site: j.site ?? undefined, download: j.download ?? undefined };
+    return {
+      site: j.site ?? undefined,
+      download: j.download ?? undefined,
+      fileKeys: (j.digitalObjects ?? []).map((d) => d.r2_key).filter(Boolean),
+    };
   } catch {
     return {};
   }

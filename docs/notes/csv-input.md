@@ -182,3 +182,16 @@ users (apps/docs), and an `npm run` alias for the converter (root package.json i
 - Checked: `npm test` 47 pass, `npm run typecheck`; the fixture builds (50 pages) and its EAD3 validates against ead3.xsd.
 
 2026-12-10: edited for the public release (test-data names and local paths removed).
+
+## 2026-12-11: a build copies only the files its export.json names
+
+- Problem: Astro copies `apps/public/public/files` whole, and the build copied `<dir of EXPORT_FILE>/files` and `/download`
+  whole. Both folders are shared by every site built from one checkout, so the images of one site ended up in the
+  build of another (5 D1 images and 3 sample images in a site that has no files). They had to be deleted by hand before a deploy.
+- Now `apps/public/export-files.mjs` empties `files/` and `download/` of the built site at the end of the build, then copies
+  the `r2_key`s and the `download` paths of export.json. A file beside export.json (or in `FILES_DIR`) wins over the same
+  name in `public/files`. A named file that is not found is a warning, as is a name that leads outside the folder.
+- Rejected: emptying `public/files` before each build. It is the local copy of the R2 files, which the D1 export reuses.
+- Checked: `scripts/test/export-files.test.mjs` (one test is a real Astro build with foreign images in both folders). The three
+  sites built from one checkout hold 5, 0 and 3 files, each its own.
+- Limit: `npm run dev:public` still serves all of `public/files`; only the built site is filtered.

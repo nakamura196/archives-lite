@@ -22,7 +22,7 @@
 //   --site FILE, --agents FILE|URL, --subjects FILE|URL, --files FILE|URL, --images DIR
 //                     override the files found beside the source.
 //   --files-dir DIR   where local images are copied, served as /files/<key> (default <out>/files; apps/public copies
-//                     <dir of EXPORT_FILE>/files and /download into the built site).
+//                     the files export.json names from <dir of EXPORT_FILE>/files and /download into the built site).
 //   --offline         do not fetch remote images or info.json (cached sizes are still used).
 //   --concurrency N   remote size fetches at a time (default 8). Results are cached in <out>/image-sizes.json.
 //   --aspace-bulk FILE  also write the ArchivesSpace "Load via Spreadsheet" CSV (v4.2.1) of one collection;
@@ -66,7 +66,7 @@ export async function buildFromCsv(argv) {
   const source = argv.find((a, i) => !a.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--") && !["--offline", "--check"].includes(argv[i - 1])));
   if (!source) throw new Error("usage: build-from-csv.mjs <folder|records.csv|records.xlsx|URL> [--out DIR] [--site site.yml] [--offline] [--check]");
   const outDir = resolve(opt("--out") ?? join(root, "apps", "public", "data-csv"));
-  // Beside export.json: apps/public copies <dir of EXPORT_FILE>/files into the site (files in public/files
+  // Beside export.json: apps/public copies the files it names from there into the site (files in public/files
   // would be deleted by a later D1 export).
   const filesDir = resolve(opt("--files-dir") ?? join(outDir, "files"));
   const concurrency = Math.max(1, Number(opt("--concurrency") ?? 8) || 8);
