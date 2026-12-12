@@ -224,3 +224,18 @@ collections with at least one public file (`packages/core/src/mods.ts`, `mets.ts
   material_specifics, file_plan, dimensions, physical_facet, container, location) instead of `notes`. A container type
   that repeats in one component starts a new container (`box 1, folder 2; box 3`).
 - MODS writes `preferred_citation` as a note of that type.
+
+## 2026-12-11: ArchivesSpace note columns checked against v4.2.1
+
+- Correction to the container entry above ("not checked against the v4.2.1 template file"): now checked, by comparing every
+  note type in `aspace-bulk.ts` with the codes in `bulk_import_template.csv` at tag v4.2.1. No name was wrong.
+- Of the 9 new columns, 6 are in the template: `n_abstract`, `n_dimensions`, `n_physfacet`, `n_physloc`, `n_prefercite`,
+  `n_separatedmaterial`. `n_materialspec`, `n_legalstatus` and `n_fileplan` are not.
+- Of the older columns, 7 are not in the template either: `n_accruals`, `n_altformavail`, `n_appraisal`, `n_bibliography`,
+  `n_originalsloc`, `n_otherfindaid`, `n_phystech`.
+- These 10 are kept. The reader takes every column that starts with `n_` (`handle_notes` in `bulk_import_mixins.rb`) and
+  accepts the type if it is in the `note_singlepart_type` or `note_multipart_type` list, or is `bibliography`
+  (`notes_handler.rb`). All 10 are (lists: `common/db/migrations/001_create_base_schema.rb`).
+- Found on the way, not changed: the template has two date groups and two extent groups (`begin_2`, `number_2`, ...), and
+  the reader loops over further ones. `aspace-bulk.ts` writes one of each and says the sheet has only one, which is wrong.
+- Not checked: loading the file into a running ArchivesSpace (this was a reading of the template and the source).

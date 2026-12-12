@@ -126,6 +126,9 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
     if (r.language_note) c.n_langmaterial = xmlText(r.language_note);
 
     // Notes (ISAD(G) order). One column per note type, so some fields share one.
+    // The reader takes any n_<type> whose type is a v4.2.1 note type (notes_handler.rb), not only the template's columns.
+    // Not in the template, but read: accruals, altformavail, appraisal, bibliography, fileplan, legalstatus,
+    // materialspec, originalsloc, otherfindaid, phystech.
     const note = (type: string, text: string | null | undefined, label?: string) => {
       if (!text?.trim()) return;
       notes[type] = notes[type]
