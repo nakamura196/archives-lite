@@ -55,6 +55,7 @@ import { ui } from "../lib/site.ts";
       </div>
       <aside id="search-side" class="search-side" hidden>
         <form id="search-refine" class="search-refine">
+          <div class="refine-row">
           <label class="refine-field">並び替え
             <select class="ds-input" id="search-sort">
               <option value="">関連性</option>
@@ -66,6 +67,14 @@ import { ui } from "../lib/site.ts";
               <option value="id-desc">識別子（降順）</option>
             </select>
           </label>
+          <label class="refine-field">表示件数
+            <select class="ds-input" id="search-size">
+              <option value="20">20 件</option>
+              <option value="50">50 件</option>
+              <option value="100">100 件</option>
+            </select>
+          </label>
+          </div>
           <fieldset class="refine-years">
             <legend>年の範囲</legend>
             <input class="ds-input" id="search-from" type="number" inputmode="numeric" min="1" max="9999" placeholder="開始年" aria-label="開始年" />

@@ -8,11 +8,14 @@
 // An empty query lists every record in tree order, PAGE at a time (#q=&p=2); meta.counts says
 // which shards hold a page, so only those are downloaded.
 // Hits are shown PAGE at a time, and can be narrowed and sorted like ArchivesSpace's results:
-//   &in=<collection id>  one collection (also the box beside the collection tree)
+//   &in=<record id>      that record and everything below it (the box above a record's children);
+//                        a top collection as a facet. With &in set, a facet lists the parts directly below it.
 //   &lv= &rp= &ag= &sb=  facets: level label, repository name, agent id, subject id
 //   &from= &to=          years; a record is kept when its years overlap the range, so a record
 //                        spanning several years is found by each of them (as on /timeline/)
 //   &sort=               title, year, id, each with -desc; default: relevance
+//   &n=                  rows per page: 20, 50 (default) or 100
+//   &inl=                the title of the &in record, sent by the record page; shown until a hit brings the title
 // Years without a word read the year files (y<decade>s.json or, for a crowded decade, y<year>.json:
 // the records overlapping that decade or year);
 // with a word, the cheaper of the decade files and the word's shards (meta has their sizes).
@@ -22,7 +25,8 @@
 import { parseQuery, writeQuery, rowText, compile, matches } from "./search-query.js";
 
 (function () {
-  var PAGE = 50;
+  var PAGE = 50; // default rows per page; &n= changes it (PAGES)
+  var PAGES = [20, 50, 100];
   var ALL_SHARDS = 4; // largest index searched as a whole for filters without words
   var FACET_SHOWN = 10;
   var FACET_MAX = 100;
@@ -37,6 +41,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
   var side = document.getElementById("search-side");
   var refine = document.getElementById("search-refine");
   var sortSel = document.getElementById("search-sort");
+  var sizeSel = document.getElementById("search-size");
   var fromIn = document.getElementById("search-from");
   var toIn = document.getElementById("search-to");
   var adv = document.getElementById("search-advanced");
@@ -45,7 +50,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
   var advRow = document.getElementById("search-advanced-row");
   var facetsBox = document.getElementById("search-facets");
   var collator = new Intl.Collator("ja", { numeric: true });
-  var KEYS = ["q", "in", "lv", "rp", "ag", "sb", "from", "to", "sort", "p"];
+  var KEYS = ["q", "in", "inl", "lv", "rp", "ag", "sb", "from", "to", "sort", "n", "p"];
   var FILTERS = ["in", "lv", "rp", "ag", "sb", "from", "to"];
   var lastPage = null; // page shown last, to scroll back up when it changes
   var meta = null;
@@ -169,6 +174,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
     KEYS.forEach(function (k) { out[k] = st[k]; });
     out.p = 1;
     for (var k in change) out[k] = change[k];
+    if ("in" in change && !("inl" in change)) out.inl = null; // the title belongs to the old scope
     return out;
   }
 
@@ -186,13 +192,14 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
       // The forms work without JavaScript and send ?q=[&in=]; move them into the fragment.
       f = new URLSearchParams(location.search);
       if (f.get("q") !== null) {
-        var moved = { q: f.get("q"), in: Number(f.get("in")) || null };
+        var moved = { q: f.get("q"), in: Number(f.get("in")) || null, inl: f.get("inl") || null };
         history.replaceState(null, "", location.pathname + hashOf(moved));
       }
     }
     var st = {
       q: f.get("q") || "",
       in: Number(f.get("in")) || null,
+      inl: f.get("inl") || "",
       lv: f.get("lv") || "",
       rp: f.get("rp") || "",
       ag: Number(f.get("ag")) || null,
@@ -200,6 +207,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
       from: year(f.get("from")),
       to: year(f.get("to")),
       sort: f.get("sort") || "",
+      n: PAGES.indexOf(Number(f.get("n"))) >= 0 && Number(f.get("n")) !== PAGE ? Number(f.get("n")) : null,
       p: Number(f.get("p")) || 1,
     };
     if (st.from && st.to && st.from > st.to) { var t = st.from; st.from = st.to; st.to = t; }
@@ -218,6 +226,22 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
       up = tree[up] ? tree[up][0] : null;
     }
     return id;
+  }
+
+  /** True when a row is the record id or lies below it (its ancestors come with the row's file). */
+  function under(r, id) {
+    if (r[0] === id) return true;
+    for (var up = r[1]; up != null; up = tree[up] ? tree[up][0] : null) if (up === id) return true;
+    return false;
+  }
+
+  /** The part directly below record id that holds a row; null when the row itself sits directly below
+   *  (a part is listed only when it has parts of its own, so a flat list gets no facet of single records). */
+  function partBelow(r, id) {
+    if (r[1] === id) return null;
+    var cur = r[0];
+    for (var up = r[1]; up != null; cur = up, up = tree[up] ? tree[up][0] : null) if (up === id) return cur;
+    return null;
   }
 
   function highlight(el, text, words) {
@@ -306,9 +330,10 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
   /** Every record in tree order, one page of PAGE rows. */
   function browse(st, my) {
     var total = meta.records;
-    var pages = Math.max(1, Math.ceil(total / PAGE));
+    var size = st.n || PAGE;
+    var pages = Math.max(1, Math.ceil(total / size));
     var p = Math.min(Math.max(1, st.p), pages);
-    var from = (p - 1) * PAGE, to = Math.min(from + PAGE, total);
+    var from = (p - 1) * size, to = Math.min(from + size, total);
     var need = [], starts = [], start = 0;
     for (var s = 0; s < meta.shards; s++) {
       var n = meta.counts[s];
@@ -338,7 +363,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
   // ---- Facets ---------------------------------------------------------------------------
 
   /** Facet groups: key in the fragment, heading, values of a row, label of a value. */
-  function facetGroups() {
+  function facetGroups(st) {
     var groups = [
       { key: "lv", title: "種別", values: function (r) { return [r[3]]; }, label: String },
     ];
@@ -347,9 +372,12 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
       values: function (r) { var n = names.repos[rootOf(r)]; return n ? [n] : []; },
       label: String,
     });
+    var title = function (v) { return tree[v] ? tree[v][1] : (v === st.in && st.inl) || "記述 " + v; };
+    groups.push({ key: "in", title: "資料群", values: function (r) { return [rootOf(r)]; }, label: title });
+    // Inside a scope, the parts directly below it; picking one narrows the scope to it.
+    if (st.in) groups.push({ key: "in", title: "この中の区分", noChip: true, label: title,
+      values: function (r) { var v = partBelow(r, st.in); return v == null ? [] : [v]; } });
     groups.push(
-      { key: "in", title: "資料群", values: function (r) { return [rootOf(r)]; },
-        label: function (v) { return tree[v] ? tree[v][1] : String(v); } },
       { key: "ag", title: "名前", values: function (r) { return r[10]; },
         label: function (v) { return names.agents[v] || String(v); } },
       { key: "sb", title: "主題", values: function (r) { return r[11]; },
@@ -359,7 +387,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
   }
 
   function keep(r, st) {
-    if (st.in && rootOf(r) !== st.in) return false;
+    if (st.in && !under(r, st.in)) return false;
     if (st.lv && r[3] !== st.lv) return false;
     if (st.rp && names.repos[rootOf(r)] !== st.rp) return false;
     if (st.ag && r[10].indexOf(st.ag) < 0) return false;
@@ -397,6 +425,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
         var change = {};
         change[g.key] = it[0];
         var a = link(withState(st, change), g.label(it[0]));
+        a.title = g.label(it[0]); // the name may be cut short with "…"
         if (st[g.key] === it[0]) a.setAttribute("aria-current", "true");
         var n = document.createElement("span");
         n.className = "count";
@@ -426,7 +455,10 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
     chips.textContent = "";
     var used = [];
     groups.forEach(function (g) {
-      if (st[g.key] != null && st[g.key] !== "") used.push([g.key, g.title + "：" + g.label(st[g.key])]);
+      if (g.noChip || st[g.key] == null || st[g.key] === "") return;
+      // A scope below a top collection reads "範囲：<title> 以下".
+      if (g.key === "in" && (tree[st.in] ? tree[st.in][0] != null : !!st.inl)) used.push(["in", "範囲：" + g.label(st.in) + " 以下"]);
+      else used.push([g.key, g.title + "：" + g.label(st[g.key])]);
     });
     if (st.from || st.to) used.push(["years", "年：" + (st.from || "") + "–" + (st.to || "")]);
     if (!used.length) return;
@@ -465,6 +497,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
   }
 
   function syncControls(st) {
+    if (sizeSel) sizeSel.value = String(st.n || PAGE);
     sortSel.value = st.sort;
     if (sortSel.value !== st.sort) sortSel.value = "";
     fromIn.value = st.from || "";
@@ -545,12 +578,13 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
           hits.push([score, r, order]);
         });
       });
-      var groups = facetGroups();
+      var groups = facetGroups(st);
       sortHits(hits, st.sort);
       var total = hits.length;
-      var pages = Math.max(1, Math.ceil(total / PAGE));
+      var size = st.n || PAGE;
+      var pages = Math.max(1, Math.ceil(total / size));
       var p = Math.min(Math.max(1, st.p), pages);
-      var from = (p - 1) * PAGE, to = Math.min(from + PAGE, total);
+      var from = (p - 1) * size, to = Math.min(from + size, total);
       status.textContent = total + " 件" + (pages > 1 ? "（" + (from + 1) + "–" + to + " 件目）" : "") + "。"
         + (!query.any.length && !st.sort ? "資料群の順に並べています。" : "");
       showChips(st, groups);
@@ -626,7 +660,16 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
       // Years are the exception: the decade files hold only the records of the range.
       status.textContent = query.not.length
         ? "「除く」語だけでは検索できません。探す語か、年の範囲を入れてください。"
+        : st.in && empty ? "この範囲の中を探す語か、年の範囲を入れてください。"
         : "絞り込みや並び替えをするには、探す語を入れてください。";
+      if (st.in && empty) {
+        // Opened from a record page's "詳しい条件": show the rows and keep the scope removable.
+        adv.open = true;
+        var scope = link(withState(st, { in: null }), "範囲：" + (st.inl || "記述 " + st.in) + " 以下 ×");
+        scope.className = "chip";
+        scope.setAttribute("aria-label", "範囲を外す");
+        chips.appendChild(scope);
+      }
       chips.appendChild(link(withState(st, { q: "", in: null, lv: "", rp: "", ag: null, sb: null, from: null, to: null, sort: "" }), "すべての資料を資料群の順に見る"));
       return;
     }
@@ -654,10 +697,12 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
   });
   adv.hidden = false; // hidden in the page: the rows need this script
   function applyRefine() {
-    location.hash = hashOf(withState(readState(), { sort: sortSel.value, from: year(fromIn.value), to: year(toIn.value) }));
+    var n = sizeSel ? Number(sizeSel.value) : PAGE;
+    location.hash = hashOf(withState(readState(), { sort: sortSel.value, n: n === PAGE ? null : n, from: year(fromIn.value), to: year(toIn.value) }));
   }
   refine.addEventListener("submit", function (e) { e.preventDefault(); applyRefine(); });
   sortSel.addEventListener("change", applyRefine);
+  if (sizeSel) sizeSel.addEventListener("change", applyRefine);
   window.addEventListener("hashchange", run);
   load("meta")
     .then(function (data) {

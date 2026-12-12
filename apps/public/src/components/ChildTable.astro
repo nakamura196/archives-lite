@@ -32,8 +32,10 @@ const cell = (r: ArchivalRecord, name: string): string => {
   if (name === "creator") return agentsOf(r.id).filter((p) => p.role === "creator").map((p) => p.agent.name).join(lang === "ja" ? "、" : "; ");
   return fieldText(name, (r as unknown as Record<string, unknown>)[name]);
 };
+const foldable = records.some((k) => (children.get(k.id)?.length ?? 0) === 0 && !hasOwnPage(k));
 ---
 <div class="ct" style={`--ct-cols: ${cols}`}>
+  {foldable && <div class="ct-tools" hidden><button type="button" class="ds-btn ct-toggle" aria-pressed="false">すべて開く</button></div>}
   <div class="ct-head" aria-hidden="true">
     {childColumns.map((c) => <span class={`ct-c ct-${c.name}`}>{headLabel(c)}</span>)}
   </div>
@@ -64,7 +66,29 @@ const cell = (r: ArchivalRecord, name: string): string => {
 </div>
 <script is:inline>
   // Open the row a link points at (#r<id>), from search results or the tree.
+  // "すべて開く / すべて閉じる" opens or closes every row; the choice is kept in the browser for the next pages.
   (function () {
+    var box = document.currentScript.previousElementSibling;
+    var tools = box.querySelector(".ct-tools");
+    var KEY = "archives-lite:child-table-open";
+    function setAll(on) {
+      box.querySelectorAll("details").forEach(function (d) { d.open = on; });
+      if (!tools) return;
+      var b = tools.querySelector("button");
+      b.setAttribute("aria-pressed", String(on));
+      b.textContent = on ? "すべて閉じる" : "すべて開く";
+    }
+    if (tools) {
+      var saved = null;
+      try { saved = localStorage.getItem(KEY); } catch (e) {}
+      if (saved === "1") setAll(true);
+      tools.hidden = false;
+      tools.querySelector("button").addEventListener("click", function () {
+        var on = this.getAttribute("aria-pressed") !== "true";
+        setAll(on);
+        try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {}
+      });
+    }
     function open() {
       var el = location.hash && document.getElementById(location.hash.slice(1));
       var d = el && el.querySelector("details");

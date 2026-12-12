@@ -41,6 +41,18 @@ You can search by year without typing a word. In the search page, give only a ra
 
 The bars of the year histogram on the home page (aspace theme) count records the same way, and each bar links to a search for that year. So a bar's number, the number on the Timeline page and the number of search hits for the same year agree.
 
+### Searching inside a record
+
+A record page with records below it has a search box above that list. It searches the record and everything below it. "詳しい条件" next to the box opens the search page with the same scope and the condition rows open. On the search page the scope is a chip ("範囲：<title> 以下 ×"); click it to search the whole site again.
+
+### Narrowing and sorting the results
+
+Beside the results:
+
+- Sort by relevance, title, year or identifier, in either direction. Within a record page the list stays in archival order; sorting belongs to the search page.
+- Rows per page: 20, 50 (the default) or 100.
+- Facets: level, collection, names and subjects. Once a collection (or a record) is chosen, "この中の区分" lists the parts directly below it that hold hits, so you can go down one level at a time. A part is listed only when it has records of its own below it. Long names are cut with "…"; point at one to see it whole.
+
 ## Quick search (palette)
 
 Press `⌘K` (Mac) or `Ctrl+K` on any page, or `/` when you are not typing in a field. A small window opens. Type to see matching record titles, people and subjects. Use `↑` and `↓` to choose and `Enter` to open. If nothing is chosen, `Enter` opens the full search page with what you typed.

@@ -1,8 +1,7 @@
 // Optional display config, read at build time from the file named by PUBLIC_DISPLAY_FILE.
 // Lets a site owner change the record fields, the header menu and the accent colours without touching code.
 // Without the file every export below equals what the templates used before, so output is unchanged.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { displayConfig, displayFile, type Raw } from "./display-file.ts";
 import { lang, theme, ui } from "./site.ts";
 import { aboutFile } from "../components/AboutFile.ts";
 import { loadRepository } from "./repository.ts";
@@ -80,82 +79,8 @@ const NAV_DEFAULT = [
   ...(hasAbout ? ["/about/"] : []),
 ];
 
-type Item = Record<string, string>;
-interface Raw { fields?: Item[]; nav?: Item[]; columns?: Item[]; colors: Record<string, string>; child_list?: string }
-
-function scalar(raw: string): string {
-  const s = raw.trim();
-  if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) return s.slice(1, -1).replace(/\\(["\\])/g, "$1");
-  if (s.length >= 2 && s.startsWith("'") && s.endsWith("'")) return s.slice(1, -1).replace(/''/g, "'");
-  return s.replace(/\s+#.*$/, "");
-}
-
-/**
- * Minimal parser for this file only (parseSimpleYaml cannot read lists of "key: value" items):
- *   fields: / nav:  a list whose items are a bare name ("- extent") or a block ("- field: extent" + indented "ja: ...")
- *   colors:         indented "key: value" lines
- *   child_list:     a scalar on the same line (cards, table, auto)
- *   child_columns:  a list of bare names, like fields
- */
-export function parseDisplay(text: string, where = "display.yml"): Raw {
-  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-  const out: Raw = { colors: {} };
-  let section: "fields" | "nav" | "columns" | "colors" | null = null;
-  let cur: Item | null = null;
-  text.split(/\r?\n/).forEach((line, n) => {
-    const at = `${where} line ${n + 1}`;
-    if (/^\s*(#.*)?$/.test(line) || line === "---") return;
-    if (line.includes("\t")) throw new Error(`${at}: use spaces, not tabs`);
-    const indent = line.match(/^ */)![0].length;
-    const body = line.slice(indent);
-    if (indent === 0) {
-      const sc = body.match(/^child_list:\s+(.+)$/);
-      if (sc) {
-        out.child_list = scalar(sc[1]);
-        section = null;
-        cur = null;
-        return;
-      }
-      const m = body.match(/^(fields|nav|child_columns|colors):\s*(#.*)?$/);
-      if (!m) throw new Error(`${at}: expected "fields:", "nav:", "child_list:", "child_columns:" or "colors:"`);
-      section = (m[1] === "child_columns" ? "columns" : m[1]) as typeof section;
-      cur = null;
-      if (section !== "colors") out[section!] = [];
-      return;
-    }
-    if (!section) throw new Error(`${at}: indented line without a section above it`);
-    const kv = (s: string) => {
-      const m = s.match(/^([A-Za-z0-9_]+):\s+(.*)$/);
-      if (!m) throw new Error(`${at}: expected "key: value"`);
-      return [m[1], scalar(m[2])] as const;
-    };
-    if (section === "colors") {
-      const [k, v] = kv(body);
-      out.colors[k] = v;
-      return;
-    }
-    const list = out[section]!;
-    if (body.startsWith("- ")) {
-      const rest = body.slice(2).trim();
-      if (/^[A-Za-z0-9_/-]+$/.test(rest)) {
-        // A bare name; in nav it is a built-in path.
-        cur = { [section === "nav" ? "path" : "field"]: rest };
-      } else {
-        const [k, v] = kv(rest);
-        cur = { [k]: v };
-      }
-      list.push(cur);
-    } else {
-      if (!cur) throw new Error(`${at}: a "key: value" line needs a "- " item above it`);
-      const [k, v] = kv(body);
-      cur[k] = v;
-    }
-  });
-  return out;
-}
-
-const file = process.env.PUBLIC_DISPLAY_FILE;
-const cfg: Raw | null = file ? parseDisplay(readFileSync(resolve(file), "utf8"), file) : null;
+const file = displayFile;
+const cfg: Raw | null = displayConfig;
 
 const pick = (l: Labels): string | undefined => (lang === "ja" ? l.ja : l.en) ?? undefined;
 

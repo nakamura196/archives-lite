@@ -1,16 +1,23 @@
 // Static paging for long lists (records linked to an agent or subject, and so on), after
 // ArchivesSpace's public interface, which pages them. No query strings: page 1 is the list's
 // own URL, page n is <base>page/<n>/, so the first page keeps its old address.
+import { displayConfig, displayFile } from "./display-file.ts";
 
 /** Rows per page. ArchivesSpace shows 10; 20 halves the number of files a build makes. */
 export const PAGE_SIZE = 20;
 
 /**
- * Children per page of a record page. Records without their own page are shown there in full
- * (anchor #r<id>), so this also decides on which page such a record sits. public/tree.js and
+ * Children per page of a record page (display.yml child_page_size, default 50). Records without their own page
+ * are shown there in full (anchor #r<id>), so this also decides on which page such a record sits. public/tree.js and
  * public/search.js get it from the page (data-child-page-size) and from the search index.
  */
-export const CHILD_PAGE_SIZE = 50;
+export const CHILD_PAGE_SIZE: number = (() => {
+  const v = displayConfig?.child_page_size;
+  if (v == null) return 50;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 10 || n > 1000) throw new Error(`${displayFile}: child_page_size must be a whole number from 10 to 1000 (got "${v}")`);
+  return n;
+})();
 
 /** Collection cards per page on /collections/ (a multiple of 2, 3 and 4, so the card grid fills its rows). */
 export const COLLECTION_PAGE_SIZE = 24;

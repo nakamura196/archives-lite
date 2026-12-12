@@ -78,11 +78,6 @@ const href = (x: ArchivalRecord) => (hasOwnPage(x) ? withBase(recordPath(x.id)) 
       data-child-page-size={CHILD_PAGE_SIZE}
       data-page={n}
     >
-      <form class="tree-search" action={withBase("/search/")} method="get" role="search">
-        <input type="hidden" name="in" value={root.id} />
-        <input class="ds-input" type="search" name="q" aria-label={ui.searchInCollection} placeholder={ui.searchInCollection} />
-        <button class="ds-btn" type="submit">{ui.search}</button>
-      </form>
       {rootFiles > 0 && <a class="digital-link" href={withBase(`/digital/${root.id}/`)}>{ui.digital}<span class="ds-count">{rootFiles} 件</span></a>}
       <details class="tree-box" open>
         <summary>{theme === "aspace" ? "資料群の構成" : ui.tree}</summary>
@@ -103,6 +98,14 @@ const href = (x: ArchivalRecord) => (hasOwnPage(x) ? withBase(recordPath(x.id)) 
   {kids.length > 0 && (
     <section class="ds-block">
       <h2 class="ds-block-title">{ui.children}<span class="ds-count">{allKids.length} 件</span></h2>
+      {/* Search this record and everything below it (search.js: &in=, with the title for the scope chip). */}
+      <form class="child-search" action={withBase("/search/")} method="get" role="search">
+        <input type="hidden" name="in" value={r.id} />
+        <input type="hidden" name="inl" value={r.title} />
+        <input class="ds-input" type="search" name="q" aria-label={ui.searchInCollection} placeholder={ui.searchInCollection} />
+        <button class="ds-btn" type="submit">{ui.search}</button>
+        <a class="child-search-adv" href={withBase(`/search/#q=&in=${r.id}&inl=${encodeURIComponent(r.title)}`)}>詳しい条件</a>
+      </form>
       {pages > 1 && <p class="list-range">{rangeText(first, kids.length, "")}</p>}
       <Pager base={base} page={n} pages={pages} />
       {asTable ? <ChildTable records={kids} /> : <ul class="rows">

@@ -25,7 +25,7 @@ export const builtAt = new Date().toISOString();
 export const ui = {
   collections: "資料群",
   search: "検索",
-  searchInCollection: "この資料群の中を検索",
+  searchInCollection: "この中を検索",
   digital: "デジタル資料",
   otherFiles: "その他のファイル",
   agents: "人物・団体",

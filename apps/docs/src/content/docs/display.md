@@ -27,6 +27,7 @@ colors:
   accent: "#8a2d1f"        # links and buttons
   accent_hover: "#b5432f"
 child_list: auto       # how a record page lists its children: cards, table or auto
+child_page_size: 100   # children per page of a record page (default 50)
 child_columns:         # table columns, in this order
   - identifier
   - title
@@ -42,7 +43,9 @@ child_columns:         # table columns, in this order
 
 **colors.** `accent` and `accent_hover` as `#rgb` or `#rrggbb`.
 
-**child_list.** `cards` (the default) shows every field of every child, one card each. `table` shows one row per child with the columns of `child_columns`; click a row to fold open its full description, and a link to `#r<id>` opens that row. A child that has children of its own links to its own page instead. `auto` uses the table only on pages where no child has children of its own, so a long flat list (a catalogue kept as a spreadsheet, for example) becomes a table and the upper levels stay as cards. On a narrow screen each row becomes a block with labels.
+**child_list.** `cards` (the default) shows every field of every child, one card each. `table` shows one row per child with the columns of `child_columns`; click a row to fold open its full description, and a link to `#r<id>` opens that row. A child that has children of its own links to its own page instead. `auto` uses the table only on pages where no child has children of its own, so a long flat list (a catalogue kept as a spreadsheet, for example) becomes a table and the upper levels stay as cards. A "すべて開く" button above the table opens or closes every row, and the browser remembers the choice for the next pages. On a narrow screen each row becomes a block with labels.
+
+**child_page_size.** Children per page of a record page, from 10 to 1000. The default is 50. A smaller number makes more pages (and more files); a larger one makes long pages.
 
 **child_columns.** The names of `fields`, plus `title`, `level` and `creator` (the linked creators). The title is always shown; if you leave it out it comes first. Without this part the columns are `identifier`, `title`, `date_expression`, `extent` and `creator`. An empty value shows as an empty cell.
 
