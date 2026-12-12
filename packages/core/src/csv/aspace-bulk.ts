@@ -93,6 +93,7 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
   let otherRoles = 0;
   let creatorNotesMerged = 0;
   let coordinatesLost = 0;
+  let indexLost = 0;
   let extentAsNote = 0;
   let dateTextApart = 0;
   let manyDates = 0;
@@ -198,6 +199,10 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
     note("altformavail", r.copies_location);
     note("relatedmaterial", r.related_materials);
     note("bibliography", r.publication_note);
+    // The template has no column for the list notes. The bibliography goes into the n_bibliography column that the
+    // publication note already uses (the reader accepts the type), one reference per line; the index has no column.
+    note("bibliography", r.bibliography);
+    if (r.index?.trim()) indexLost++;
     // 3.2.1 as written: a General note labelled 作成者 (what scripts/import-aspace.mjs reads back).
     if (r.creator_note && !r.notes) note("odd", r.creator_note, "作成者");
     else {
@@ -287,6 +292,7 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
   if (overflow.droppedSubjects) problems.push(`${overflow.droppedSubjects} subject links beyond the 10 the reader accepts per row were left out`);
   if (otherRoles) problems.push(`${otherRoles} agent links with a site-specific role were written with role "creator"`);
   if (creatorNotesMerged) problems.push(`${creatorNotesMerged} rows have both creator_note and notes: both went into the one General note (n_odd)`);
+  if (indexLost) problems.push(`${indexLost} rows have an index, which the spreadsheet cannot carry (the template has no index column; ArchivesSpace index entries need the interface or the EAD import)`);
   if (coordinatesLost) problems.push(`${coordinatesLost} rows have latitude/longitude, which the spreadsheet cannot carry (the place is written as a geographic subject)`);
   if (dateTextApart) problems.push(`${dateTextApart} rows have several date ranges but a date text that does not split into as many parts at ";": the text was written as a date of its own, before the ranges`);
   if (manyDates) problems.push(`${manyDates} rows have more than the template's ${TEMPLATE_GROUPS} dates; the others went into extra columns (begin_3 ...), which the v4.2.1 reader also reads`);

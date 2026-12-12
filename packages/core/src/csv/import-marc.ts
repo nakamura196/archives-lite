@@ -1,4 +1,5 @@
-// MARCXML -> records (see import-xml.ts). Each bibliographic record becomes one top-level record. The fields are
+// MARCXML -> records (see import-xml.ts). Each bibliographic record becomes one top-level record; each authority record of
+// a person, family or organization becomes one agent (the counterpart of marc-authority.ts). The fields are
 // those of an archival MARC record (the counterpart of marc.ts, which writes them). Text fields are in import-map.ts.
 
 import type { Level } from "../model.ts";
@@ -24,15 +25,46 @@ function readField(el: XmlNode): Field {
   };
 }
 
-export function importMarc(b: Builder, root: XmlNode): void {
+/** Returns the number of agents read from authority records. */
+export function importMarc(b: Builder, root: XmlNode): number {
   const list = root.name === "record" ? [root] : kids(root, "record");
-  for (const rec of list) one(b, rec);
+  let agents = 0;
+  for (const rec of list) agents += one(b, rec) ? 1 : 0;
+  return agents;
 }
 
-function one(b: Builder, rec: XmlNode): void {
+/** An authority record: 100 or 110/111 is the name; the dates from $d, else 046; the first http address of 024 or $0/$1; 678 the history. */
+function authority(b: Builder, rec: XmlNode): boolean {
+  const fields = kids(rec, "datafield").map(readField);
+  const f = fields.find((x) => ["100", "110", "111"].includes(x.tag));
+  if (!f) {
+    b.warn(`a MARC authority record with no 100, 110 or 111 (a subject, title or place heading) was skipped`);
+    return false;
+  }
+  const corporate = f.tag !== "100";
+  const nm = (corporate ? subs(f, "ab").map(trimDot).join(". ") : trimDot(subs(f, "abc").join(" ")));
+  let dates = corporate ? "" : trim(first(f, "d")).replace(/\.$/, "");
+  const f046 = fields.find((x) => x.tag === "046");
+  if (!dates && f046) {
+    const from = first(f046, "f") || first(f046, "s"), to = first(f046, "g") || first(f046, "t");
+    if (from || to) dates = `${from}-${to}`;
+  } else if (f046 && trim(dates).replace(/\s/g, "") !== `${first(f046, "f") || first(f046, "s")}-${first(f046, "g") || first(f046, "t")}`) b.drop("MARC 046 (the dates of the heading are used)");
+  const uris = [...fields.filter((x) => x.tag === "024").map((x) => first(x, "a")), first(f, "0"), first(f, "1")];
+  const history = fields.filter((x) => x.tag === "678").map((x) => subs(x, "ab").join(" ")).filter(Boolean).join("\n\n");
+  const agency = fields.find((x) => x.tag === "040");
+  if (!b.agency && agency) b.agency = first(agency, "a");
+  for (const x of fields) if (x !== f && !["024", "040", "046", "678"].includes(x.tag)) b.drop(`MARC authority ${x.tag}`);
+  return b.agentRecord({ name: nm, kind: corporate ? "corporate" : f.ind1 === "3" ? "family" : "person", dates, description: history, uri: uris.find((u) => /^https?:\/\//i.test(u)) ?? "" });
+}
+
+/** True when the record gave an agent (an authority record). */
+function one(b: Builder, rec: XmlNode): boolean {
   const leader = inline(kid(rec, "leader") ?? { name: "", ns: "", attrs: {}, children: [] });
-  if (leader[6] === "z") return b.warn(`a MARC authority record (leader/06 = z) was skipped: only bibliographic records are read`);
-  if (leader[5] === "d") return b.warn(`a MARC record with status "deleted" (leader/05 = d) was skipped`);
+  if (leader[5] === "d") {
+    b.warn(`a MARC record with status "deleted" (leader/05 = d) was skipped`);
+    return false;
+  }
+  if (leader[6] === "z") return authority(b, rec);
   const control = new Map(kids(rec, "controlfield").map((c) => [c.attrs.tag ?? "", inline(c)]));
   const fields = kids(rec, "datafield").map(readField);
   const has = (tag: string) => fields.filter((f) => f.tag === tag);
@@ -134,6 +166,7 @@ function one(b: Builder, rec: XmlNode): void {
   for (const tag of ["005", "003"]) if (control.has(tag)) b.drop(`MARC ${tag}`);
   if (control.has("001") && usedIdentifier !== "001") b.drop("MARC 001 (another identifier is used)");
   if (!langs.length && !f008) b.drop("MARC 008");
+  return false;
 }
 
 /** 100/110/111 (creator), 6XX (subject), 7XX (role from $e or $4). */

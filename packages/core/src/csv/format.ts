@@ -1,7 +1,7 @@
 // The internal build file of the public site (apps/public/data/export.json) and the CSV columns
 // that describe the same data. The CSV is the user format; export.json is what apps/public reads.
 
-import { CONTAINER_FIELDS, ISAD_EXTRA_FIELDS, NOTE_EXTRA_FIELDS, type Agent, type ArchivalRecord, type DigitalObject, type Repository, type Subject } from "../model.ts";
+import { CONTAINER_FIELDS, ISAD_EXTRA_FIELDS, LIST_NOTE_FIELDS, NOTE_EXTRA_FIELDS, type Agent, type ArchivalRecord, type DigitalObject, type Repository, type Subject } from "../model.ts";
 
 /**
  * A file of a record, as in export.json. The optional fields below are additions for CSV-built sites;
@@ -46,6 +46,8 @@ export interface PublicExport {
   site?: ExportSite;
   /** CSV builds only: the CSV files offered for download, as paths relative to export.json. */
   download?: Record<string, string>;
+  /** CSV builds with publish_locations: yes only: the code and label of the shelves that public records name (locations.csv). */
+  locations?: { code: string; label: string }[];
 }
 
 /** Record fields carried by records.csv, in column order. `date` is date_expression. Role columns go after notes. */
@@ -71,7 +73,7 @@ export const RECORD_FIELD_COLUMNS = [
  * Optional record columns: the ISAD(G) elements not in the list above, then a place for maps.
  * They go after `notes` (before the role columns) and exportToCsv writes only those that hold a value.
  */
-export const RECORD_OPTIONAL_COLUMNS = [...ISAD_EXTRA_FIELDS, ...NOTE_EXTRA_FIELDS, ...CONTAINER_FIELDS, "place", "latitude", "longitude"] as const;
+export const RECORD_OPTIONAL_COLUMNS = [...ISAD_EXTRA_FIELDS, ...NOTE_EXTRA_FIELDS, ...LIST_NOTE_FIELDS, ...CONTAINER_FIELDS, "place", "latitude", "longitude"] as const;
 /** Columns after the agent role columns. */
 export const RECORD_TAIL_COLUMNS = ["subjects", "image", "iiif_info", "iiif_manifest", "published"] as const;
 /** Other spellings accepted in headers. */

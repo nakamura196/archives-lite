@@ -65,6 +65,10 @@ main.ds-container { padding-bottom: 1rem; }
 dl.fields { display: grid; grid-template-columns: 12rem 1fr; gap: 0.625rem 1rem; margin: 1.5rem 0 0; }
 dl.fields dt { color: var(--ds-fg-muted); font-size: 0.875rem; }
 dl.fields dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-list { margin: 0; padding-left: 1.25rem; white-space: normal; }
+.note-list li { margin: 0.125rem 0; }
+.note-ref { color: var(--ds-fg-muted); margin-left: 0.75rem; }
+.note-ref::before { content: "→ "; }
 .ds-summary dd { overflow-wrap: anywhere; }
 @media (max-width: 40rem) {
   dl.fields { grid-template-columns: 1fr; gap: 0.125rem; }

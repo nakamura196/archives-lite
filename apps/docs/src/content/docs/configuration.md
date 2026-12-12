@@ -19,7 +19,7 @@ roles:                         # extra agent columns of records.csv, with displa
   photographer: "Photographer / 撮影者"
 ```
 
-`publish_locations` decides what happens to the `location` and `container_barcode` columns of `records.csv`. With `no` (the default) they are read but left out of everything the build publishes: the data file, the downloadable copy of `records.csv`, search, the JSON and EAD3/MARCXML/RiC-O files. The `container` column is always public. See [CSV columns](../data/columns/).
+`publish_locations` decides what happens to the `location` and `container_barcode` columns of `records.csv`. With `no` (the default) they are read but left out of everything the build publishes: the data file, the downloadable copy of `records.csv`, search, the JSON and EAD3/MARCXML/RiC-O files. The `container` column is always public. See [CSV columns](../data/columns/). The shelf files `locations.csv` and `container_sizes.csv` are never published, with either setting; with `yes` the labels of the shelves in use appear on the container inventory page. See [Shelves and the shelf report](../data/locations/).
 
 `roles` declares agent columns besides the built-in `creator`, `subject` and `source`. A value is the label, in English and Japanese separated by ` / `, or only Japanese; a plain list (`- photographer`) is also accepted. `base` and `url` also exist, but on GitHub Pages the workflow sets the address for you.
 

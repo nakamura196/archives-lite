@@ -49,6 +49,8 @@ Only `id` and `title` must exist as columns, and every row needs a `level`. The 
 | `preferred_citation` | How the unit should be cited (EAD `prefercite`). |
 | `separated_material` | Material that was separated from this unit and where it is now (EAD `separatedmaterial`). |
 | `file_plan` | The plan by which the files were arranged by the creator (EAD `fileplan`). |
+| `bibliography` | References, one per line (a line break inside the cell: Alt+Enter in Excel). Shown as a list; written as `bibliography` with one `bibref` per line in EAD3. See "Bibliography and index" below. |
+| `index` | Index entries, one per line, as `term \| reference`. Shown as a list; written as `index` with one `indexentry` per line in EAD3. See below. |
 | `container` | Where the unit is boxed, as text: `Box 3`, `Box 3, Folder 12`, `箱3`. Write a folder inside a box after a comma. Several containers are separated by `;` (`Box 3; Box 4`). **Public**: it is shown on the record page, in the search, and the site lists the records of a collection by container (see below). |
 | `container_barcode` | Barcodes of the containers, separated by `;` in the same order as `container`. **Internal**: see below. |
 | `location` | Where the material is kept (shelf, room). **Internal**: see below. |
@@ -66,11 +68,32 @@ Only `id` and `title` must exist as columns, and every row needs a `level`. The 
 
 A collection that has at least one record with a `container` also gets a page `/collections/<id>/containers/`: its records listed by container in natural numeric order (`Box 2` comes before `Box 10`). A record in several containers is listed under each. The page is one more file in the build (counted in the file estimate that decides whether lowest-level records get their own pages).
 
+Shelves and free space: an optional `locations.csv` and `container_sizes.csv`, and a staff-only report, are described in [Shelves and the shelf report](../locations/).
+
 In EAD3 each container becomes a `container` element; `Box 3, Folder 12` becomes two. When the text starts with a common English word and a number (`Box 3`, `Folder 12`, `Reel 4`, `Volume 2`), its `localtype` is that word in lower case; other text, such as `箱3`, is written without a `localtype`.
 
 ### Notes that have no ISAD(G) number
 
-`abstract`, `dimensions`, `physical_facet`, `material_specifics`, `legal_status`, `preferred_citation`, `separated_material` and `file_plan` correspond to note types of ArchivesSpace and EAD3 that ISAD(G) does not number. They are plain text. Structured lists are not carried: an `index` with entries, or a `bibliography` made of separate references. Write them as text in `notes` or `publication_note`.
+`abstract`, `dimensions`, `physical_facet`, `material_specifics`, `legal_status`, `preferred_citation`, `separated_material` and `file_plan` correspond to note types of ArchivesSpace and EAD3 that ISAD(G) does not number. They are plain text.
+
+### Bibliography and index
+
+Two notes hold several entries in one cell, **one entry per line**. In a spreadsheet, start a new line inside the cell (Alt+Enter in Excel, Ctrl+Enter in Google Sheets); in a CSV file the cell is quoted and has line breaks. Blank lines are ignored.
+
+- `bibliography`: one reference per line, as free text.
+- `index`: one entry per line, written `term | reference`. The term is a name, a subject or a title. The reference says where to find it (`Box 3`, `p. 12`, `第3冊`). Several references are separated by `;`, as in the other cells that hold several values: `山田 太郎 | 第1箱; 第2箱`. A line without `|` is a term with no reference. The line is split at the last `|`; if a term or a reference contains `|`, write `\|`. A line that starts with `|` has no term and is an error.
+
+```
+bibliography
+  『架空町史』架空町、1980 年。
+  Smith, J. Letters of a town. 1999.
+index
+  山田 太郎 | 第1箱; 第2箱
+  架空町役場 | 第3箱
+  水害
+```
+
+The record page shows each as a list (the index with the references beside the term). They are in the search, in the finding aid and in the EAD3 files. They are left out of the ArchivesSpace sheet (see [Crosswalk](../crosswalk/)). Everything else about the notes, such as links from an index entry to a record, is not carried: a reference is text.
 
 ## agents.csv (optional)
 

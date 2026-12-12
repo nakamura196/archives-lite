@@ -17,6 +17,8 @@
 //                     download/*.csv  the public rows of the source files, as UTF-8 CSV (offered for download);
 //                     id-map.json     numbers given to CSV ids, so record URLs stay the same on the next build;
 //                     image-sizes.json  sizes of remote images and IIIF info.json, so a rebuild does not refetch.
+//   --locations FILE, --container-sizes FILE   shelves and container widths (docs: Locations and shelf report);
+//                     only checked here. Never written to the output. `npm run report:locations` makes the staff report.
 //   --site FILE, --agents FILE|URL, --subjects FILE|URL, --files FILE|URL, --images DIR
 //                     override the files found beside the source.
 //   --files-dir DIR   where local images are copied, served as /files/<key> (default <out>/files; apps/public copies
@@ -80,7 +82,8 @@ export async function buildFromCsv(argv) {
   if (sourceIsDir) dir = resolve(source);
   else if (!isUrl(source)) dir = dirname(resolve(source));
   const xlsxPath = sourceIsDir ? (existsSync(join(dir, "records.xlsx")) ? join(dir, "records.xlsx") : null) : /\.xlsx$/i.test(source) ? resolve(source) : null;
-  if (xlsxPath && !(sourceIsDir && existsSync(join(dir, "records.csv")))) {
+  const sourceIsDirWithCsv = sourceIsDir && existsSync(join(dir, "records.csv"));
+  if (xlsxPath && !sourceIsDirWithCsv) {
     const sheets = readXlsx(readFileSync(xlsxPath));
     for (const kind of ["records", "agents", "subjects", "files"]) {
       const s = sheets.find((x) => x.name.trim().toLowerCase() === kind) ?? (kind === "records" ? sheets[0] : null);
@@ -96,6 +99,22 @@ export async function buildFromCsv(argv) {
     const beside = dir ? join(dir, `${kind}.csv`) : null;
     const src = given ?? (beside && existsSync(beside) && !tables[kind] ? beside : null);
     if (src) tables[kind] = { ...(await loadSource(isUrl(src) ? src : resolve(src), `${kind}.csv`)), from: src };
+  }
+  // Shelves (locations.csv) and container widths (container_sizes.csv): read for the build warnings and, with publish_locations,
+  // the shelf labels. They are not in `tables`, so they are never offered for download or copied into the site.
+  const shelfTables = {};
+  const shelfFiles = { locations: ["locations", "--locations"], containerSizes: ["container_sizes", "--container-sizes"] };
+  for (const [key, [base, flag]] of Object.entries(shelfFiles)) {
+    const given = opt(flag);
+    const beside = dir ? join(dir, `${base}.csv`) : null;
+    if (given || (beside && existsSync(beside))) {
+      const from = given ?? beside;
+      shelfTables[key] = (await loadSource(isUrl(from) ? from : resolve(from), `${base}.csv`)).table;
+    } else if (xlsxPath && !sourceIsDirWithCsv) {
+      const s = readXlsx(readFileSync(xlsxPath)).find((x) => x.name.trim().toLowerCase() === base);
+      if (s) shelfTables[key] = toTable(`${basename(xlsxPath)} sheet "${s.name}"`, s.rows);
+    }
+    if (shelfTables[key]) say(`read ${base}: ${shelfTables[key].rows.length} rows`);
   }
   for (const [k, t] of Object.entries(tables)) say(`read ${k}: ${t.table.rows.length} rows (${t.encoding}) from ${t.from}`);
 
@@ -119,7 +138,7 @@ export async function buildFromCsv(argv) {
   const idMapPath = join(outDir, "id-map.json");
   const idMap = existsSync(idMapPath) ? JSON.parse(readFileSync(idMapPath, "utf8")) : null;
   const result = csvToExport(
-    { records: tables.records.table, agents: tables.agents?.table, subjects: tables.subjects?.table, files: tables.files?.table, site },
+    { records: tables.records.table, agents: tables.agents?.table, subjects: tables.subjects?.table, files: tables.files?.table, locations: shelfTables.locations, containerSizes: shelfTables.containerSizes, site },
     { idMap },
   );
   errors.push(...result.errors);

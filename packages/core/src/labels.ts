@@ -43,6 +43,8 @@ export const FIELD_LABELS: Dict = {
   preferred_citation: { en: "Preferred citation", ja: "推奨される引用形式" },
   separated_material: { en: "Separated material", ja: "分離された資料" },
   file_plan: { en: "File plan", ja: "ファイル編成表" },
+  bibliography: { en: "Bibliography", ja: "参考文献" },
+  index: { en: "Index", ja: "索引" },
   container: { en: "Container", ja: "容器" },
   container_barcode: { en: "Container barcode", ja: "容器のバーコード" },
   location: { en: "Location", ja: "保管場所" },

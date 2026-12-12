@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Convert EAD (2002 or EAD3) and MARCXML files into the CSV folder that build-from-csv.mjs reads.
+// Convert EAD (2002 or EAD3), EAC-CPF (2010 or 2.0) and MARCXML files into the CSV folder that build-from-csv.mjs reads.
 //
 // Usage:
 //   node scripts/import-xml.mjs <file.xml>... --out DIR [--name TEXT] [--agency TEXT] [--language ja|en] [--force]
 //
-// The format is detected from the root element: <ead> (the EAD3 namespace or not) or MARCXML (<collection> or <record>).
-// Each EAD file becomes one top-level record with its components below it; each MARC record becomes one top-level record.
+// The format is detected from the root element: <ead> (the EAD3 namespace or not), EAC-CPF (<eac-cpf>, or <eac> of the
+// 2.0 namespace) or MARCXML (<collection> or <record>).
+// Each EAD file becomes one top-level record with its components below it; each MARC record becomes one top-level record;
+// each EAC-CPF description becomes one agent (a row of agents.csv: name, kind, dates, history, identifier).
 // Written to DIR: records.csv, agents.csv, subjects.csv, files.csv (those that have rows), site.yml, import-report.txt.
 // The result is checked with the same converter that builds the site; its errors are listed and make the exit status 1.
 // What the importer could not carry over is listed, counted per element, on screen and in import-report.txt.
@@ -39,7 +41,7 @@ export function parseArgs(argv) {
 export function formatReport(result, check) {
   const out = [];
   out.push(`Imported ${result.counts.records} records, ${result.counts.agents} agents, ${result.counts.subjects} subjects, ${result.counts.files} files from ${result.sources.length} file(s):`);
-  for (const s of result.sources) out.push(`  ${s.name}: ${s.format}, ${s.records} records`);
+  for (const s of result.sources) out.push(`  ${s.name}: ${s.format}, ${s.agents === undefined ? `${s.records} records` : `${s.agents} agents`}`);
   if (result.warnings.length) out.push("", "Changed on the way:", ...result.warnings.map((w) => `  ${w}`));
   if (result.moved.length) out.push("", "Written into notes, with a label, because there is no column for it:", ...result.moved.map(([k, n]) => `  ${k}: ${n}`));
   if (result.dropped.length) out.push("", "Left out (not in the CSV), per element:", ...result.dropped.map(([k, n]) => `  ${k}: ${n}`));
@@ -75,7 +77,7 @@ export async function importXmlFiles(argv) {
   const { site, errors: siteErrors } = readSiteConfig(result.files["site.yml"]);
   const conv = csvToExport({ records: t("records.csv"), agents: t("agents.csv"), subjects: t("subjects.csv"), files: t("files.csv"), site });
   const check = { errors: [...siteErrors, ...conv.errors], warnings: conv.warnings };
-  if (!result.counts.records) check.errors.push("no records were found in the input");
+  if (!result.counts.records && !result.counts.agents) check.errors.push("no records or agents were found in the input");
   const report = formatReport(result, check);
   writeFileSync(join(out, "import-report.txt"), report);
   console.log(report + `Written to ${out}`);

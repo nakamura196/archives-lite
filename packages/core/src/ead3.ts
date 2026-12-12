@@ -3,6 +3,7 @@
 
 import type { Agent, AgentRole, ArchivalRecord, Subject } from "./model.ts";
 import { childrenMap, containerList, extentList } from "./model.ts";
+import { bibliographyList, indexEntries } from "./notes-list.ts";
 
 export interface Ead3Input {
   records: ArchivalRecord[]; // the whole subtree, root included
@@ -19,7 +20,7 @@ export function escapeXml(s: string): string {
   );
 }
 
-const LEVEL_TO_EAD: Record<string, { level: string; otherlevel?: string }> = {
+export const LEVEL_TO_EAD: Record<string, { level: string; otherlevel?: string }> = {
   fonds: { level: "fonds" },
   collection: { level: "collection" },
   subfonds: { level: "subfonds" },
@@ -29,7 +30,7 @@ const LEVEL_TO_EAD: Record<string, { level: string; otherlevel?: string }> = {
   item: { level: "item" },
 };
 
-function para(tag: string, text: string | null, indent: string): string {
+export function para(tag: string, text: string | null, indent: string): string {
   if (!text) return "";
   const ps = text
     .split(/\n{2,}/)
@@ -38,22 +39,31 @@ function para(tag: string, text: string | null, indent: string): string {
   return `${indent}<${tag}>\n${ps}\n${indent}</${tag}>\n`;
 }
 
+/**
+ * The dates of a record as written in EAD (also EAD 2002): one entry per date range. With several ranges the date text
+ * goes with each range when it has as many ";"-separated parts, else it is given once on its own (no `normal`) and the
+ * ranges carry their normalised form.
+ */
+export function dateEntries(r: ArchivalRecord): { normal: string | null; text: string }[] {
+  const ranges = r.dates ?? (r.date_begin || r.date_end ? [{ begin: r.date_begin, end: r.date_end }] : []);
+  const texts = (r.date_expression ?? "").split(";").map((t) => t.trim());
+  const own = ranges.length === 1 || (ranges.length > 1 && texts.length === ranges.length);
+  const out: { normal: string | null; text: string }[] = [];
+  if (!own && r.date_expression) out.push({ normal: null, text: r.date_expression });
+  ranges.forEach((d, k) => {
+    const normal = d.begin && d.end && d.begin !== d.end ? `${d.begin}/${d.end}` : d.begin ?? d.end;
+    const text = own && r.date_expression ? (ranges.length === 1 ? r.date_expression : texts[k]) : `${d.begin ?? ""}/${d.end ?? ""}`;
+    out.push({ normal: normal ?? null, text });
+  });
+  return out;
+}
+
 function did(r: ArchivalRecord, indent: string): string {
   const i = indent + "  ";
   let out = `${indent}<did>\n`;
   if (r.identifier) out += `${i}<unitid>${escapeXml(r.identifier)}</unitid>\n`;
   out += `${i}<unittitle>${escapeXml(r.title)}</unittitle>\n`;
-  // One <unitdate> per date range. With several ranges the date text goes with each range when it has as many
-  // ";"-separated parts, else it is given once on its own and the ranges carry their normalised form.
-  const ranges = r.dates ?? (r.date_begin || r.date_end ? [{ begin: r.date_begin, end: r.date_end }] : []);
-  const texts = (r.date_expression ?? "").split(";").map((t) => t.trim());
-  const own = ranges.length === 1 || (ranges.length > 1 && texts.length === ranges.length);
-  if (!own && r.date_expression) out += `${i}<unitdate>${escapeXml(r.date_expression)}</unitdate>\n`;
-  ranges.forEach((d, k) => {
-    const normal = d.begin && d.end && d.begin !== d.end ? `${d.begin}/${d.end}` : d.begin ?? d.end;
-    const label = own && r.date_expression ? (ranges.length === 1 ? r.date_expression : texts[k]) : `${d.begin ?? ""}/${d.end ?? ""}`;
-    out += `${i}<unitdate${normal ? ` normal="${normal}"` : ""}>${escapeXml(label)}</unitdate>\n`;
-  });
+  for (const d of dateEntries(r)) out += `${i}<unitdate${d.normal ? ` normal="${d.normal}"` : ""}>${escapeXml(d.text)}</unitdate>\n`;
   for (const x of extentList(r.extent)) out += `${i}<physdesc>${escapeXml(x)}</physdesc>\n`;
   if (r.abstract) out += `${i}<abstract>${escapeXml(r.abstract)}</abstract>\n`;
   // EAD3 has physfacet and dimensions only inside <physdescstructured>, which needs a quantity and a unit type;
@@ -75,7 +85,7 @@ function did(r: ArchivalRecord, indent: string): string {
  * container word and a number ("Box 3", "Folder 12a": box, folder, reel, volume, ...); otherwise the text is
  * given as it is. The n-th barcode of container_barcode becomes containerid of the first part of the n-th container.
  */
-const CONTAINER_TYPES = new Set(["box", "folder", "file", "reel", "volume", "item", "case", "drawer", "envelope", "tube", "roll", "album", "carton", "package", "bundle", "map-case", "frame", "oversize", "shelf", "binder", "book"]);
+export const CONTAINER_TYPES = new Set(["box", "folder", "file", "reel", "volume", "item", "case", "drawer", "envelope", "tube", "roll", "album", "carton", "package", "bundle", "map-case", "frame", "oversize", "shelf", "binder", "book"]);
 function containers(r: ArchivalRecord, indent: string): string {
   const barcodes = containerList(r.container_barcode);
   return containerList(r.container)
@@ -114,6 +124,28 @@ export function iso639b(code: string): string {
   return ISO639_1_TO_2B[code] ?? code;
 }
 
+/**
+ * The list notes: <bibliography> with one <bibref> per line, <index> with one <indexentry> per line. `term` writes the
+ * content of <name>: EAD3 wants a <part>, EAD 2002 (ead2002.ts) has the text itself.
+ */
+export function listNotes(r: ArchivalRecord, indent: string, term = (t: string) => `<part>${escapeXml(t)}</part>`): string {
+  const i = indent + "  ";
+  let out = "";
+  const refs = bibliographyList(r.bibliography);
+  if (refs.length) out += `${indent}<bibliography>\n${refs.map((b) => `${i}<bibref>${escapeXml(b)}</bibref>\n`).join("")}${indent}</bibliography>\n`;
+  const entries = indexEntries(r.index);
+  if (entries.length) {
+    out += `${indent}<index>\n`;
+    for (const e of entries) {
+      // A term can be a name, a subject or a title; <name> is the element for any of them. One reference is a <ref>, several a <ptrgrp>.
+      const ref = e.refs.length === 1 ? `<ref>${escapeXml(e.refs[0])}</ref>` : e.refs.length ? `<ptrgrp>${e.refs.map((x) => `<ref>${escapeXml(x)}</ref>`).join("")}</ptrgrp>` : "";
+      out += `${i}<indexentry><name>${term(e.term)}</name>${ref}</indexentry>\n`;
+    }
+    out += `${indent}</index>\n`;
+  }
+  return out;
+}
+
 function descriptiveNotes(r: ArchivalRecord, indent: string, isRoot = false): string {
   // ISAD(G) order. 3.7.2 and 3.7.3 of the root go to <control>; those of components to <processinfo>.
   return (
@@ -136,6 +168,7 @@ function descriptiveNotes(r: ArchivalRecord, indent: string, isRoot = false): st
     para("separatedmaterial", r.separated_material ?? null, indent) +
     para("relatedmaterial", r.related_materials ?? null, indent) +
     para("bibliography", r.publication_note ?? null, indent) +
+    listNotes(r, indent) +
     para("odd", r.notes, indent) +
     para("processinfo", r.archivist_note ?? null, indent) +
     (isRoot ? "" : para("processinfo", r.rules_conventions ?? null, indent).replace("<processinfo>", '<processinfo localtype="rules">')) +

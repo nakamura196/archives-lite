@@ -30,6 +30,8 @@ scratch/
 apps/public/public/files/
 scripts/setup/access-members.txt
 apps/public/data-csv/
+# staff report of shelf locations (npm run report:locations)
+locations-report/
 
 # private (production deployment, test data, owner's notes)
 TODO.md

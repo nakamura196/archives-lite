@@ -6,7 +6,7 @@ import { withBase } from "../lib/url.ts";
 import Base from "../layouts/Base.astro";
 import PageHead from "../components/PageHead.astro";
 import DataFieldTable from "../components/DataFieldTable.astro";
-import { records, agents, subjects, roots, filesOf, hasManifest, subtree, recordHref, agentsOf, exportedAt, digitalRoots } from "../lib/data.ts";
+import { records, agents, subjects, roots, filesOf, hasManifest, subtree, recordHref, agentsOf, exportedAt, digitalRoots, eacMode } from "../lib/data.ts";
 import { LEVELS, LEVEL_LABELS, label } from "@archives-lite/core";
 import { lang, ui } from "../lib/site.ts";
 import { baseUrl as oaiBase, eadPrefix, oaiEnabled } from "../lib/oai.ts";
@@ -96,9 +96,13 @@ const essentials = [
       ))}
       {downloads.length === 0 && <li>{t("このサイトには CSV のダウンロードはありません。", "This site offers no CSV download.")}</li>}
       <li>{t("EAD3（XML）。資料群ごと：", "EAD3 (XML), per collection: ")}<a href={withBase(`/ead/${sampleId}.xml`)}><code>/ead/{"{id}"}.xml</code></a> {t("（例）", "(example)")}</li>
+      <li>{t("EAD 2002（XML）。資料群ごと：", "EAD 2002 (XML), per collection: ")}<a href={withBase(`/ead2002/${sampleId}.xml`)}><code>/ead2002/{"{id}"}.xml</code></a> {t("（例）", "(example)")}</li>
       <li>{t("MARCXML（MARC 21）。資料群ごとに、資料群全体の書誌 1 件：", "MARCXML (MARC 21), per collection: one bibliographic record for the collection as a whole: ")}<a href={withBase(`/marc/${sampleId}.xml`)}><code>/marc/{"{id}"}.xml</code></a> {t("（例）", "(example)")}</li>
       {digitalSampleId != null && <li>{t("MODS 3.8。ファイルのある資料群ごとに、ファイルのある記述 1 件につき 1 レコード：", "MODS 3.8, per collection that has files: one record for each record with files: ")}<a href={withBase(`/mods/${digitalSampleId}.xml`)}><code>/mods/{"{id}"}.xml</code></a> {t("（例）", "(example)")}</li>}
       {digitalSampleId != null && <li>{t("METS 1.12.1。ファイルのある資料群ごとに、ファイルの一覧と階層：", "METS 1.12.1, per collection that has files: the files and the hierarchy above them: ")}<a href={withBase(`/mets/${digitalSampleId}.xml`)}><code>/mets/{"{id}"}.xml</code></a> {t("（例）", "(example)")}</li>}
+      {eacMode === "files" && agents[0] && <li>{t("EAC-CPF（XML）。人物・団体ごとに典拠レコード 1 件：", "EAC-CPF (XML), per person, family or organization: one authority record: ")}<a href={withBase(`/eac/${agents[0].id}.xml`)}><code>/eac/{"{id}"}.xml</code></a> {t("（例）", "(example)")}</li>}
+      {eacMode === "combined" && <li>{t("EAC-CPF（XML）。人物・団体が多いため、数個のファイルにまとめています（標準外の外枠 eacCpfCollection の中に、それぞれ完全な EAC-CPF レコード）：", "EAC-CPF (XML). There are too many people and organizations for one file each, so they are combined into a few files (each record is complete EAC-CPF inside a wrapper element, eacCpfCollection, that is not part of the standard): ")}<a href={withBase("/eac/agents.xml")}><code>/eac/agents.xml</code></a></li>}
+      {agents.length > 0 && <li>{t("MARC の典拠（MARCXML）。人物・団体の全件を 1 つに：", "MARC authority records (MARCXML), all people, families and organizations together: ")}<a href={withBase("/marc-auth/agents.xml")}><code>/marc-auth/agents.xml</code></a></li>}
       <li>{t("JSON。資料群ごとに、全記述と人物・団体・主題・ファイル：", "JSON, per collection: every record with its names, subjects and files: ")}<a href={withBase(`/json/${sampleId}.json`)}><code>/json/{"{id}"}.json</code></a> {t("（例）", "(example)")}</li>
       <li>{t("RiC-O（Turtle）。資料群ごと：", "RiC-O (Turtle), per collection: ")}<a href={withBase(`/rico/${sampleId}.ttl`)} data-turtle><code>/rico/{"{id}"}.ttl</code></a> {t("（例）", "(example)")}</li>
       {manifestCount > 0 && <li>{t(`IIIF マニフェスト（IIIF Presentation 3.0）。画像のある ${fmt(manifestCount)} 件の記述ごと：`, `IIIF manifests (Presentation 3.0), for the ${fmt(manifestCount)} records with images: `)}<code>/iiif/3/{"{id}"}/manifest.json</code></li>}

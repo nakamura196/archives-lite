@@ -21,6 +21,7 @@
     "dev:docs": "npm run dev -w apps/docs",
     "build:docs": "npm run build -w apps/docs",
     "build:csv": "node scripts/build-from-csv.mjs",
+    "report:locations": "node scripts/report-locations.mjs",
     "import:xml": "node scripts/import-xml.mjs",
     "build:site": "node scripts/build-site.mjs",
     "check:layout": "node scripts/check-layout.mjs",

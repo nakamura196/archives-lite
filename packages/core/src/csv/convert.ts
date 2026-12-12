@@ -13,13 +13,18 @@ import {
   MULTI_SEPARATOR, NAME_OPTIONAL_COLUMNS, RECORD_FIELD_COLUMNS, RECORD_OPTIONAL_COLUMNS, RECORD_TAIL_COLUMNS, SUBJECT_COLUMNS,
   type ExportDigitalObject, type PublicExport,
 } from "./format.ts";
-import { INTERNAL_FIELDS, ISAD_EXTRA_FIELDS, NOTE_EXTRA_FIELDS } from "../model.ts";
+import { INTERNAL_FIELDS, ISAD_EXTRA_FIELDS, LIST_NOTE_FIELDS, NOTE_EXTRA_FIELDS } from "../model.ts";
+import { indexLinesWithoutTerm } from "../notes-list.ts";
+import { buildShelfReport, shelfWarnings, shelfKey } from "./locations.ts";
 
 export interface CsvInput {
   records: Table;
   agents?: Table | null;
   subjects?: Table | null;
   files?: Table | null;
+  /** locations.csv and container_sizes.csv (csv/locations.ts): used for warnings, and for the shelf labels when publish_locations is set. */
+  locations?: Table | null;
+  containerSizes?: Table | null;
   site: SiteConfig;
 }
 
@@ -369,6 +374,12 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
       const v = text(cell(row, f));
       if (v) extra[f] = v;
     }
+    // List notes: one entry per line (kept as written; notes-list.ts reads them). An index line with no term is an error.
+    for (const f of LIST_NOTE_FIELDS) {
+      const v = text(cell(row, f));
+      if (v) extra[f] = v;
+    }
+    for (const l of indexLinesWithoutTerm(extra.index)) errors.push(`${at(i, row, "index")}: "${l}" has no term before "|" (write the term, then " | ", then the reference)`);
     // Internal fields: read, but left out of the export unless site.yml says publish_locations (default: no).
     for (const f of INTERNAL_FIELDS) {
       const v = text(cell(row, f));
@@ -426,6 +437,13 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
   const draftByKey = new Map(drafts.map((d) => [d.key, d]));
   for (const f of INTERNAL_FIELDS) {
     if (withheld[f]) warnings.push(`${rt.name}: column "${f}" has ${withheld[f]} value(s); they are left out of the site and its downloads (internal information). Set publish_locations: yes in site.yml to publish them`);
+  }
+
+  // ---- locations.csv, container_sizes.csv: only checked here (counts in the warnings); the report is `npm run report:locations`
+  const shelfReport = input.locations || input.containerSizes ? buildShelfReport({ records: rt, locations: input.locations, containerSizes: input.containerSizes }) : null;
+  if (shelfReport) {
+    errors.push(...shelfReport.errors);
+    warnings.push(...shelfWarnings(shelfReport, input.locations?.name ?? rt.name, !!input.locations));
   }
 
   // ---- files.csv: more files per record, with titles
@@ -613,6 +631,12 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
       roleLabels: site.roles,
     },
   };
+  // With publish_locations, the labels of the shelves the public records name (so the inventory page can show them). Never capacities.
+  if (shelfReport && site.publish_locations && input.locations) {
+    const used = new Set(records.flatMap((r) => (r.location ?? "").split(";").map((x) => shelfKey(x)).filter(Boolean)));
+    const labels = shelfReport.shelves.filter((x) => x.label && used.has(shelfKey(x.code))).map((x) => ({ code: x.code, label: x.label }));
+    if (labels.length) data.locations = labels;
+  }
   return {
     data, errors, warnings, idMap, localFiles,
     publicRows: {

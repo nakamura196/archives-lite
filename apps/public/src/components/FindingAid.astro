@@ -5,7 +5,8 @@ import { withBase } from "../lib/url.ts";
 import type { ArchivalRecord } from "@archives-lite/core";
 import { FIELD_LABELS, AGENT_ROLE_LABELS, LEVEL_LABELS, label } from "@archives-lite/core";
 import { children, agentsOf, subjectsOf } from "../lib/data.ts";
-import { displayFields, fieldText } from "../lib/display.ts";
+import { displayFields, fieldText, LIST_FIELD_NAMES } from "../lib/display.ts";
+import NoteList from "./NoteList.astro";
 import { lang, ui, roleLabels, recordPath } from "../lib/site.ts";
 import "../styles/print.css";
 
@@ -41,7 +42,7 @@ const toc = records.filter((r) => (children.get(r.id)?.length ?? 0) > 0 && r.id 
       <section class="fa-entry" id={`r${r.id}`} style={`--fa-depth:${depthOf.get(r.id) ?? 0}`}>
         <h2><span class="fa-level">{label(LEVEL_LABELS, r.level, lang)}</span>{r.title}</h2>
         <dl class="fa-fields">
-          {shown.map((f) => <><dt>{fieldLabel(f)}</dt><dd>{fieldText(f, r[f])}</dd></>)}
+          {shown.map((f) => <><dt>{fieldLabel(f)}</dt><dd>{LIST_FIELD_NAMES.has(f) ? <NoteList name={f} value={r[f] as string} /> : fieldText(f, r[f])}</dd></>)}
           {people.length > 0 && <><dt>{ui.agents}</dt><dd>{people.map(({ role, agent }) => `${agent.name}（${label({ ...AGENT_ROLE_LABELS, ...roleLabels }, role, lang)}）`).join("、")}</dd></>}
           {terms.length > 0 && <><dt>{ui.subjects}</dt><dd>{terms.map((s) => s.term).join("、")}</dd></>}
         </dl>

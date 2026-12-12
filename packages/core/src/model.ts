@@ -84,6 +84,10 @@ export interface ArchivalRecord {
   separated_material?: string | null;
   /** File plan: the scheme by which files were arranged (EAD fileplan). */
   file_plan?: string | null;
+  /** Bibliography: one reference per line (EAD bibliography; ArchivesSpace "Bibliography"). See notes-list.ts. */
+  bibliography?: string | null;
+  /** Index: one entry per line, "term | reference" (EAD index; ArchivesSpace "Index"). See notes-list.ts. */
+  index?: string | null;
   /** Containers (free text such as "Box 3, Folder 12"); ";" separates several containers. Public. */
   container?: string | null;
   /** Barcodes of the containers, ";"-separated in the order of `container`. Internal: left out of the build unless site.yml sets publish_locations. */
@@ -165,6 +169,10 @@ export const NOTE_EXTRA_FIELDS = [
   "file_plan",
 ] as const;
 export type NoteExtraField = (typeof NOTE_EXTRA_FIELDS)[number];
+
+/** List notes: several entries in one cell, one per line (see notes-list.ts). */
+export const LIST_NOTE_FIELDS = ["bibliography", "index"] as const;
+export type ListNoteField = (typeof LIST_NOTE_FIELDS)[number];
 
 /** Optional fields that locate the material. `container` is public; the other two are internal (see PUBLISH_LOCATIONS in csv/site.ts). */
 export const CONTAINER_FIELDS = ["container", "container_barcode", "location"] as const;

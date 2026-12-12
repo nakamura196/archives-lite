@@ -1,0 +1,10 @@
+---
+// A list note of a record: the bibliography (one reference per line) or the index (term and where to find it).
+import { bibliographyList, indexEntries } from "@archives-lite/core";
+interface Props { name: string; value: string | null | undefined }
+const { name, value } = Astro.props;
+const refs = name === "bibliography" ? bibliographyList(value) : [];
+const entries = name === "index" ? indexEntries(value) : [];
+---
+{refs.length > 0 && <ul class="note-list">{refs.map((x) => <li>{x}</li>)}</ul>}
+{entries.length > 0 && <ul class="note-list">{entries.map((e) => <li>{e.term}{e.refs.length > 0 && <span class="note-ref">{e.refs.join(" / ")}</span>}</li>)}</ul>}

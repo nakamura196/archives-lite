@@ -5,7 +5,7 @@ description: What a static site needs and costs compared with running ArchivesSp
 
 %%PRODUCT%% builds a static website from archival description. [ArchivesSpace](https://archivesspace.org/) is a server application. This page compares the two so you can judge which fits your archive.
 
-In short: if you want to publish a finding aid and let people search it, a static site is enough and costs little. If you need ArchivesSpace's own functions, such as accessions, physical locations or user roles, you need ArchivesSpace.
+In short: if you want to publish a finding aid and let people search it, a static site is enough and costs little. If you need ArchivesSpace's own functions, such as accessions, shelf management on screen or user roles, you need ArchivesSpace.
 
 ## What a static site is
 
@@ -56,28 +56,28 @@ So the limit of about 18,000 records applies to Cloudflare only. Upload time and
 
 ## What %%PRODUCT%% lacks
 
-Based on a comparison with ArchivesSpace 4.2.1 (2026-12-09 and 2026-12-10).
+Based on a comparison with ArchivesSpace 4.2.1 (2026-12-09 to 2026-12-11; the import and export formats were read from its source code).
 
 The last column says why each feature is missing.
 
 - **Static site:** a static site cannot do it. It needs a server that answers each request.
-- **Not built yet:** a static site could do it. %%PRODUCT%% does not do it yet. These are the ones we add first.
 - **Editing side:** the tool you edit the data in already does it. With Google Sheets or Excel and git, this covers editing together, history and bulk edits.
 
 | Feature | ArchivesSpace | %%PRODUCT%% | Why missing |
 |---|---|---|---|
-| Physical locations and containers (boxes, shelves, barcodes) | Managed as records of their own | As text in the CSV, with a list by container for each collection. Shelf locations and barcodes are left out of the site unless you turn them on. No shelf records, no space calculation | Not built yet (the rest) |
+| Physical locations and containers (boxes, shelves, barcodes) | Managed as records of their own, with a space calculator (height, width, depth) | Tables: containers in `records.csv`, shelves in `locations.csv`. The site lists records by container. A staff report (`npm run report:locations`) gives used and free space per shelf, by length only. Shelf locations and barcodes are left out of the site unless you turn them on | Editing side (the tables are edited in the spreadsheet) |
 | Accessions | Yes | No | Editing side (a private spreadsheet; accession records can hold donor names and valuations, so keep them out of a public repository) |
-| Full set of EAD notes | About 30 types | In CSV, every type except the structured index and the structured bibliography; the editor has 7 only | Not built yet (the rest) |
+| EAD notes | About 30 types, typed in forms | Every type in the CSV, including an index and a bibliography with one entry per line. The optional editor app has forms for 7 | Editing side (the other notes are columns of the spreadsheet) |
 | Merging duplicate agents or subjects | Yes, in the staff interface | The build warns about likely duplicates | Editing side (fix the names in the spreadsheet) |
-| Import formats (EAD, MARC and others) | Many | CSV, and EAD 2002, EAD3 and MARCXML through a converter (`npm run import:xml`) that writes the CSV | Not built yet (the rest) |
-| Export formats | EAD, MARC, METS, MODS, Dublin Core and others | EAD3, MARCXML (one record per collection), MODS and METS (collections with files), Dublin Core (OAI-PMH), IIIF, RiC-O (experimental) | Not built yet (EAD 2002, EAC-CPF and others) |
+| Import formats | EAD, EAC-CPF, MARCXML (bibliographic and authority), and CSV for several kinds of record, including accessions and assessments | CSV; and EAD 2002, EAD3, EAC-CPF and MARCXML (bibliographic and authority) through a converter (`npm run import:xml`) that writes the CSV. No accessions or assessments | Editing side (accessions and assessments stay in a private spreadsheet) |
 | Reports | On demand, in the staff interface | On the Data page, made at build time: counts by collection and by level of description, and how many records fill each of the six essential ISAD(G) elements. Printable finding aid | Static site (on demand reports) |
-| Public API with queries | Yes | Static files only (EAD3, MARCXML, MODS, METS, JSON, RiC-O, IIIF, search index) | Static site |
+| Public API with queries | Yes | Static files only (EAD3, EAD 2002, EAC-CPF, MARCXML, MODS, METS, JSON, RiC-O, IIIF, search index) | Static site |
 | Editing together, protection against overwriting | Yes | No | Editing side (Google Sheets) |
 | Edit history | Yes | No | Editing side (git or the spreadsheet's version history) |
 | Roles and permissions per user | Yes | No | Editing side (sharing settings of the sheet, GitHub permissions) |
 | Batch editing, reordering the tree | Yes | No | Editing side (edit columns and row order in the spreadsheet) |
+
+The export formats of ArchivesSpace are all there: EAD 2002, EAD3, EAC-CPF, MARCXML (one record per collection, and authority records), MODS and METS (collections with files), Dublin Core (through OAI-PMH) and a printable finding aid. IIIF and RiC-O (experimental) come on top. The content of each format is not identical to what ArchivesSpace writes; see the [crosswalk](../data/crosswalk/).
 
 Repositories (with a publish switch for each), OAI-PMH, and several dates and extents per record (separated by `;` in the CSV) are supported, so they are not in this table.
 

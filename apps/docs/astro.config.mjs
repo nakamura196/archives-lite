@@ -31,6 +31,7 @@ export default defineConfig({
           items: [
             { label: "CSV columns", translations: { ja: "CSV の列" }, slug: "data/columns" },
             { label: "Excel and character encoding", translations: { ja: "Excel と文字コード" }, slug: "data/excel" },
+            { label: "Shelves and the shelf report", translations: { ja: "棚と棚の報告" }, slug: "data/locations" },
             { label: "Images", translations: { ja: "画像" }, slug: "data/images" },
             { label: "Standards crosswalk", translations: { ja: "標準との対応表" }, slug: "data/crosswalk" },
             { label: "Import from EAD and MARC", translations: { ja: "EAD と MARC から取り込む" }, slug: "data/import-xml" },

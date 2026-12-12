@@ -79,7 +79,8 @@ test("EAD 2002 with a DTD declaration: levels, dates, extents, agents, subjects,
   if (hasColumn("location")) assert.equal(top.location, "Stack 7");
   else assert.match(top.notes, /Physical location: Stack 7/);
   // what has nowhere to go is counted per element
-  assert.equal(dropped(r).index, 1);
+  assert.equal(top.index, "Example"); // <index> is read since the `index` column exists (it was the example of a dropped element)
+  assert.equal(dropped(r).index, undefined);
   assert.equal(dropped(r).weirdnote, 1);
   assert.equal(dropped(r).head, 1);
 });
@@ -262,7 +263,7 @@ test("untrusted XML: DTD entities, deep nesting, other formats and broken files 
   assert.equal(rows(ok)[0].title, "x"); // the DTD is ignored, never read
   assert.throws(() => parseXml("<a>".repeat(300) + "</a>".repeat(300)), /nested more than/);
   assert.throws(() => parseXml("<ead><archdesc>"), /not well-formed/);
-  assert.throws(() => importXml([{ name: "m.xml", root: parseXml("<mets><x/></mets>") }]), /not EAD or MARCXML.*METS and MODS are not read/);
+  assert.throws(() => importXml([{ name: "m.xml", root: parseXml("<mets><x/></mets>") }]), /not EAD, EAC-CPF or MARCXML.*METS and MODS are not read/);
   assert.throws(() => importXml([{ name: "e.xml", root: parseXml("<ead xmlns='urn:isbn:1-931666-22-9'><eadheader/></ead>") }]), /no <archdesc>/);
   // encodings: a declared ISO-8859-1 file and a UTF-16 file are decoded
   const latin = Uint8Array.from(Buffer.from('<?xml version="1.0" encoding="ISO-8859-1"?><a>caf\xe9</a>', "latin1"));

@@ -137,3 +137,46 @@ Seen and left as they are:
 Still not checked: a finding aid written wholly in Japanese by an institution in Japan (no public file was found: the web searches
 gave none, and record addresses of the National Archives of Japan with `.xml` answer 404), the language guess on such a file,
 and the plain EAD3 export of ArchivesSpace.
+
+## 2026-12-11: index and bibliography are read; EAC-CPF files become agents
+
+What
+- `<index>` and `<bibliography>` of EAD 2002 and EAD3 are read into the new `index` and `bibliography` columns (one entry per line,
+  see crosswalk.md). `bibref`, `archref` and list items of a bibliography are lines of `bibliography`; paragraphs in the same element
+  still go to `publication_note`, so a bibliography with only a paragraph imports as before. An `indexentry` (any access-point
+  element, or a `namegrp`) with its `ref` / `ptrgrp` is one line `term | reference; reference`. The code is `csv/import-lists.ts`.
+- `npm run import:xml` also reads EAC-CPF: the 2010 form (`eac-cpf`, `urn:isbn:1-931666-33-4`) and 2.0 (`eac`, `https://archivists.org/ns/eac/v2`).
+  One `cpfDescription` is one row of `agents.csv`: name, kind, dates, `biogHist` as description, an http `entityId`/`identityId` as
+  authority_uri. The code is `csv/import-eac.ts`; `Builder.agentRecord` (import-build.ts) merges by name with agents already read.
+
+Facts found on the way
+- The 2.0 root is `<eac>`, not `<eacCpf>` (the XSD from the SAA-SDT work, copy in UIUCLibrary/aspace-eac-cpf-2). It also differs in
+  small ways that a reader written from the 2010 form would miss: `entityType` has `@value`, the id element is `identityId`,
+  `nameEntry` has `@status`, `maintenanceStatus` is an attribute of `control`, and `multipleIdentities` needs at least two
+  descriptions. The importer takes `eac`, `eacCpf` and `eac-cpf` as roots.
+- A French National Archives test input marks the authorized name with `localType="autorisée"`, not with `authorizedForm`.
+  The rule "marked authorized, else the first not marked alternative, else the first" gives the right name there, since the
+  authorized one is first. A `localType` word in any language is not read.
+- `csvToExport` drops an agent that no record names, without a message. An EAC-CPF-only import therefore builds a site with no
+  agents. The importer now warns with the count; the usual use is an EAD file and its authority records in one run.
+- The old test used `<index>` as its example of an element that is counted as left out. It now checks that the index is read.
+
+Rejected
+- Agent relations (`cpfRelation`) into `description`: they would be text that nothing links to. They are counted as left out.
+- `occupations`, `places`, `functions` into `description` with a label: possible, but the text is a list of controlled terms, and
+  mixing them with the history would make the cell hard to read. Counted as left out; add a column first if they matter.
+- Joining name parts always with ", ": for a name like surname 山田 and forename 太郎 it gives "山田, 太郎". Parts that are all
+  Japanese or Chinese are joined with a space. This is a guess about the usual way to write such names.
+- Writing the alternative forms of a name into `sort_name`: nothing says that a form is a reading.
+
+Checked
+- Two invented files with Japanese text (`packages/core/test/fixtures/xml/eac-cpf-2010.xml`, `eac-2.xml`): the first validates against
+  `cpf.xsd` of the Staatsbibliothek zu Berlin (2010 schema), the second against the EAC-CPF 2.0 XSD (`xmllint --schema`, schemas kept outside the repository).
+- 51 public EAC-CPF test inputs of the French National Archives (`ArchivesNationalesFR/rico-converter`, `eac2rico/*/input.xml`),
+  fetched to a scratch folder and not committed: none fails; 26 have no name entry and are counted ("cpfDescription without a name");
+  3 agents result. They are fragments for testing a converter, so this shows robustness, not coverage of real authority files.
+- Real authority files could not be fetched: SNAC and the AtoM demo answer with a bot check, which was not worked around.
+
+Not checked
+- A full-size authority file from SNAC, Archives Portal Europe or AtoM; EAC-CPF written by ArchivesSpace's exporter.
+- `useDates`, parallel names (`nameEntryParallel`) are only counted.

@@ -62,12 +62,44 @@ Notes without an ISAD(G) number (plain text, and the ArchivesSpace note type the
 | `preferred_citation` | `prefercite` | Preferred Citation |
 | `separated_material` | `separatedmaterial` | Separated Materials |
 | `file_plan` | `fileplan` | File Plan |
+| `bibliography` | `bibliography` with one `bibref` per line | Bibliography (see below) |
+| `index` | `index` with one `indexentry` per line | Index (not in the spreadsheet) |
 
-EAD3 has `physfacet` and `dimensions` only inside a structured physical description (`physdescstructured`), which needs a quantity and a unit. Free text cannot fill that, so both are written as `physdesc` with a `localtype`. `index` (an index with entries) is not carried.
+EAD3 has `physfacet` and `dimensions` only inside a structured physical description (`physdescstructured`), which needs a quantity and a unit. Free text cannot fill that, so both are written as `physdesc` with a `localtype`. 
+
+The two list notes, `bibliography` and `index` (one entry per line, see [Columns](../columns/)), are written as `<bibliography><bibref>` and `<index><indexentry><name><part>term</part></name><ref>reference</ref></indexentry>`. The term goes in a `name` element, which EAD3 allows for any heading; several references are a `ptrgrp` of `ref` elements. `publication_note` stays a separate `<bibliography>` with paragraphs. In the ArchivesSpace sheet the bibliography joins the `n_bibliography` column that `publication_note` already uses (its reader accepts that note type); the v4.2.1 template has no index column, so the index is not written and the build says how many rows had one.
 
 ## EAD3
 
 The site writes EAD3 for each collection, and the files validate against the EAD3 schema. A language code is written in the three-letter form that EAD3 expects (see below).
+
+## EAD 2002
+
+`/ead2002/<id>.xml` is the same finding aid for each collection in EAD 2002 (namespace `urn:isbn:1-931666-22-9`), which is what ArchivesSpace, AtoM and most older tools read. It is written with the EAD 2002 elements, not with the EAD3 names: `eadheader` instead of `control`, `physdesc/extent`, `container` with `type` (`Box 3` becomes type `Box` and text `3`; the levels of one container are tied with `parent`), `dao` with `xlink:href`, and `legalstatus` inside `accessrestrict`. The files validate against the Library of Congress schema (`ead.xsd`).
+
+Where EAD 2002 has no element, the data goes here:
+
+| Column | In EAD 2002 |
+|---|---|
+| `container_barcode` (only with `publish_locations`) | `label="Barcode: ..."` of the container, as ArchivesSpace writes it |
+| `latitude`, `longitude` | `normal="geo:lat,lon"` on `geogname` (a geo URI); the place stays the text |
+| `rules_conventions`, `description_dates` | the root: `profiledesc/descrules` and `creation`; lower levels: `processinfo type="rules"` and `type="description_dates"` |
+| `creator` and other agents | `origination label="creator"` at every level (the EAD3 file writes the root's creators only); other roles as `role="..."` on the name in `controlaccess` |
+| public files | `dao`, at the record they belong to (the EAD3 file does not write files) |
+
+`location` and `container_barcode` stay out unless `site.yml` sets `publish_locations`, as in every other file.
+
+Read back with the EAD importer, a file written here returns every field except: a line break inside a paragraph, a 2-letter language code (written as `jpn`, `eng`, ... and read back as the 3-letter code), the place with its coordinates (the importer reads coordinates from EAD3 only, so the place comes back as a subject), and barcodes (the importer has no column for them).
+
+## EAC-CPF
+
+`/eac/<agent id>.xml` is an authority record in EAC-CPF (2010 revised schema) for each person, family or corporate body: the name (and the reading used for sorting, as a second form), the dates, the free-text description as `biogHist`, the authority address as `entityId`, and one `resourceRelation` for each linked record (`creatorOf`, `subjectOf`, or `other` with the role named). Only what the agent table holds is written. Where the schema demands a value the data has not got, its neutral value is used: `maintenanceStatus` is `derived`, the agency is the agency of the site, and the history has one event of the machine that wrote it. The agent page links to the file.
+
+An agent list can be long (a test site has 4,237 agents). For a Cloudflare build the number of files matters (20,000 per deployment), so the build decides: leaf record pages come first, and when the estimate for the whole build plus one file per agent fits the budget, every agent gets a file. Otherwise the agents are written together in a few files of at most 20 MB, `/eac/agents.xml`, `/eac/agents-2.xml`, ... Each record in them is a complete EAC-CPF record, inside a wrapper element `eacCpfCollection` that is not part of the standard (EAC-CPF has no element for several records). In that case agent pages have no link. `EAC=files|combined|off` overrides the choice. A plain web server (`HOSTING=static`) has no limit and always gets one file per agent.
+
+## MARC authority records
+
+`/marc-auth/agents.xml` holds one MARC 21 authority record for each person, family or organization, in one MARCXML `<collection>` (`agents-2.xml`, ... above 20 MB). Name: 100 (first indicator 3 for a family) or 110. Dates: `$d` of 100, and 046 when they are plain years or dates; the dates of an organization that are not plain go to 678. Reading used for sorting: 400 or 410. Authority address: 024. Description: 678. Agency: 040. Links to records are not written; EAC-CPF has them.
 
 ## MARCXML
 

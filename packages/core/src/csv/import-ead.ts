@@ -7,6 +7,7 @@ import { blocks, descendants, elements, fileKind, inline, isHttp, kid, kids, noS
 import {
   CONTAINER_TARGET, EAD_LEVELS, EAD_NAME_ELEMENTS, EAD_PROCESSINFO_TYPES, EAD_SUBJECT_ELEMENTS, EAD_TEXT_ELEMENTS, OTHERLEVEL_WORDS, PHYSDESC_TEXT,
 } from "./import-map.ts";
+import { bibliographyNote, indexNote } from "./import-lists.ts";
 
 const isComponent = (n: XmlNode) => n.name === "c" || /^c(0[1-9]|1[0-2])$/.test(n.name);
 /** The components directly below an archdesc or component: its own <c> and those in a <dsc>. */
@@ -238,8 +239,10 @@ function daoset(b: Builder, r: Rec, el: XmlNode): void {
 }
 
 function addNote(b: Builder, r: Rec, el: XmlNode): void {
+  if (el.name === "bibliography") return bibliographyNote(b, r, el);
+  if (el.name === "index") return indexNote(b, r, el);
   let target = EAD_TEXT_ELEMENTS[el.name];
-  if (el.name === "processinfo") target = EAD_PROCESSINFO_TYPES[(el.attrs.localtype ?? "").toLowerCase()] ?? target;
+  if (el.name === "processinfo") target = EAD_PROCESSINFO_TYPES[(el.attrs.localtype ?? el.attrs.type ?? "").toLowerCase()] ?? target;
   b.text(r, target, blocks(el, b).join("\n\n"), el.name);
 }
 
@@ -327,7 +330,7 @@ function walk(b: Builder, r: Rec, el: XmlNode, isRoot: boolean): void {
     } else if (c.name === "controlaccess") controlaccess(b, r, c);
     else if (c.name === "descgrp") walk(b, r, c, isRoot);
     else if (c.name === "dao" || c.name === "daoset" || c.name === "daogrp") dao(b, r, c);
-    else if (Object.hasOwn(EAD_TEXT_ELEMENTS, c.name)) addNote(b, r, c);
+    else if (Object.hasOwn(EAD_TEXT_ELEMENTS, c.name) || c.name === "index") addNote(b, r, c);
     else if (c.name === "head") b.drop("head");
     else if (["p", "list", "chronlist", "table", "blockquote"].includes(c.name)) {
       // Text that stands by itself in an archdesc, component or descgrp, outside a note element.

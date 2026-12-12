@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<eac-cpf xmlns="urn:isbn:1-931666-33-4" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <control>
+    <recordId>example-0001</recordId>
+    <maintenanceStatus>new</maintenanceStatus>
+    <maintenanceAgency><agencyName>架空町文書館</agencyName></maintenanceAgency>
+    <maintenanceHistory>
+      <maintenanceEvent><eventType>created</eventType><eventDateTime standardDateTime="2026-01-01">2026-01-01</eventDateTime><agentType>human</agentType><agent>Example</agent></maintenanceEvent>
+    </maintenanceHistory>
+  </control>
+  <cpfDescription>
+    <identity>
+      <entityId>https://example.org/authority/0001</entityId>
+      <entityId>local-0001</entityId>
+      <entityType>person</entityType>
+      <nameEntry><part localType="surname">山田</part><part localType="forename">太郎</part><authorizedForm>example-rules</authorizedForm></nameEntry>
+      <nameEntry><part>Yamada, Taro</part><alternativeForm>example-rules</alternativeForm></nameEntry>
+      <nameEntry><part>やまだ たろう</part><alternativeForm>example-rules</alternativeForm></nameEntry>
+    </identity>
+    <description>
+      <existDates>
+        <dateRange><fromDate standardDate="1850-03-02">1850年3月2日</fromDate><toDate standardDate="1921">1921年</toDate></dateRange>
+      </existDates>
+      <occupations><occupation><term>町長</term></occupation></occupations>
+      <places><place><placeEntry>架空町</placeEntry></place></places>
+      <biogHist>
+        <abstract>架空町の町長。</abstract>
+        <p>1850年に架空町に生まれ、1890年から1905年まで町長を務めた。</p>
+        <p>町の文書の整理に力を入れた。</p>
+        <chronList>
+          <chronItem><date standardDate="1890">1890年</date><event>町長に就任</event></chronItem>
+          <chronItem><date standardDate="1905">1905年</date><event>町長を退任</event></chronItem>
+        </chronList>
+      </biogHist>
+    </description>
+    <relations>
+      <cpfRelation xlink:type="simple" xlink:href="https://example.org/authority/0002" cpfRelationType="associative"><relationEntry>架空町役場</relationEntry></cpfRelation>
+      <resourceRelation resourceRelationType="creatorOf" xlink:type="simple" xlink:href="https://example.org/ead/1"><relationEntry>町長日記</relationEntry></resourceRelation>
+    </relations>
+  </cpfDescription>
+</eac-cpf>

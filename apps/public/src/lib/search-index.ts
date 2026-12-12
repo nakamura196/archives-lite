@@ -25,7 +25,7 @@
 // downloads only those. A shard that holds the word always holds all of its keys, so no hit is
 // lost; the final match is the same substring test as before, so the results do not change.
 // With one shard there are no key files.
-import { LEVEL_LABELS, label, foldKanji, KANJI_FOLD_TABLE } from "@archives-lite/core";
+import { LEVEL_LABELS, label, foldKanji, indexEntries, KANJI_FOLD_TABLE } from "@archives-lite/core";
 import { treeOrder, hasOwnPage, childPageOf, agentsOf, subjectsOf, agents, subjects, roots, repositories, repositoryById } from "./data.ts";
 import { lang } from "./site.ts";
 
@@ -81,7 +81,8 @@ function build() {
     label(LEVEL_LABELS, r.level, lang),
     r.date_expression ?? "",
     [
-      r.creator_note, r.scope_content, r.notes, r.extent, r.container,
+      r.creator_note, r.scope_content, r.notes, r.extent, r.container, r.bibliography,
+      indexEntries(r.index).map((e) => [e.term, ...e.refs].join(" ")).join("\n"),
       ...agentsOf(r.id).map((x) => x.agent.name),
       ...subjectsOf(r.id).map((s) => s.term),
     ].filter(Boolean).join("\n"),

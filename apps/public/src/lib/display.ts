@@ -18,7 +18,7 @@ export type FieldName =
   | "publication_note" | "place" | "archivist_note" | "rules_conventions" | "description_dates"
   // Optional notes with no ISAD(G) number, and the public container field (location and barcode never reach the page unless site.yml publishes them).
   | "abstract" | "dimensions" | "physical_facet" | "material_specifics" | "legal_status" | "preferred_citation"
-  | "separated_material" | "file_plan" | "container" | "container_barcode" | "location";
+  | "separated_material" | "file_plan" | "bibliography" | "index" | "container" | "container_barcode" | "location";
 
 /**
  * Order of the record fields (ISAD(G) order). The fields after the first ten are empty in a D1 export,
@@ -29,9 +29,12 @@ export const DEFAULT_FIELDS: readonly FieldName[] = [
   "creator_note", "admin_history", "custodial_history", "acquisition_source",
   "abstract", "scope_content", "appraisal", "accruals", "arrangement", "access_conditions", "reproduction_conditions", "legal_status",
   "preferred_citation", "language", "language_note", "physical_characteristics", "material_specifics", "finding_aids", "file_plan",
-  "originals_location", "copies_location", "separated_material", "related_materials", "publication_note", "place",
+  "originals_location", "copies_location", "separated_material", "related_materials", "publication_note", "bibliography", "index", "place",
   "notes", "archivist_note", "rules_conventions", "description_dates",
 ];
+
+/** Fields that hold a list (one entry per line); the page shows them as a list (components/NoteList.astro). */
+export const LIST_FIELD_NAMES: ReadonlySet<string> = new Set(["bibliography", "index"]);
 
 const languageNames = new Intl.DisplayNames([lang === "ja" ? "ja" : "en"], { type: "language", fallback: "code" });
 /** A field's value as shown: language codes become names (jpn -> 日本語); other fields as stored. */

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<eac xmlns="https://archivists.org/ns/eac/v2" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <control maintenanceStatus="new">
+    <recordId>example-0002</recordId>
+    <maintenanceAgency><agencyName>Example Town Archive</agencyName></maintenanceAgency>
+    <maintenanceHistory>
+      <maintenanceEvent maintenanceEventType="created"><agent agentType="human">Example</agent><eventDateTime standardDateTime="2026-01-01">2026-01-01</eventDateTime></maintenanceEvent>
+    </maintenanceHistory>
+  </control>
+  <multipleIdentities>
+  <cpfDescription>
+    <identity>
+      <entityType value="corporateBody"/>
+      <nameEntry status="alternative"><part>Town Office</part></nameEntry>
+      <nameEntry status="authorized" valueURI="https://example.org/authority/0002"><part>架空町役場</part></nameEntry>
+      <identityId>https://example.org/authority/0002</identityId>
+    </identity>
+    <description>
+      <existDates><date standardDate="1889">1889年</date></existDates>
+      <biogHist>
+        <p>町村制の施行により1889年に置かれた。</p>
+      </biogHist>
+    </description>
+  </cpfDescription>
+  <cpfDescription>
+    <identity>
+      <entityType value="family"/>
+      <nameEntry><part>佐藤家</part></nameEntry>
+    </identity>
+  </cpfDescription>
+  </multipleIdentities>
+</eac>

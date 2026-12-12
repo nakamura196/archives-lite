@@ -307,3 +307,48 @@ collections with at least one public file (`packages/core/src/mods.ts`, `mets.ts
   Pages has no `_headers`. Rejected: one HTML page per collection; it adds files under the 20,000 limit.
 - Limits: the address shown is a `blob:` URL, so it cannot be shared or reloaded; copy the link itself for that. Without
   JavaScript, or with a modifier key (new tab), the browser downloads the file as before.
+
+## 2026-12-11: `bibliography` and `index` as list notes
+
+What
+- Two optional record columns, `bibliography` and `index`. Both hold one entry per line of the cell. `bibliography`: free text per
+  line. `index`: `term | reference; reference`, split at the last unescaped `|` (`\|` for a literal one); a line without `|` is a term
+  with no reference. Code: `packages/core/src/notes-list.ts`; the same file writes the line (`formatIndexLine`) for the importers.
+- Record page, finding aid: a list (component `NoteList.astro`; the index shows the references beside the term). Search index: the text.
+  EAD3: `<bibliography><bibref>` per line, and `<index><indexentry><name><part>term</part></name>` with one `<ref>` or a `<ptrgrp>`
+  of `<ref>` for several references. Validates against `ead3.xsd` (xmllint; the schema kept outside the repository).
+- ArchivesSpace sheet: the v4.2.1 template has no `n_index` and no `n_bibliography` column. The bibliography goes into the
+  `n_bibliography` column that `publication_note` already uses (the reader accepts the type, see the 2026-12-11 entry above), so no
+  new column appears; the index is not written and the build reports the number of rows. Not loaded into a running ArchivesSpace.
+
+Why one line per entry
+- The cell already uses `;` for several values (agents, subjects, images, extents, containers), but `;` appears inside titles and
+  references and the existing cells have no escape. A line break inside a cell is what Excel and Google Sheets write with
+  Alt+Enter / Ctrl+Enter, the parser already keeps (`text()` in convert.ts keeps line breaks), and nobody types it in a title.
+  The only delimiter left is between the term and the reference of an index line.
+- `|` is what AtoM uses to separate repeated values, so people who know that CSV may expect it. A tab would be what copying two
+  spreadsheet columns gives, but cannot be typed in a cell.
+
+Rejected
+- A separate `index.csv` with one row per entry (record, term, reference): the most exact form, and it would allow a link from a
+  term to a record, but it is a new file type, a new join and a new error class for the smallest need. Reconsider if index links
+  to records are wanted.
+- Packing the index into `;`-separated cells (`term:ref;term:ref`): needs an escape that the other columns do not have.
+- Writing the index into `notes`: the earlier answer (this file, "`index` is not covered"); it cannot validate as `<index>` and is
+  lost to a reader that wants entries.
+- A kind of heading (person, subject, title) per index line: the line would need a third part. All terms are written as `<name>`;
+  the importer reads `persname`, `corpname`, `subject`, `title`, ... and keeps only the text.
+
+Limits
+- A reference is text. It is not linked to a record, and `ptr`/`ref` targets in an imported EAD are not followed.
+- Sub-entries of an imported `indexentry` become separate lines `term -- sub-term` (counted in the report).
+- The ArchivesSpace sheet carries the bibliography as text of one note, not as ArchivesSpace bibliography items; the index is not carried.
+- Layout was checked in the built HTML of both themes, not by eye in a browser.
+
+For the EAD 2002 export (ead2002.ts)
+- `bibliography`: `<bibliography><bibref>` per line (2002 allows `bibref` in `bibliography`, after an optional `head` and `p`).
+- `index`: `<index><indexentry>` per line. In 2002 an entry is one access-point element followed by `<ref>` elements or a `<ptrgrp>`
+  of `<ref>`. Write the term as the text of `<name>` (2002 has no `<part>`), and put each reference in its own `<ref>`. The importer
+  reads that form back (tested with 2002 input: `persname`, `corpname`, `subject`, `name`, with `ref` and `ptrgrp`).
+- Both need no change to the importer; both columns come from `record.bibliography` / `record.index` and `indexEntries()` /
+  `bibliographyList()` in `notes-list.ts` give the lines.

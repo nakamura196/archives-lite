@@ -35,6 +35,8 @@ export const ui = {
   tree: "資料群の構成",
   files: "画像・ファイル",
   ead3: "EAD3 で取得",
+  ead2002: "EAD 2002 で取得",
+  eac: "EAC-CPF で取得",
   marc: "MARCXML で取得",
   mods: "MODS で取得",
   mets: "METS で取得",

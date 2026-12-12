@@ -23,11 +23,11 @@ const total = groups.reduce((t, g) => t + g.records.length, 0);
     <p><a href={withBase(recordPath(root.id))}>← {root.title}</a></p>
     <p>{ja ? "各記述を、記述に付けられた容器ごとに並べています。容器は数字の順です。複数の容器にまたがる記述は、それぞれの容器に出ます。" : "Each record is listed under the containers named in its description, in numeric order. A record in several containers appears under each."}</p>
     <ul class="rows">
-      {groups.map((g, i) => <li><a href={`#c${i + 1}`}>{g.name}</a><span class="meta">{g.records.length}{ja ? " 件" : ""}</span></li>)}
+      {groups.map((g, i) => <li><a href={`#c${i + 1}`}>{g.name}</a>{g.locations.length > 0 && <span class="meta">{g.locations.join("; ")}　</span>}<span class="meta">{g.records.length}{ja ? " 件" : ""}</span></li>)}
     </ul>
     {groups.map((g, i) => (
       <section id={`c${i + 1}`} class="container-group">
-        <h2 class="ds-block-title">{g.name}<span class="ds-count">{g.records.length}{ja ? " 件" : ""}</span></h2>
+        <h2 class="ds-block-title">{g.name}{g.locations.length > 0 && <span class="ds-count">{g.locations.join("; ")}</span>}<span class="ds-count">{g.records.length}{ja ? " 件" : ""}</span></h2>
         <ul class="rows">
           {g.records.map((r) => (
             <li>

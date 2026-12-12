@@ -6,8 +6,9 @@ import LinkedRecord from "../../../components/LinkedRecord.astro";
 import Pager from "../../../components/Pager.astro";
 import type { Agent } from "@archives-lite/core";
 import { AGENT_KIND_LABELS, AGENT_ROLE_LABELS, label } from "@archives-lite/core";
-import { agents, recordsOfAgent } from "../../../lib/data.ts";
+import { agents, eacMode, recordsOfAgent } from "../../../lib/data.ts";
 import { lang, ui, agentPath, siteName, agencyName } from "../../../lib/site.ts";
+import { withBase } from "../../../lib/url.ts";
 import { clip, breadcrumbLd } from "../../../lib/seo.ts";
 import { PAGE_SIZE, pageCount, pageParams, rangeText } from "../../../lib/paging.ts";
 
@@ -36,6 +37,7 @@ const authority = a.authority_uri && /^https?:\/\//i.test(a.authority_uri) ? a.a
       {authority && <><dt>典拠</dt><dd><a href={authority}>{authority}</a></dd></>}
     </dl>
   )}
+  {eacMode === "files" && <p class="actions"><a href={withBase(`/eac/${a.id}.xml`)}>{ui.eac}</a></p>}
   <section class="ds-block">
     <h2 class="ds-block-title">{ui.relatedRecords}<span class="ds-count">{linked.length} 件</span></h2>
     {pages > 1 && <p class="list-range">{rangeText(from, shown.length)}</p>}

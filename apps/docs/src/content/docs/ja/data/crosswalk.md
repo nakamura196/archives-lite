@@ -62,12 +62,44 @@ ISAD(G) に番号のない注記です（文字だけです。右は対応する
 | `preferred_citation` | `prefercite` | Preferred Citation |
 | `separated_material` | `separatedmaterial` | Separated Materials |
 | `file_plan` | `fileplan` | File Plan |
+| `bibliography` | `bibliography`（1 行ごとに `bibref`） | Bibliography（下を見てください） |
+| `index` | `index`（1 行ごとに `indexentry`） | Index（表には入りません） |
 
-EAD3 の `physfacet` と `dimensions` は、構造をもつ形態の記述（`physdescstructured`）の中にしかありません。そこには数量と単位が必要で、文字だけでは入れられません。そのため、どちらも `localtype` を付けた `physdesc` として書きます。項目の付いた `index`（索引）には対応していません。
+EAD3 の `physfacet` と `dimensions` は、構造をもつ形態の記述（`physdescstructured`）の中にしかありません。そこには数量と単位が必要で、文字だけでは入れられません。そのため、どちらも `localtype` を付けた `physdesc` として書きます。
+
+1 行に 1 項目を書く 2 つの注記、`bibliography` と `index`（[列](../columns/)を見てください）は、`<bibliography><bibref>` と `<index><indexentry><name><part>見出し</part></name><ref>参照先</ref></indexentry>` として書きます。見出しは `name` 要素に入れます（EAD3 は見出しの種類を問いません）。参照先が複数あるときは、`ref` を `ptrgrp` にまとめます。`publication_note` は、これとは別の、段落だけの `<bibliography>` のままです。ArchivesSpace の表では、参考文献は `publication_note` がすでに使っている `n_bibliography` 列に入ります（取り込み側はこの種類の注記を受け付けます）。v4.2.1 のテンプレートには索引の列がないので、索引は書かず、該当した行の数をビルドが表示します。
 
 ## EAD3
 
 サイトは、コレクションごとに EAD3 を書き出します。ファイルは EAD3 のスキーマで検証を通っています。言語のコードは、EAD3 が求める 3 文字の形で書かれます（下の「言語コード」を参照）。
+
+## EAD 2002
+
+`/ead2002/<id>.xml` は、同じ目録を EAD 2002（名前空間 `urn:isbn:1-931666-22-9`）で資料群ごとに書き出したものです。ArchivesSpace・AtoM・古いツールの多くが読むのはこの形式です。EAD3 の名前の置き換えではなく、EAD 2002 の要素で書いています。`control` ではなく `eadheader`、`physdesc/extent`、`type` 付きの `container`（`Box 3` は type が `Box`、本文が `3`。同じ容器の段は `parent` で結びます）、`xlink:href` 付きの `dao`、`accessrestrict` の中の `legalstatus` です。ファイルは米国議会図書館のスキーマ（`ead.xsd`）で検証を通っています。
+
+EAD 2002 に対応する要素がないものは、次のように書きます。
+
+| 列 | EAD 2002 での書き方 |
+|---|---|
+| `container_barcode`（`publish_locations` のときだけ） | 容器の `label="Barcode: ..."`（ArchivesSpace と同じ） |
+| `latitude`・`longitude` | `geogname` の `normal="geo:緯度,経度"`（geo URI）。場所の名前は本文のまま |
+| `rules_conventions`・`description_dates` | 最上位は `profiledesc/descrules` と `creation`。下位は `processinfo type="rules"` と `type="description_dates"` |
+| `creator` とそのほかの人物・団体 | 全レベルの `origination label="creator"`（EAD3 は最上位の作成者だけ）。それ以外の役割は `controlaccess` の名前の `role="..."` |
+| 公開しているファイル | 所属する記述の `dao`（EAD3 はファイルを書きません） |
+
+`location` と `container_barcode` は、ほかのファイルと同じく、`site.yml` で `publish_locations` を指定しない限り出ません。
+
+EAD の取り込み機能で読み戻すと、次を除いて、すべての項目が戻ります。段落の中の改行、2 文字の言語コード（`jpn`・`eng` などに直して書かれ、3 文字で戻ります）、場所と座標（取り込みは座標を EAD3 からしか読まないので、場所は件名として戻ります）、バーコード（取り込み側に列がありません）。
+
+## EAC-CPF
+
+`/eac/<人物・団体の番号>.xml` は、人物・家・団体ごとの典拠レコードです（EAC-CPF、2010 revised スキーマ）。名前（並べ替え用の読みは 2 つ目の名前の形として）、年代、説明文（`biogHist`）、典拠の URL（`entityId`）、そして結びついた記述ごとに `resourceRelation` を 1 つ（`creatorOf`、`subjectOf`、それ以外は `other` で役割名を添えます）書きます。人物・団体の表にあるものだけを書き、無いものは作りません。スキーマが値を求めるのにデータに無いところは、スキーマ自身の中立な値にしています。`maintenanceStatus` は `derived`、機関はサイトの機関、履歴は書き出した機械の 1 件だけです。人物・団体のページから、このファイルへリンクします。
+
+人物・団体は多いことがあります（テスト用のサイトには 4,237 件）。Cloudflare 向けのビルドではファイルの数（1 回の配置で 20,000 まで）が問題になるので、ビルドが次のように決めます。まず末端の記述のページを優先します。ビルド全体の見積もりに人物・団体 1 件ごとに 1 ファイルを足して予算に収まれば、1 件ずつファイルにします。収まらなければ、20 MB までの数個のファイル（`/eac/agents.xml`、`/eac/agents-2.xml`、……）にまとめて書きます。中の 1 件ずつは完全な EAC-CPF レコードで、外枠の `eacCpfCollection` だけが標準にありません（EAC-CPF には複数のレコードをまとめる要素がありません）。まとめた場合、人物・団体のページにリンクは出ません。環境変数 `EAC=files|combined|off` で選べます。ふつうのウェブサーバ（`HOSTING=static`）は上限が無いので、いつも 1 件 1 ファイルです。
+
+## MARC の典拠レコード
+
+`/marc-auth/agents.xml` に、人物・家・団体ごとの MARC 21 の典拠レコードを、1 つの MARCXML の `<collection>` として入れます（20 MB を超えるときは `agents-2.xml`、……に分けます）。名前は 100（家は第 1 指示子が 3）か 110 です。年代は 100 の `$d` に書き、年や日付として読めるときは 046 にも書きます。団体の年代で、年や日付として読めないものは 678 に書きます。並べ替え用の読みは 400 か 410、典拠の URL は 024、説明文は 678、機関は 040 です。記述との結びつきは書きません（EAC-CPF にあります）。
 
 ## MARCXML
 

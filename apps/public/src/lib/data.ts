@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { exportPath as path } from "../../export-meta.mjs";
 import type { Agent, AgentRole, ArchivalRecord, DigitalObject, Repository, Subject } from "@archives-lite/core";
-import { childrenMap } from "@archives-lite/core";
+import { childrenMap, shelfKey } from "@archives-lite/core";
 import { CHILD_PAGE_SIZE, COLLECTION_PAGE_SIZE, COLLECTION_SORTS, INDEX_PAGE_SIZE, extraPages, pageCount, pagePath } from "./paging.ts";
 
 interface Export {
@@ -17,6 +17,8 @@ interface Export {
   recordAgents: { record_id: number; agent_id: number; role: AgentRole }[];
   recordSubjects: { record_id: number; subject_id: number }[];
   digitalObjects: DigitalObject[];
+  /** With publish_locations: labels of the shelves public records name (code -> label). Never capacities. */
+  locations?: { code: string; label: string }[];
 }
 
 // Resolved from the project folder: Astro bundles this module, so import.meta.url moves.
@@ -28,6 +30,7 @@ const raw = JSON.parse(readFileSync(path, "utf8")) as Export;
 if (raw.format !== "archives-lite-public-export" || ![1, 2].includes(raw.version)) throw new Error("unexpected export format");
 
 export const exportedAt = raw.exportedAt;
+export const shelfLabels = new Map((raw.locations ?? []).map((l) => [shelfKey(l.code), l.label]));
 export const records = raw.records;
 export const agents = raw.agents;
 export const subjects = raw.subjects;
@@ -118,9 +121,9 @@ const digitalExportFiles = (() => {
   }
   return 2 * [...bytes.values()].reduce((t, b) => t + Math.max(1, Math.ceil(b / 20_000_000)), 0);
 })();
-// Per collection: EAD3, MARCXML, JSON and RiC-O, and MODS and METS where there are files.
+// Per collection: EAD3, EAD 2002, MARCXML, JSON and RiC-O, and MODS and METS where there are files.
 export const estimatedFilesWithLeafPages =
-  findingAidFiles + containerPages + oaiFiles + manifestCount + records.length + branchCount + agents.length + subjects.length + 4 * roots.length + digitalExportFiles +
+  findingAidFiles + containerPages + oaiFiles + manifestCount + records.length + branchCount + agents.length + subjects.length + 5 * roots.length + digitalExportFiles +
   raw.digitalObjects.filter((d) => d.r2_key).length + linkedListPages +
   COLLECTION_SORTS * pageCount(roots.length, COLLECTION_PAGE_SIZE) +
   2 * (pageCount(agents.length, INDEX_PAGE_SIZE) + pageCount(subjects.length, INDEX_PAGE_SIZE)) + 4 + 200; // name and count order; /data/, /about/, /timeline/, /subjects/cloud/
@@ -128,6 +131,26 @@ const leafSetting = process.env.LEAF_PAGES ?? "auto";
 export const leafPages =
   leafSetting === "on" ? true : leafSetting === "off" ? false : estimatedFilesWithLeafPages <= FILE_BUDGET;
 if (!leafPages) console.warn(`[archives-lite] leaf records have no pages of their own (estimate ${estimatedFilesWithLeafPages} files, budget ${FILE_BUDGET}, LEAF_PAGES=${leafSetting})`);
+
+/**
+ * EAC-CPF authority records (/eac/<agent id>.xml): one file per agent, which can be thousands (a test site has 4,237).
+ * Leaf pages are decided first, without these files. Then:
+ * - "files": one file per agent, when the estimate of the whole build plus one file per agent fits the file budget
+ *   (always with HOSTING=static, which has no limit);
+ * - "combined": else the agents are cut into a few files of at most 20 MB (/eac/agents.xml, /eac/agents-2.xml, ...);
+ *   EAC-CPF has no element for several records, so the wrapper is not standard (see packages/core/src/eac.ts);
+ * - "off": there are no agents.
+ * EAC=files|combined|off forces the choice. Agent pages link to the file only in "files" mode.
+ */
+const leafRecords = records.filter((r) => r.parent_id != null && !hasChildren(r)).length;
+export const estimatedFiles = estimatedFilesWithLeafPages - (leafPages ? 0 : leafRecords);
+const eacSetting = process.env.EAC ?? "auto";
+if (!["auto", "files", "combined", "off"].includes(eacSetting)) throw new Error(`EAC must be auto, files, combined or off, not ${eacSetting}`);
+export const eacMode: "files" | "combined" | "off" =
+  agents.length === 0 || eacSetting === "off" ? "off"
+  : eacSetting === "files" || eacSetting === "combined" ? eacSetting
+  : estimatedFiles + agents.length <= FILE_BUDGET ? "files" : "combined";
+if (eacMode === "combined") console.warn(`[archives-lite] EAC-CPF: ${agents.length} agents are written as a few combined files (estimate ${estimatedFiles} + ${agents.length} files, budget ${FILE_BUDGET}, EAC=${eacSetting})`);
 
 export const hasOwnPage = (r: ArchivalRecord) => leafPages || r.parent_id == null || hasChildren(r);
 export const pageRecords = records.filter(hasOwnPage);

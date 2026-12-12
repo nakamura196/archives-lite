@@ -24,7 +24,7 @@ export interface ImportOptions {
   language?: "ja" | "en";
 }
 
-export type ImportFormat = "ead2002" | "ead3" | "marcxml";
+export type ImportFormat = "ead2002" | "ead3" | "marcxml" | "eac-cpf";
 
 export interface ImportResult {
   /** File name -> text. records.csv always; agents.csv, subjects.csv, files.csv only when there is something in them. */
@@ -36,7 +36,8 @@ export interface ImportResult {
   dropped: [string, number][];
   /** Elements whose text went into `notes` with a label because they have no column. */
   moved: [string, number][];
-  sources: { name: string; format: ImportFormat; records: number }[];
+  /** `agents` is set for EAC-CPF files: the number of agents read from the file. */
+  sources: { name: string; format: ImportFormat; records: number; agents?: number }[];
 }
 
 // ---- shared helpers on the tree
@@ -166,7 +167,7 @@ export interface Rec {
   files: { kind: "image" | "iiif_info" | "iiif_manifest"; value: string; title: string }[];
 }
 
-interface AgentRow { name: string; kind: string; dates: string; authority_uri: string }
+interface AgentRow { name: string; kind: string; dates: string; description: string; authority_uri: string }
 interface SubjectRow { term: string; scheme: string; authority_uri: string }
 
 const bump = (m: Map<string, number>, k: string, by = 1) => m.set(k, (m.get(k) ?? 0) + by);
@@ -237,7 +238,7 @@ export class Builder {
     const n = noSep(squash(name));
     if (!n) return;
     const known = this.agents.get(n);
-    if (!known) this.agents.set(n, { name: n, kind, dates, authority_uri: isHttp(uri) ? uri.trim() : "" });
+    if (!known) this.agents.set(n, { name: n, kind, dates, description: "", authority_uri: isHttp(uri) ? uri.trim() : "" });
     else {
       known.kind ||= kind;
       known.dates ||= dates;
@@ -245,6 +246,24 @@ export class Builder {
     }
     const list = r.links.get(role) ?? [];
     if (!list.includes(n)) r.links.set(role, [...list, n]);
+  }
+
+  /**
+   * An agent described by an authority record (EAC-CPF), not linked to a record. The same name as one already read
+   * (from an EAD or another EAC-CPF file) is the same agent: empty cells are filled, a cell that has a value is kept.
+   */
+  agentRecord(a: { name: string; kind: string; dates: string; description: string; uri: string }): boolean {
+    const n = noSep(squash(a.name));
+    if (!n) return false;
+    const known = this.agents.get(n);
+    if (!known) this.agents.set(n, { name: n, kind: a.kind, dates: a.dates, description: a.description, authority_uri: isHttp(a.uri) ? a.uri.trim() : "" });
+    else {
+      known.kind ||= a.kind;
+      known.dates ||= a.dates;
+      known.description ||= a.description;
+      if (!known.authority_uri && isHttp(a.uri)) known.authority_uri = a.uri.trim();
+    }
+    return true;
   }
 
   subject(r: Rec, term: string, scheme = "", uri = "") {
@@ -323,7 +342,7 @@ export class Builder {
     });
     const files: Record<string, string> = { "records.csv": stringifyCsv([header, ...rows]) };
     if (this.agents.size) {
-      files["agents.csv"] = stringifyCsv([[...AGENT_COLUMNS], ...[...this.agents.values()].map((a) => ["", a.name, a.kind, a.dates, "", a.authority_uri])]);
+      files["agents.csv"] = stringifyCsv([[...AGENT_COLUMNS], ...[...this.agents.values()].map((a) => ["", a.name, a.kind, a.dates, a.description, a.authority_uri])]);
     }
     if (this.subjects.size) {
       files["subjects.csv"] = stringifyCsv([[...SUBJECT_COLUMNS], ...[...this.subjects.values()].map((s) => ["", s.term, s.scheme, s.authority_uri])]);
@@ -332,7 +351,8 @@ export class Builder {
     if (fileRows.length) files["files.csv"] = stringifyCsv([[...FILE_COLUMNS], ...fileRows]);
 
     // site.yml
-    const sample = this.records.slice(0, 200).map((r) => r.title + (r.fields.get("scope_content") ?? "")).join("");
+    const sample = this.records.slice(0, 200).map((r) => r.title + (r.fields.get("scope_content") ?? "")).join("") +
+      (this.records.length ? "" : [...this.agents.values()].slice(0, 200).map((a) => a.name + a.description).join("")); // only agents (EAC-CPF)
     const cjk = (sample.match(/[぀-ヿ㐀-鿿]/g) ?? []).length;
     const language = opts.language ?? (sample.length && cjk / sample.length > 0.3 ? "ja" : "en");
     const name = opts.name ?? (this.siteTitle || this.records[0]?.title || "Imported archive");

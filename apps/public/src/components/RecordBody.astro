@@ -7,7 +7,8 @@ import { FIELD_LABELS, AGENT_ROLE_LABELS, LEVEL_LABELS, label } from "@archives-
 import MediaViewer from "./MediaViewer.astro";
 import { ancestors, agentsOf, subjectsOf, filesOf, fileUrl, isImage, hasManifest, manifestPath, externalManifestOf } from "../lib/data.ts";
 import { lang, ui, agentPath, subjectPath, absoluteUrl, theme, roleLabels } from "../lib/site.ts";
-import { displayFields, fieldText } from "../lib/display.ts";
+import { displayFields, fieldText, LIST_FIELD_NAMES } from "../lib/display.ts";
+import NoteList from "./NoteList.astro";
 import { serviceThumb } from "../lib/iiif.ts";
 
 interface Props { record: ArchivalRecord; compact?: boolean }
@@ -77,7 +78,9 @@ if (aspace && creators.length === 0) {
   return (
     <section class:list={["as-field", { "as-inherited": from }]}>
       <h2>{fieldLabel(f)}</h2>
-      <p>{from && <span class="as-from">{fromLabel(from)}</span>}{fieldText(f, from ? from[f] : r[f])}</p>
+      {LIST_FIELD_NAMES.has(f)
+        ? <div class="as-list"><NoteList name={f} value={r[f] as string} /></div>
+        : <p>{from && <span class="as-from">{fromLabel(from)}</span>}{fieldText(f, from ? from[f] : r[f])}</p>}
     </section>
   );
 })}
@@ -88,7 +91,7 @@ if (aspace && creators.length === 0) {
     {shown.map((f) => (
       <>
         <dt>{fieldLabel(f)}</dt>
-        <dd>{fieldText(f, r[f])}</dd>
+        <dd>{LIST_FIELD_NAMES.has(f) ? <NoteList name={f} value={r[f] as string} /> : fieldText(f, r[f])}</dd>
       </>
     ))}
   </dl>
