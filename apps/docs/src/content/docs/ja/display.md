@@ -44,6 +44,8 @@ About ページの Markdown ファイルです。最初の `# 見出し` がペ�
 
 ## Data ページ
 
+記述のページの EAD3・MARCXML・MODS・METS のリンクは、ブラウザで XML のまま開きます。保存するときは「リンク先を別名で保存」を使います。RiC-O（Turtle）は、ブラウザが表示できない形式なので、ダウンロードになります。
+
 `/data/` は自動で作られます。件数と、組み立て時に作る集計（資料群ごとの記述・ファイルの数、年の範囲、日付の無い記述の数。記述のレベルごとの数。ISAD(G) の必須の 6 要素を書いた記述の数）、公開分の CSV へのリンク、項目の一覧、EAD3・MARCXML・MODS・METS・JSON・RiC-O・IIIF・サイトマップへのリンクが出ます。ここに出すライセンスの文は、環境変数 `PUBLIC_DATA_LICENSE` で指定します。
 
 `/json/<id>.json` は、プログラムでデータを読むためのファイルで、資料群ごとに 1 つです。`format`（`archives-lite-collection`）、`version`（1）、`generated`、`collection`（資料群の id）、`repository`、ツリーの順に並んだ `records` が入ります。各記述には、`records.csv` の項目のうち空でないもの、`parent_id`、`position`、`page`（その記述の頁のアドレス）が入ります。人物・団体（`role` 付き）、主題、ファイルがあれば、`agents`、`subjects`、`files` も入ります。静的なファイルなので、条件を付けて問い合わせることはできません。読み込んだ側で絞り込んでください。

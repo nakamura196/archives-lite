@@ -280,3 +280,8 @@ collections with at least one public file (`packages/core/src/mods.ts`, `mets.ts
 - `&` and `<` in a note are saved as entities (`A &amp; B &lt;C&gt;`), as intended; how the staff and public pages show them was
   not looked at.
 - Not checked: more than 3 rows, families, corporate bodies, extra agent or subject columns, existing agents with the same name.
+
+## 2026-12-11: XML exports open in the browser
+
+- The EAD3, MARCXML, MODS and METS links of a record page had the `download` attribute, so a click saved the file. It is
+  removed: the files are `application/xml`, which browsers show. RiC-O keeps it: browsers download `text/turtle` anyway.
