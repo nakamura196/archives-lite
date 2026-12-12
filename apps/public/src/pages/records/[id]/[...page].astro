@@ -120,7 +120,7 @@ const href = (x: ArchivalRecord) => (hasOwnPage(x) ? withBase(recordPath(x.id)) 
   {n === 1 && <Cite record={r} trail={trail} />}
 
   {rootKids === 0 && rootFiles > 0 && <p class="actions"><a class="digital-link" href={withBase(`/digital/${root.id}/`)}>{ui.digital}<span class="ds-count">{rootFiles} 件</span></a></p>}
-  <p class="actions"><a href={withBase(`/ead/${rootId}.xml`)} download>{ui.ead3}</a>・<a href={withBase(`/rico/${rootId}.ttl`)} download>{ui.rico}</a>（{trail[0]?.title ?? r.title} 全体）{findingAidOn && <>・<a href={withBase(findingAidPath(rootId))}>印刷用の目録</a></>}</p>
+  <p class="actions"><a href={withBase(`/ead/${rootId}.xml`)} download>{ui.ead3}</a>・<a href={withBase(`/marc/${rootId}.xml`)} download>{ui.marc}</a>・<a href={withBase(`/rico/${rootId}.ttl`)} download>{ui.rico}</a>（{trail[0]?.title ?? r.title} 全体）{findingAidOn && <>・<a href={withBase(findingAidPath(rootId))}>印刷用の目録</a></>}</p>
   </div>
   </div>
   {rootKids > 0 && <script is:inline src={withBase("/tree.js")} defer></script>}

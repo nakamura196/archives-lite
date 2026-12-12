@@ -51,6 +51,34 @@ Other columns:
 
 The site writes EAD3 for each collection, and the files validate against the EAD3 schema. A language code is written in the three-letter form that EAD3 expects (see below).
 
+## MARCXML
+
+`/marc/<id>.xml` is one MARC 21 record for each collection, for library catalogues. The choice of fields follows the MARC export of ArchivesSpace.
+
+| Column | MARC field |
+|---|---|
+| `identifier` | 099 |
+| `title`, `date` | 245 `$a`, `$f` |
+| `date_begin`, `date_end`, `language` | 008; 041 for the language |
+| `extent` | 300, one for each extent |
+| `level`, `arrangement` | 351 |
+| `creator` | 100 or 110 for the first, 700 or 710 for the others |
+| `creator_note` | 720 |
+| `notes`, `physical_characteristics`, `archivist_note`, `rules_conventions`, `description_dates` | 500 |
+| `access_conditions`, `reproduction_conditions` | 506, 540 |
+| `scope_content` | 520 |
+| `originals_location`, `copies_location` | 535 |
+| `acquisition_source`, `custodial_history` | 541, 561 |
+| `related_materials`, `admin_history` | 544, 545 |
+| `language_note`, `finding_aids`, `publication_note` | 546, 555, 581 |
+| `appraisal`, `accruals` | 583, 584 |
+| agent role `subject`, `subjects`, `place` | 600 or 610, 650, 651 |
+| agent role `source` and your own roles | 700 or 710, with the role in `$e` |
+
+- Only the top-level record is written. The lower levels, and the people and subjects linked only to them, are not in the file. Use EAD3 for those.
+- Text is written as it is. No punctuation is added to names or titles. A personal name with a comma is marked as surname first.
+- The country of publication (008) is "unknown", and coordinates are not written.
+
 ## ArchivesSpace
 
 To send the descriptions to ArchivesSpace, make the "Load via Spreadsheet" (bulk import) file. It follows the template of ArchivesSpace 4.2.1.

@@ -58,7 +58,7 @@ A record appears on the public site only if it and all its ancestors are publish
 Files are copied into the static build, so the public site needs no Worker and no public R2 bucket;
 the export removes copies of files that are no longer published.
 Search runs in the browser over `/search-index.json`; the query is kept in the fragment (`/search/#q=...`).
-Each collection is also published as EAD3 at `/ead/<id>.xml`.
+Each collection is also published as EAD3 at `/ead/<id>.xml` and as one MARCXML record at `/marc/<id>.xml`.
 
 ## Deployment (not done yet)
 

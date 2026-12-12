@@ -35,6 +35,7 @@ export const ui = {
   tree: "資料群の構成",
   files: "画像・ファイル",
   ead3: "EAD3 で取得",
+  marc: "MARCXML で取得",
   rico: "RiC-O で取得",
   noScript: "検索には JavaScript が必要です。資料群の一覧からたどることもできます。",
   version: "版",

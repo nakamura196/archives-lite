@@ -94,6 +94,7 @@ const essentials = [
       ))}
       {downloads.length === 0 && <li>{t("このサイトには CSV のダウンロードはありません。", "This site offers no CSV download.")}</li>}
       <li>{t("EAD3（XML）。資料群ごと：", "EAD3 (XML), per collection: ")}<a href={withBase(`/ead/${sampleId}.xml`)}><code>/ead/{"{id}"}.xml</code></a> {t("（例）", "(example)")}</li>
+      <li>{t("MARCXML（MARC 21）。資料群ごとに、資料群全体の書誌 1 件：", "MARCXML (MARC 21), per collection: one bibliographic record for the collection as a whole: ")}<a href={withBase(`/marc/${sampleId}.xml`)}><code>/marc/{"{id}"}.xml</code></a> {t("（例）", "(example)")}</li>
       <li>{t("JSON。資料群ごとに、全記述と人物・団体・主題・ファイル：", "JSON, per collection: every record with its names, subjects and files: ")}<a href={withBase(`/json/${sampleId}.json`)}><code>/json/{"{id}"}.json</code></a> {t("（例）", "(example)")}</li>
       <li>{t("RiC-O（Turtle）。資料群ごと：", "RiC-O (Turtle), per collection: ")}<a href={withBase(`/rico/${sampleId}.ttl`)}><code>/rico/{"{id}"}.ttl</code></a> {t("（例）", "(example)")}</li>
       {manifestCount > 0 && <li>{t(`IIIF マニフェスト（IIIF Presentation 3.0）。画像のある ${fmt(manifestCount)} 件の記述ごと：`, `IIIF manifests (Presentation 3.0), for the ${fmt(manifestCount)} records with images: `)}<code>/iiif/3/{"{id}"}/manifest.json</code></li>}

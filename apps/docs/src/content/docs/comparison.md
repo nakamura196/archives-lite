@@ -71,9 +71,9 @@ The last column says why each feature is missing.
 | Full set of EAD notes | About 30 types | 7 note fields and 15 ISAD(G) fields in CSV; the editor has the 7 only | Not built yet (the rest) |
 | Merging duplicate agents or subjects | Yes, in the staff interface | The build warns about likely duplicates | Editing side (fix the names in the spreadsheet) |
 | Import formats (EAD, MARC and others) | Many | CSV only | Not built yet |
-| Export formats | EAD, MARC, METS, MODS, Dublin Core and others | EAD3, Dublin Core (OAI-PMH), IIIF, RiC-O (experimental) | Not built yet (MARCXML and others) |
+| Export formats | EAD, MARC, METS, MODS, Dublin Core and others | EAD3, MARCXML (one record per collection), Dublin Core (OAI-PMH), IIIF, RiC-O (experimental) | Not built yet (METS, MODS and others) |
 | Reports | On demand, in the staff interface | On the Data page, made at build time: counts by collection and by level of description, and how many records fill each of the six essential ISAD(G) elements. Printable finding aid | Static site (on demand reports) |
-| Public API with queries | Yes | Static files only (EAD3, JSON, RiC-O, IIIF, search index) | Static site |
+| Public API with queries | Yes | Static files only (EAD3, MARCXML, JSON, RiC-O, IIIF, search index) | Static site |
 | Editing together, protection against overwriting | Yes | No | Editing side (Google Sheets) |
 | Edit history | Yes | No | Editing side (git or the spreadsheet's version history) |
 | Roles and permissions per user | Yes | No | Editing side (sharing settings of the sheet, GitHub permissions) |

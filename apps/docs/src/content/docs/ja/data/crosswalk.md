@@ -51,6 +51,34 @@ ISAD(G) の 26 の要素には、すべて `records.csv` の列があります�
 
 サイトは、コレクションごとに EAD3 を書き出します。ファイルは EAD3 のスキーマで検証を通っています。言語のコードは、EAD3 が求める 3 文字の形で書かれます（下の「言語コード」を参照）。
 
+## MARCXML
+
+`/marc/<id>.xml` は、資料群ごとに 1 件の MARC 21 の書誌です。図書館の目録に入れるときに使います。どのフィールドに入れるかは、ArchivesSpace の MARC の書き出しに合わせています。
+
+| 列 | MARC のフィールド |
+|---|---|
+| `identifier` | 099 |
+| `title`、`date` | 245 の `$a`、`$f` |
+| `date_begin`、`date_end`、`language` | 008。言語は 041 にも |
+| `extent` | 300（数量ごとに 1 つ） |
+| `level`、`arrangement` | 351 |
+| `creator` | 1 人目は 100 か 110、2 人目からは 700 か 710 |
+| `creator_note` | 720 |
+| `notes`、`physical_characteristics`、`archivist_note`、`rules_conventions`、`description_dates` | 500 |
+| `access_conditions`、`reproduction_conditions` | 506、540 |
+| `scope_content` | 520 |
+| `originals_location`、`copies_location` | 535 |
+| `acquisition_source`、`custodial_history` | 541、561 |
+| `related_materials`、`admin_history` | 544、545 |
+| `language_note`、`finding_aids`、`publication_note` | 546、555、581 |
+| `appraisal`、`accruals` | 583、584 |
+| 役割が `subject` の人物・団体、`subjects`、`place` | 600 か 610、650、651 |
+| 役割が `source` の人物・団体と、自分で決めた役割 | 700 か 710（役割は `$e`） |
+
+- 書き出すのは最上位の記述だけです。下位の記述と、下位だけに付いた人物・団体・件名は入りません。それらには EAD3 を使ってください。
+- 文字は書いたとおりに出します。名前や題名に句読点は足しません。カンマのある個人名は、姓が先の形として印を付けます。
+- 出版国（008）は「不明」にし、座標は書きません。
+
 ## ArchivesSpace
 
 ArchivesSpace にこの記述を送るには、「Load via Spreadsheet」（一括取り込み）用のファイルを作ります。ArchivesSpace 4.2.1 のテンプレートに沿った形です。

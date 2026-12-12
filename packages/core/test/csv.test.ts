@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import {
   parseCsv, stringifyCsv, toTable, decodeText, readSiteConfig, parseSimpleYaml, csvToExport, exportToCsv, assignIds, googleSheetsCsvUrl,
-  exportToAspaceBulk, toEad3, RECORD_OPTIONAL_COLUMNS,
+  exportToAspaceBulk, toEad3, toMarcXml, RECORD_OPTIONAL_COLUMNS,
 } from "../src/index.ts";
 import type { PublicExport, Table } from "../src/index.ts";
 
@@ -292,6 +292,48 @@ test("EAD3 carries the ISAD(G) elements", () => {
   assert.match(xml, /<descriptivenote><p>日本語。一部に英文の書簡を含む。<\/p><\/descriptivenote>/);
   assert.match(xml, /<geogname><part>架空町役場<\/part><geographiccoordinates coordinatesystem="WGS84">35.6812,139.7671<\/geographiccoordinates><\/geogname>/);
   assert.match(xml, /<eventtype value="created"\/><eventdatetime>2026-12-10 作成<\/eventdatetime>/);
+});
+
+test("MARCXML describes the collection in one record", () => {
+  const d = csvToExport(fixtureInput(), { now: NOW }).data;
+  const root = d.records.find((x) => x.identifier === "KASO")!;
+  const person = (id: number, name: string, kind: "person" | "corporate" | "family", dates: string | null = null) =>
+    ({ id, name, kind, dates, description: null, authority_uri: null });
+  const xml = toMarcXml({
+    record: { ...root, language: "ja;en", extent: "3 boxes; 2 maps", date_begin: "1930", date_end: "1940", title: "A & B",
+      originals_location: "Holder X", copies_location: "Holder Y", related_materials: "Papers Z", publication_note: "Book\n\nArticle" },
+    agents: [
+      { record_id: root.id, role: "creator", agent: person(1, "Town office", "corporate") },
+      { record_id: root.id, role: "creator", agent: person(2, "Smith, John", "person", "1900-1950") },
+      { record_id: root.id, role: "subject", agent: person(3, "山田家", "family") },
+      { record_id: root.id + 1, role: "creator", agent: person(4, "Lower level", "person") },
+    ],
+    subjects: [{ record_id: root.id, subject: { id: 1, term: "Towns", scheme: "lcsh", authority_uri: "http://example.org/t" } }],
+    agencyName: "Agency", repositoryName: "Holder", catalogLanguage: "ja", url: "https://example.org/records/1/", generatedAt: NOW,
+  });
+  const field = (tag: string) => [...xml.matchAll(new RegExp(`<datafield tag="${tag}" ind1="(.)" ind2="(.)">([^]*?)</datafield>`, "g"))]
+    .map((m) => m[1] + m[2] + [...m[3].matchAll(/<subfield code="(.)">([^]*?)<\/subfield>/g)].map((s) => `$${s[1]}${s[2]}`).join(""));
+  assert.equal(/<leader>(.*)<\/leader>/.exec(xml)![1].length, 24);
+  const f008 = /tag="008">(.*)<\/controlfield>/.exec(xml)![1];
+  assert.equal(f008.length, 40);
+  assert.equal(f008.slice(6, 15), "i19301940");
+  assert.equal(f008.slice(35, 38), "mul"); // jpn and eng
+  assert.deepEqual(field("041"), ["  $ajpn$aeng"]);
+  assert.deepEqual(field("040"), ["  $aAgency$bjpn$cAgency"]);
+  assert.deepEqual(field("110"), ["2 $aTown office$ecreator"]);
+  assert.deepEqual(field("700"), ["1 $aSmith, John$d1900-1950$ecreator"]);
+  assert.deepEqual(field("600"), ["34$a山田家"]);
+  assert.match(field("245")[0], /^10\$aA &amp; B\$f/);
+  assert.deepEqual(field("300"), ["  $a3 boxes", "  $a2 maps"]);
+  assert.deepEqual(field("650"), [" 0$aTowns$0http://example.org/t"]);
+  assert.deepEqual(field("852"), ["  $aHolder"]);
+  assert.equal(field("856").length, 1);
+  assert.deepEqual(field("535"), ["1 $aHolder X", "2 $aHolder Y"]);
+  assert.deepEqual(field("581"), ["  $aBook Article"]); // no line breaks in a subfield
+  for (const tag of ["520", "541", "544", "545", "546", "555", "583", "584", "651"]) assert.ok(field(tag).length, tag);
+  assert.doesNotMatch(xml, /Lower level/);
+  const tags = [...xml.matchAll(/<datafield tag="(\d+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tags, [...tags].sort());
 });
 
 const atomCsv = new URL("../../../samples/fixture/atom/records.csv", import.meta.url);
