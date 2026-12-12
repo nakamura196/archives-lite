@@ -34,7 +34,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, statSync, openSync, readSync, closeSync } from "node:fs";
 import { dirname, join, resolve, basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { csvToExport, decodeText, parseCsv, readSiteConfig, stringifyCsv, toTable, googleSheetsCsvUrl, exportToAspaceBulk } from "../packages/core/src/index.ts";
+import { csvToExport, decodeText, parseCsv, readSiteConfig, stringifyCsv, toTable, googleSheetsCsvUrl, exportToAspaceBulk, internalColumnIndexes } from "../packages/core/src/index.ts";
 import { readXlsx } from "./lib/xlsx.mjs";
 import { imageSize } from "./lib/image-size.mjs";
 
@@ -241,10 +241,19 @@ export async function buildFromCsv(argv) {
   mkdirSync(join(outDir, "download"), { recursive: true });
   for (const [kind, t] of Object.entries(tables)) {
     const keep = new Set(result.publicRows[kind]);
-    const rows = t.table.rows.filter((_, i) => keep.has(i));
+    let rows = t.table.rows.filter((_, i) => keep.has(i));
+    let header = t.table.header;
+    // location and container_barcode are internal: without publish_locations in site.yml the copy leaves them out.
+    if (kind === "records" && !site.publish_locations) {
+      const drop = new Set(internalColumnIndexes(header));
+      if (drop.size) {
+        header = header.filter((_, i) => !drop.has(i));
+        rows = rows.map((r) => r.filter((_, i) => !drop.has(i)));
+      }
+    }
     if (kind !== "records" && rows.length === 0) continue;
     const file = `download/${kind}.csv`;
-    writeFileSync(join(outDir, file), "﻿" + stringifyCsv([t.table.header, ...rows]));
+    writeFileSync(join(outDir, file), "﻿" + stringifyCsv([header, ...rows]));
     download[kind] = file;
   }
   data.download = download;

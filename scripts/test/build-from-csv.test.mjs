@@ -111,3 +111,20 @@ test("local images go beside export.json by default; --aspace-bulk writes the Ar
   assert.ok(text.startsWith("﻿ArchivesSpace field code"));
   assert.ok(text.includes("n_phystech"));
 });
+
+test("location and container_barcode stay out of export.json and the download copy unless publish_locations is set", async () => {
+  const src = tmp();
+  writeFileSync(join(src, "records.csv"), "id,level,title,container,Container_Barcode,LOCATION\nA,fonds,Fonds,Box 1,BC-SECRET,Shelf-SECRET\n");
+  const run = async (yml) => {
+    writeFileSync(join(src, "site.yml"), yml);
+    const out = tmp();
+    await build(src, out, tmp());
+    return { json: readFileSync(join(out, "export.json"), "utf8"), csv: readFileSync(join(out, "download", "records.csv"), "utf8") };
+  };
+  const off = await run("name: T\n");
+  assert.ok(!/SECRET/.test(off.json + off.csv), "no internal value in any output");
+  assert.ok(off.csv.includes("container") && off.csv.includes("Box 1"), "container is public");
+  assert.ok(!/barcode|location/i.test(off.csv), "the internal columns are not in the header");
+  const on = await run("name: T\npublish_locations: yes\n");
+  assert.ok(on.json.includes("Shelf-SECRET") && on.csv.includes("BC-SECRET"));
+});

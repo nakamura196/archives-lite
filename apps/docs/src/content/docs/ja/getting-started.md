@@ -53,7 +53,7 @@ npm run build:site
 python3 -m http.server 8000 --directory apps/public/dist
 ```
 
-「データ」のページ（`/data/`）に、書き出しの形式（EAD3、MARCXML、JSON、RiC-O）ごとの例へのリンクがあります。EAD3、MARCXML、RiC-O は、各記述のページの下からも取得できます。`samples/fixture` の見本は多くの項目が埋まっているので、どの項目がどこに入るかを確かめるのに向いています。
+「データ」のページ（`/data/`）に、書き出しの形式（EAD3、MARCXML、MODS、METS、JSON、RiC-O）ごとの例へのリンクがあります。EAD3、MARCXML、RiC-O（ファイルのある資料群は MODS と METS も）は、各記述のページの下からも取得できます。`samples/fixture` の見本は多くの項目が埋まっているので、どの項目がどこに入るかを確かめるのに向いています。
 
 ```
 SITE_DIR=samples/fixture npm run build:site

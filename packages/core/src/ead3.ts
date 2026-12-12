@@ -2,7 +2,7 @@
 // building a large finding aid inside a free-plan Worker would exceed its 10 ms CPU budget.
 
 import type { Agent, AgentRole, ArchivalRecord, Subject } from "./model.ts";
-import { childrenMap, extentList } from "./model.ts";
+import { childrenMap, containerList, extentList } from "./model.ts";
 
 export interface Ead3Input {
   records: ArchivalRecord[]; // the whole subtree, root included
@@ -55,10 +55,38 @@ function did(r: ArchivalRecord, indent: string): string {
     out += `${i}<unitdate${normal ? ` normal="${normal}"` : ""}>${escapeXml(label)}</unitdate>\n`;
   });
   for (const x of extentList(r.extent)) out += `${i}<physdesc>${escapeXml(x)}</physdesc>\n`;
+  if (r.abstract) out += `${i}<abstract>${escapeXml(r.abstract)}</abstract>\n`;
+  // EAD3 has physfacet and dimensions only inside <physdescstructured>, which needs a quantity and a unit type;
+  // free text goes in <physdesc> with a localtype instead.
+  if (r.dimensions) out += `${i}<physdesc localtype="dimensions">${escapeXml(r.dimensions)}</physdesc>\n`;
+  if (r.physical_facet) out += `${i}<physdesc localtype="physfacet">${escapeXml(r.physical_facet)}</physdesc>\n`;
+  if (r.material_specifics) out += `${i}<materialspec>${escapeXml(r.material_specifics)}</materialspec>\n`;
+  if (r.location) out += `${i}<physloc>${escapeXml(r.location)}</physloc>\n`;
+  out += containers(r, i);
   if (r.creator_note) out += `${i}<origination><name><part>${escapeXml(r.creator_note)}</part></name></origination>\n`;
   out += langmaterial(r, i);
   out += `${indent}</did>\n`;
   return out;
+}
+
+/**
+ * One <container> per part: ";" separates containers, "," the levels of one container ("Box 3, Folder 12" = folder 12
+ * in box 3). A localtype is given when the text starts with a plain English
+ * container word and a number ("Box 3", "Folder 12a": box, folder, reel, volume, ...); otherwise the text is
+ * given as it is. The n-th barcode of container_barcode becomes containerid of the first part of the n-th container.
+ */
+const CONTAINER_TYPES = new Set(["box", "folder", "file", "reel", "volume", "item", "case", "drawer", "envelope", "tube", "roll", "album", "carton", "package", "bundle", "map-case", "frame", "oversize", "shelf", "binder", "book"]);
+function containers(r: ArchivalRecord, indent: string): string {
+  const barcodes = containerList(r.container_barcode);
+  return containerList(r.container)
+    .flatMap((c, k) => c.split(/\s*[,、]\s*/).filter(Boolean).map((part, n) => ({ c: part, barcode: n === 0 ? barcodes[k] : undefined })))
+    .map(({ c, barcode }) => {
+      const m = /^([A-Za-z][A-Za-z-]*)\.?\s+\S/.exec(c);
+      const type = m && CONTAINER_TYPES.has(m[1].toLowerCase()) ? m[1].toLowerCase() : null;
+      const id = barcode ? ` containerid="${escapeXml(barcode)}"` : "";
+      return `${indent}<container${type ? ` localtype="${type}"` : ""}${id}>${escapeXml(c)}</container>\n`;
+    })
+    .join("");
 }
 
 /** ISAD(G) 3.4.3: ISO 639 codes as <language langcode>, the free text as a descriptive note. */
@@ -98,10 +126,14 @@ function descriptiveNotes(r: ArchivalRecord, indent: string, isRoot = false): st
     para("arrangement", r.arrangement, indent) +
     para("accessrestrict", r.access_conditions, indent) +
     para("userestrict", r.reproduction_conditions, indent) +
+    para("legalstatus", r.legal_status ?? null, indent) +
+    para("prefercite", r.preferred_citation ?? null, indent) +
     para("phystech", r.physical_characteristics ?? null, indent) +
     para("otherfindaid", r.finding_aids ?? null, indent) +
+    para("fileplan", r.file_plan ?? null, indent) +
     para("originalsloc", r.originals_location ?? null, indent) +
     para("altformavail", r.copies_location ?? null, indent) +
+    para("separatedmaterial", r.separated_material ?? null, indent) +
     para("relatedmaterial", r.related_materials ?? null, indent) +
     para("bibliography", r.publication_note ?? null, indent) +
     para("odd", r.notes, indent) +

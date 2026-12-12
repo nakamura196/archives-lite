@@ -67,6 +67,29 @@ export interface ArchivalRecord {
   rules_conventions?: string | null;
   /** 3.7.3 Date(s) of descriptions. */
   description_dates?: string | null;
+  // ArchivesSpace note types with no ISAD(G) number, and containers (docs/notes/crosswalk.md, 2026-12-11).
+  /** A short summary of the record (EAD abstract; ArchivesSpace "Abstract"). */
+  abstract?: string | null;
+  /** Dimensions (EAD physdesc, ArchivesSpace "Dimensions"). Free text. */
+  dimensions?: string | null;
+  /** Physical facet: material, technique, colour (EAD physdesc, ArchivesSpace "Physical Facet"). */
+  physical_facet?: string | null;
+  /** Material specific details, e.g. scale of maps (EAD materialspec). */
+  material_specifics?: string | null;
+  /** Legal status (EAD legalstatus). */
+  legal_status?: string | null;
+  /** Preferred citation (EAD prefercite). */
+  preferred_citation?: string | null;
+  /** Materials separated from the unit (EAD separatedmaterial). */
+  separated_material?: string | null;
+  /** File plan: the scheme by which files were arranged (EAD fileplan). */
+  file_plan?: string | null;
+  /** Containers (free text such as "Box 3, Folder 12"); ";" separates several containers. Public. */
+  container?: string | null;
+  /** Barcodes of the containers, ";"-separated in the order of `container`. Internal: left out of the build unless site.yml sets publish_locations. */
+  container_barcode?: string | null;
+  /** Where the material is kept (shelf, room). Internal: left out of the build unless site.yml sets publish_locations. */
+  location?: string | null;
   /** A place associated with the record (free text), for maps. */
   place?: string | null;
   /** WGS 84 decimal degrees, -90..90 and -180..180; both or neither. */
@@ -129,6 +152,29 @@ export const ISAD_EXTRA_FIELDS = [
   "description_dates",
 ] as const;
 export type IsadExtraField = (typeof ISAD_EXTRA_FIELDS)[number];
+
+/** Optional note fields that are not ISAD(G) elements (ArchivesSpace note types), plain text like the ISAD ones. */
+export const NOTE_EXTRA_FIELDS = [
+  "abstract",
+  "dimensions",
+  "physical_facet",
+  "material_specifics",
+  "legal_status",
+  "preferred_citation",
+  "separated_material",
+  "file_plan",
+] as const;
+export type NoteExtraField = (typeof NOTE_EXTRA_FIELDS)[number];
+
+/** Optional fields that locate the material. `container` is public; the other two are internal (see PUBLISH_LOCATIONS in csv/site.ts). */
+export const CONTAINER_FIELDS = ["container", "container_barcode", "location"] as const;
+/** The container fields that stay out of every public output unless site.yml sets `publish_locations`. */
+export const INTERNAL_FIELDS = ["container_barcode", "location"] as const;
+
+/** The containers of a record: the container text split at ";" (like extentList). */
+export function containerList(container: string | null | undefined): string[] {
+  return (container ?? "").split(";").map((s) => s.trim()).filter(Boolean);
+}
 
 export interface Agent {
   id: number;

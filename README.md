@@ -17,9 +17,10 @@ License: MIT (see `LICENSE`). Third-party notices: `THIRD_PARTY_NOTICES.md`.
 - Digital objects: files stored in R2, or external URLs (e.g. IIIF manifests)
 - Japanese-aware full-text search (SQLite FTS5 trigram: substring matches, order-sensitive)
 - EAD3 export, generated in the browser
+- Import from EAD 2002, EAD3 and MARCXML into the CSV folder (`npm run import:xml -- file.xml --out DIR`)
 - Import from JSON trees (`fixtures/sample.json` format, or archivebase `kurax-archival-hierarchy` exports)
 
-Deliberately left out: accessions, locations/containers, assessments, rights records, MARC import, background jobs, fine-grained permissions.
+Deliberately left out: accessions, shelf and container management (the CSV carries containers and locations as text), assessments, rights records, background jobs, fine-grained permissions.
 
 ## Layout
 
@@ -58,7 +59,8 @@ A record appears on the public site only if it and all its ancestors are publish
 Files are copied into the static build, so the public site needs no Worker and no public R2 bucket;
 the export removes copies of files that are no longer published.
 Search runs in the browser over `/search-index.json`; the query is kept in the fragment (`/search/#q=...`).
-Each collection is also published as EAD3 at `/ead/<id>.xml` and as one MARCXML record at `/marc/<id>.xml`.
+Each collection is also published as EAD3 at `/ead/<id>.xml` and as one MARCXML record at `/marc/<id>.xml`;
+a collection with files also has MODS at `/mods/<id>.xml` and METS at `/mets/<id>.xml`.
 
 ## Deployment (not done yet)
 

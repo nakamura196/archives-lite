@@ -6,11 +6,12 @@ import RecordItem from "../../../components/RecordItem.astro";
 import RecordBody from "../../../components/RecordBody.astro";
 import type { ArchivalRecord } from "@archives-lite/core";
 import { LEVEL_LABELS, label } from "@archives-lite/core";
-import { pageRecords, ancestors, children, hasOwnPage, filesOf, filesUnder, leafPages, hasManifest, manifestPath, externalManifestOf, isImage, fileUrl } from "../../../lib/data.ts";
+import { pageRecords, ancestors, children, hasOwnPage, filesOf, filesUnder, leafPages, hasManifest, manifestPath, externalManifestOf, isImage, fileUrl, digitalRootIds } from "../../../lib/data.ts";
 import Cite from "../../../components/Cite.astro";
 import Pager from "../../../components/Pager.astro";
 import { siblings } from "../../../lib/viz.ts";
 import { findingAidOn, findingAidPath } from "../../../lib/finding-aid.ts";
+import { inventoryOf, containersPath } from "../../../lib/containers.ts";
 import { lang, ui, recordPath, absoluteUrl, theme } from "../../../lib/site.ts";
 import { recordDescription, recordLd } from "../../../lib/seo.ts";
 import { CHILD_PAGE_SIZE, pageCount, pageParams, rangeText } from "../../../lib/paging.ts";
@@ -120,7 +121,7 @@ const href = (x: ArchivalRecord) => (hasOwnPage(x) ? withBase(recordPath(x.id)) 
   {n === 1 && <Cite record={r} trail={trail} />}
 
   {rootKids === 0 && rootFiles > 0 && <p class="actions"><a class="digital-link" href={withBase(`/digital/${root.id}/`)}>{ui.digital}<span class="ds-count">{rootFiles} 件</span></a></p>}
-  <p class="actions"><a href={withBase(`/ead/${rootId}.xml`)} download>{ui.ead3}</a>・<a href={withBase(`/marc/${rootId}.xml`)} download>{ui.marc}</a>・<a href={withBase(`/rico/${rootId}.ttl`)} download>{ui.rico}</a>（{trail[0]?.title ?? r.title} 全体）{findingAidOn && <>・<a href={withBase(findingAidPath(rootId))}>印刷用の目録</a></>}</p>
+  <p class="actions"><a href={withBase(`/ead/${rootId}.xml`)} download>{ui.ead3}</a>・<a href={withBase(`/marc/${rootId}.xml`)} download>{ui.marc}</a>・{digitalRootIds.has(rootId) && <><a href={withBase(`/mods/${rootId}.xml`)} download>{ui.mods}</a>・<a href={withBase(`/mets/${rootId}.xml`)} download>{ui.mets}</a>・</>}<a href={withBase(`/rico/${rootId}.ttl`)} download>{ui.rico}</a>（{trail[0]?.title ?? r.title} 全体）{findingAidOn && <>・<a href={withBase(findingAidPath(rootId))}>印刷用の目録</a></>}{inventoryOf.has(rootId) && <>・<a href={withBase(containersPath(rootId))}>{lang === "ja" ? "容器別一覧" : "Container inventory"}</a></>}</p>
   </div>
   </div>
   {rootKids > 0 && <script is:inline src={withBase("/tree.js")} defer></script>}

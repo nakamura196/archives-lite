@@ -5,7 +5,7 @@
 // and a creator note goes to 720 (uncontrolled name). Pure function, like toEad3.
 
 import type { Agent, AgentRole, ArchivalRecord, Subject } from "./model.ts";
-import { extentList } from "./model.ts";
+import { containerList, extentList } from "./model.ts";
 import { escapeXml, iso639b } from "./ead3.ts";
 
 export interface MarcInput {
@@ -90,16 +90,22 @@ export function toMarcXml(input: MarcInput): string {
   const dates = r.date_expression ?? [...new Set([r.date_begin, r.date_end])].filter(Boolean).join(" - ");
   df("245", `${creators.length ? 1 : 0}0`, ["a", r.title], ["f", dates]);
   for (const x of extentList(r.extent)) df("300", "  ", ["a", x]);
+  df("300", "  ", ["c", r.dimensions]);
+  df("340", "  ", ["a", r.physical_facet]);
   df("351", "  ", ["a", r.arrangement], ["c", r.level]);
 
-  for (const n of [r.notes, r.physical_characteristics, r.archivist_note, r.rules_conventions, r.description_dates]) df("500", "  ", ["a", n]);
+  for (const n of [r.notes, r.physical_characteristics, r.material_specifics, r.legal_status, r.file_plan, r.archivist_note, r.rules_conventions, r.description_dates]) df("500", "  ", ["a", n]);
+  for (const c of containerList(r.container)) df("500", "  ", ["a", `Container: ${c}`]);
   df("506", "  ", ["a", r.access_conditions]);
+  df("520", "3 ", ["a", r.abstract]);
   df("520", "2 ", ["a", r.scope_content]);
+  df("524", "  ", ["a", r.preferred_citation]);
   df("535", "1 ", ["a", r.originals_location]);
   df("535", "2 ", ["a", r.copies_location]);
   df("540", "  ", ["a", r.reproduction_conditions]);
   df("541", "1 ", ["a", r.acquisition_source]);
   df("544", "  ", ["n", r.related_materials]);
+  df("544", "0 ", ["a", r.separated_material]);
   df("545", "  ", ["a", r.admin_history]);
   df("546", "  ", ["a", r.language_note]);
   df("555", "0 ", ["a", r.finding_aids]);
@@ -113,7 +119,7 @@ export function toMarcXml(input: MarcInput): string {
     df("650", ` ${ind2}`, ["a", s.term], ["2", code], ["0", s.authority_uri]);
   }
   df("651", " 4", ["a", r.place]);
-  df("852", "  ", ["a", input.repositoryName ?? input.agencyName]);
+  df("852", "  ", ["a", input.repositoryName ?? input.agencyName], ["c", r.location]);
   df("856", "42", ["u", input.url], ["z", input.url && "Finding aid online"]);
 
   fields.sort((a, b) => a.tag.localeCompare(b.tag)); // stable: the order within a tag is kept

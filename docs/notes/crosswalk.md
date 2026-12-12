@@ -123,3 +123,104 @@ table is in the docs (data/crosswalk.md).
 - Checked: the 2 fixture and 4 demo collections validate against the Library of Congress MARC21slim.xsd; leader 24 and 008
   40 characters (the schema does not check the meaning of the codes).
 - Not checked: loading into a library system; kana readings (880) are not written.
+
+## 2026-12-11: containers, locations and the remaining EAD note types (CSV builds)
+
+What: three optional columns `container`, `container_barcode`, `location`, and eight optional note columns `abstract`,
+`dimensions`, `physical_facet`, `material_specifics`, `legal_status`, `preferred_citation`, `separated_material`,
+`file_plan` (all in `RECORD_OPTIONAL_COLUMNS`, absent when empty, like the ISAD extras; no D1/admin change). This
+supersedes the "Out of scope" paragraph above for the plain-text part: what a description may carry is the text of where
+the unit is boxed; container management (top containers, profiles, location records, instances) stays out of scope.
+
+Containers and locations
+- `container` is public. `location` and `container_barcode` are internal information in most archives, so they are read
+  but dropped in `csvToExport` unless site.yml has `publish_locations: yes` (default no). Dropping at that one place keeps
+  them out of export.json, `/json/<id>.json`, the search index (which uses only named fields anyway), EAD3, MARCXML, RiC-O
+  and the ArchivesSpace sheet, which all read export.json. One leak was outside: `download/records.csv` is the source
+  table's rows, not export.json. `build-from-csv.mjs` now removes the columns from that copy (`internalColumnIndexes`
+  matches any accepted spelling, including the AtoM names). A warning says how many values were left out.
+- Verified by grep: a fixture copy with `location`/`container_barcode` filled (values `SHELFSECRET-n`, `BCSECRET-n`)
+  built with `npm run build:site`: 128 files, no match in the site, `export.json` or `download/*.csv`; with
+  `publish_locations: yes` the values appear in EAD3, the record pages and the CSV copy.
+- Inventory: `/collections/<id>/containers/`, one page per collection that has a container (records listed under each
+  of their containers, `Intl.Collator` numeric order). One page is not paged; a collection of tens of thousands of boxed
+  records would give a large page (rejected for now: paging would need a rule on where a container is cut). Counted in
+  `estimatedFilesWithLeafPages` (+1 per such collection). Not in the sitemap.
+- EAD3: `<container>` and `<physloc>` in `<did>` (the `did` content is a free-order choice, so no order problem).
+  `localtype` is set only when the text starts with a known English container word and a number (`Box 3`, `Folder 12`);
+  `箱3` gets none (a Japanese word list would guess). The n-th barcode becomes `containerid` of the n-th container
+  (`container` has `containerid` and `localtype` in the XSD).
+- MARCXML: container as 500 `Container: ...`, location as 852 `$c`. RiC-O: container as a general description,
+  location as a history note on the description's instantiation (both only when present).
+- AtoM `physicalObjectName` / `physicalObjectLocation` are now read as `container` / `location` (a `|` list becomes
+  `;` / "; "); `physicalObjectType` stays ignored (no column for it). This reverses the earlier "ignored" decision
+  (list above) for two of the three columns, because the mapping is exact. They obey the same switch.
+- Rejected: one `publish_*` switch per column (the two columns are internal for the same reason); stripping at output
+  time in each generator (easy to miss one, as the download copy shows); writing `location` always but marking it
+  `audience="internal"` in EAD3 (the file is still public).
+
+Notes
+- Compared with ArchivesSpace's note types (multipart: accessrestrict, accruals, acqinfo, altformavail, appraisal,
+  arrangement, bibliography, bioghist, custodhist, dimensions, fileplan, index, legalstatus, odd, originalsloc,
+  otherfindaid, phystech, prefercite, processinfo, relatedmaterial, scopecontent, separatedmaterial, userestrict;
+  single part: abstract, langmaterial, materialspec, physdesc, physfacet, physloc). Already covered before today: all of
+  those except abstract, dimensions, fileplan, index, legalstatus, materialspec, physfacet, physloc, prefercite,
+  separatedmaterial. `physloc` is `location`; `index` is not covered (EAD3 `<index>` requires `<indexentry>` items, so
+  plain text would not validate; write such text in `notes`). `bibliography` stays the single `publication_note`.
+- EAD3 places: `abstract`, `materialspec` in `<did>`; `legalstatus`, `prefercite`, `fileplan`, `separatedmaterial` as
+  notes after the ISAD ones they sit next to. `physfacet` and `dimensions` exist in EAD3 only inside
+  `<physdescstructured>` (needs `quantity`, `unittype`, a type); free text cannot fill it, so both are
+  `<physdesc localtype="dimensions|physfacet">`, which validates.
+- The ArchivesSpace sheet gets `n_abstract`, `n_dimensions`, `n_physfacet`, `n_materialspec`, `n_legalstatus`,
+  `n_prefercite`, `n_separatedmaterial`, `n_fileplan`, `n_physloc` from these columns. The column names were taken from
+  the ArchivesSpace note type names and not checked against the v4.2.1 template file (not available here): to confirm
+  when the sheet is first tried against a running ArchivesSpace. Containers are not written to the sheet (the template's
+  container columns need top-container and location handling).
+- Checked: EAD3 of a fixture copy with every new column filled validates against the official EAD3 XSD
+  (SAA-SDT/EAD3 `ead3.xsd`, `xmllint --schema`), with and without `publish_locations`; the MARCXML validates against
+  the Library of Congress `MARC21slim.xsd`.
+- Not checked: that RiC-O terms used for the notes match what rico-converter does (not compared; the terms are in
+  the RiC-O 1.1 file, checked by `rico.test.ts`); Japanese container words in `localtype`.
+
+## 2026-12-11: MODS and METS
+
+What: `/mods/<collection id>.xml` (a modsCollection, MODS 3.8) and `/mets/<collection id>.xml` (METS 1.12.1), only for
+collections with at least one public file (`packages/core/src/mods.ts`, `mets.ts`; pages `mods/[id].xml.ts`,
+`mets/[id].xml.ts`). The element-by-element table is in the docs (data/crosswalk.md).
+
+- Source: ArchivesSpace `backend/app/exporters/serializers/mods.rb`, `mets.rb` and `models/mods.rb`, `models/mets.rb`
+  (main, read 2026-12-11). They export one digital object with its components; here the unit is a record of the
+  description that has files.
+- Different from ArchivesSpace on purpose: dates inside `originInfo` (it writes `dateCreated` directly under `mods`, which
+  the schema rejects); `accessCondition` types of the MODS registry ("restriction on access", "use and reproduction")
+  instead of `restrictionOnAccess`; relator code next to the role text; the parent as `relatedItem type="host"` (it nests
+  children as "constituent"); version 3.8 (it writes 3.4); METS with Dublin Core in the dmdSec (it uses MODS by default);
+  dmdSec only for records with files; no empty `amdSec`, no physical structMap; `SIZE` and `MIMETYPE` on every file.
+- Why Dublin Core in METS: the same records are in the MODS file with their full detail; a flat record keeps METS to about
+  two thirds of the MODS size on the NAJ sample (METS 24.1 MB, MODS 36.2 MB for the biggest collection, both before the cut). Rejected: MODS in METS (the same text twice); an option to
+  choose (one more setting to document and test, no request for it).
+- Rejected: one file for each record (Workers Assets takes 20,000 files per deployment, and a collection can have 18,000
+  records with files); one file for each collection without a limit.
+- A finding while checking: the first version wrote 36.2 MB of MODS for the biggest collection of the NAJ sample (18,760
+  records with files), over the 25 MiB limit of a Workers Assets file. A file above 20 MB is now cut in parts
+  (`<id>.xml`, `<id>-2.xml`, ...), each a complete modsCollection or METS with the levels above its records; the estimate
+  of the number of files counts the parts (`digitalExportFiles` in apps/public/src/lib/data.ts).
+- Also found: the estimate of files (`estimatedFilesWithLeafPages`) counted 3 files for each collection, but a collection has
+  four exports (EAD3, MARCXML, JSON, RiC-O) since MARCXML was added; it is 4 now, plus MODS and METS where there are files.
+- Checked: the fixture (1 collection with files, 1 without: no file for the second) and the NAJ sample (4 collections) validate
+  with xmllint against the Library of Congress mods-3-8.xsd and mets.xsd (with xlink.xsd). Largest file: 19,999,074 bytes
+  (MODS part 1 of the biggest collection; the whole would have been 35.7 MB). The DC inside METS is not validated: the schema
+  lets xmlData hold any content (processContents lax) and no DC schema is named.
+- Not checked: loading into a repository system (Islandora, Fedora, a METS viewer); roleTerm text of site-defined roles has no
+  authority; MODS dates that are not W3CDTF are written without `encoding`; the `typeOfResource` is guessed from MIME types
+  (or from the file extension for images and PDF).
+
+## 2026-12-11: after merging containers, the XML importer and MODS/METS
+
+- Correction to the container entry above: `;` now separates different containers and `,` the levels of one container
+  (`Box 3, Folder 12`). With `Box 3; Folder 12` the inventory put the "Folder 1" of every box under one heading.
+  EAD3 writes one `<container>` per level; the barcode goes on the first (outermost) level.
+- The importer's table points at the new columns (abstract, separated_material, preferred_citation, legal_status,
+  material_specifics, file_plan, dimensions, physical_facet, container, location) instead of `notes`. A container type
+  that repeats in one component starts a new container (`box 1, folder 2; box 3`).
+- MODS writes `preferred_citation` as a note of that type.

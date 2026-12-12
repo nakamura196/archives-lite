@@ -14,9 +14,12 @@ repository_code: EXL           # その機関の短いコード
 language: ja                   # en または ja（既定は ja）
 theme: ldas                    # ldas または aspace
 agent_kind: corporate          # agents.csv にない人物・団体の種類: person、corporate、family
+publish_locations: no          # yes: 内部の列 location と container_barcode も公開する（既定は no）
 roles:                         # records.csv の追加の役割の列と、その表示名
   photographer: "Photographer / 撮影者"
 ```
+
+`publish_locations` は、`records.csv` の `location` 列と `container_barcode` 列の扱いを決めます。`no`（既定）のときは、読み込みはしますが、ビルドが公開するどの出力からも外します。データファイル、Data ページで配る `records.csv` の写し、検索、JSON、EAD3・MARCXML・RiC-O です。`container` 列は、いつでも公開します。[CSV の列](../data/columns/)を参照してください。
 
 `roles` は、組み込みの `creator`、`subject`、`source` 以外の役割の列を宣言します。値は表示名で、英語と日本語を ` / ` で区切るか、日本語だけを書きます。単純な一覧（`- photographer`）でも書けます。`base` と `url` もありますが、GitHub Pages ではワークフローがアドレスを設定します。
 

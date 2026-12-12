@@ -28,7 +28,7 @@ colors:
   accent_hover: "#b5432f"
 ```
 
-**fields。** 使える名前は `identifier`、`date_expression`、`extent`、`creator_note`、`custodial_history`、`scope_content`、`arrangement`、`access_conditions`、`reproduction_conditions`、`notes` です。書かなかった項目は、記述のページのどこにも出ません。未知の名前があるとビルドが止まります。名前だけを書くと、標準の見出しのままです。
+**fields。** 使える名前は `identifier`、`date_expression`、`extent`、`creator_note`、`custodial_history`、`scope_content`、`arrangement`、`access_conditions`、`reproduction_conditions`、`notes` です。`records.csv` の任意の列（`admin_history`、`abstract`、`container` など）も使えます。書かなかった項目は、記述のページのどこにも出ません。未知の名前があるとビルドが止まります。名前だけを書くと、標準の見出しのままです。
 
 **nav。** この一覧がメニュー全体を置き換えます。組み込みの `/collections/`、`/agents/`、`/subjects/`、`/data/`、`/about/`、`/timeline/` には見出しは要りません。既定のメニューには、`/data/` と、About ページがあるときの `/about/` が入ります。`/timeline/` は、書いたときだけ出ます。それ以外のパス（外部のページなど）には、言語ごとの見出しが必要です。
 
@@ -44,6 +44,6 @@ About ページの Markdown ファイルです。最初の `# 見出し` がペ�
 
 ## Data ページ
 
-`/data/` は自動で作られます。件数と、組み立て時に作る集計（資料群ごとの記述・ファイルの数、年の範囲、日付の無い記述の数。記述のレベルごとの数。ISAD(G) の必須の 6 要素を書いた記述の数）、公開分の CSV へのリンク、項目の一覧、EAD3・MARCXML・JSON・RiC-O・IIIF・サイトマップへのリンクが出ます。ここに出すライセンスの文は、環境変数 `PUBLIC_DATA_LICENSE` で指定します。
+`/data/` は自動で作られます。件数と、組み立て時に作る集計（資料群ごとの記述・ファイルの数、年の範囲、日付の無い記述の数。記述のレベルごとの数。ISAD(G) の必須の 6 要素を書いた記述の数）、公開分の CSV へのリンク、項目の一覧、EAD3・MARCXML・MODS・METS・JSON・RiC-O・IIIF・サイトマップへのリンクが出ます。ここに出すライセンスの文は、環境変数 `PUBLIC_DATA_LICENSE` で指定します。
 
 `/json/<id>.json` は、プログラムでデータを読むためのファイルで、資料群ごとに 1 つです。`format`（`archives-lite-collection`）、`version`（1）、`generated`、`collection`（資料群の id）、`repository`、ツリーの順に並んだ `records` が入ります。各記述には、`records.csv` の項目のうち空でないもの、`parent_id`、`position`、`page`（その記述の頁のアドレス）が入ります。人物・団体（`role` 付き）、主題、ファイルがあれば、`agents`、`subjects`、`files` も入ります。静的なファイルなので、条件を付けて問い合わせることはできません。読み込んだ側で絞り込んでください。

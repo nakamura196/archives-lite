@@ -92,8 +92,35 @@ const oaiFiles = (() => {
   const get = process.env.OAI_RECORDS === "1" ? dcAll + roots.length : 0;
   return 5 + dc + ead + get; // identify, formats, sets, config.json, index.html
 })();
+/** One container inventory page (lib/containers.ts) per collection that has a record with a container. */
+const containerPages = roots.filter((r) => subtree(r.id).some((x) => x.container)).length;
+/** Collections with at least one public file: each gets a MODS and a METS file (/mods/<id>.xml, /mets/<id>.xml). */
+export const digitalRootIds = (() => {
+  const ids = new Set<number>();
+  for (const d of raw.digitalObjects) {
+    if (!d.r2_key && !(d.url && /^https?:\/\//i.test(d.url))) continue; // the rule of fileUrl
+    let r = recordById.get(d.record_id);
+    while (r?.parent_id != null) r = recordById.get(r.parent_id);
+    if (r) ids.add(r.id);
+  }
+  return ids;
+})();
+export const digitalRoots = roots.filter((r) => digitalRootIds.has(r.id));
+/** Files of MODS and METS: one each per collection, more for a collection past 20 MB (about 2.5 KB a record with files, 0.25 KB a file; see lib/digital-export.ts). */
+const digitalExportFiles = (() => {
+  const recs = new Map<number, number>();
+  for (const d of raw.digitalObjects) recs.set(d.record_id, (recs.get(d.record_id) ?? 0) + 1);
+  const bytes = new Map<number, number>();
+  for (const [rid, n] of recs) {
+    let r = recordById.get(rid);
+    while (r?.parent_id != null) r = recordById.get(r.parent_id);
+    if (r && digitalRootIds.has(r.id)) bytes.set(r.id, (bytes.get(r.id) ?? 0) + 2500 + 250 * n);
+  }
+  return 2 * [...bytes.values()].reduce((t, b) => t + Math.max(1, Math.ceil(b / 20_000_000)), 0);
+})();
+// Per collection: EAD3, MARCXML, JSON and RiC-O, and MODS and METS where there are files.
 export const estimatedFilesWithLeafPages =
-  findingAidFiles + oaiFiles + manifestCount + records.length + branchCount + agents.length + subjects.length + 3 * roots.length +
+  findingAidFiles + containerPages + oaiFiles + manifestCount + records.length + branchCount + agents.length + subjects.length + 4 * roots.length + digitalExportFiles +
   raw.digitalObjects.filter((d) => d.r2_key).length + linkedListPages +
   COLLECTION_SORTS * pageCount(roots.length, COLLECTION_PAGE_SIZE) +
   2 * (pageCount(agents.length, INDEX_PAGE_SIZE) + pageCount(subjects.length, INDEX_PAGE_SIZE)) + 4 + 200; // name and count order; /data/, /about/, /timeline/, /subjects/cloud/

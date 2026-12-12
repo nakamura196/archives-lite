@@ -28,7 +28,7 @@ colors:
   accent_hover: "#b5432f"
 ```
 
-**fields.** The known names are `identifier`, `date_expression`, `extent`, `creator_note`, `custodial_history`, `scope_content`, `arrangement`, `access_conditions`, `reproduction_conditions` and `notes`. A field you leave out is hidden everywhere on the record page. An unknown name stops the build. A bare name keeps the standard label.
+**fields.** The known names are `identifier`, `date_expression`, `extent`, `creator_note`, `custodial_history`, `scope_content`, `arrangement`, `access_conditions`, `reproduction_conditions` and `notes`. The optional columns of `records.csv` (for example `admin_history`, `abstract`, `container`) are known names too. A field you leave out is hidden everywhere on the record page. An unknown name stops the build. A bare name keeps the standard label.
 
 **nav.** This list replaces the whole menu. The built-in paths `/collections/`, `/agents/`, `/subjects/`, `/data/`, `/about/` and `/timeline/` need no label. `/data/` and `/about/` appear in the default menu only when they exist; `/timeline/` appears only if you list it. Any other path (an outside page, for example) needs a label for each language.
 
@@ -44,6 +44,6 @@ A Markdown file for the About page. The first `# heading` becomes the page title
 
 ## The Data page
 
-`/data/` is built automatically. It shows counts and build-time reports (by collection: records, files, year range and undated records; by level of description; and how many records fill each of the six essential ISAD(G) elements), links to the CSV files of the public rows, the list of fields, and links to the EAD3, MARCXML, JSON, RiC-O, IIIF and sitemap files. The licence text on it is set with the environment variable `PUBLIC_DATA_LICENSE`.
+`/data/` is built automatically. It shows counts and build-time reports (by collection: records, files, year range and undated records; by level of description; and how many records fill each of the six essential ISAD(G) elements), links to the CSV files of the public rows, the list of fields, and links to the EAD3, MARCXML, MODS, METS, JSON, RiC-O, IIIF and sitemap files. The licence text on it is set with the environment variable `PUBLIC_DATA_LICENSE`.
 
 `/json/<id>.json` has one collection per file, for programs that read the data. It holds `format` (`archives-lite-collection`), `version` (1), `generated`, `collection` (the collection's id), `repository`, and `records` in tree order. Each record has the fields of `records.csv` that are not empty, `parent_id`, `position`, `page` (the address of its page), and, when it has them, `agents` (with `role`), `subjects` and `files`. It is a static file, so it cannot be queried; filter it in your own program.

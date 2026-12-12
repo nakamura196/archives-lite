@@ -145,6 +145,9 @@ export function toRicoTurtle(input: RicoInput): string {
     n.add("rico:generalDescription", lit(r.copies_location)); // altformavail
     n.add("rico:generalDescription", lit(r.related_materials)); // relatedmaterial
     n.add("rico:generalDescription", lit(r.publication_note)); // bibliography
+    // Notes with no ISAD(G) number (docs/notes/crosswalk.md, 2026-12-11): all general descriptions, as the other notes without a closer property.
+    for (const t of [r.abstract, r.legal_status, r.preferred_citation, r.separated_material, r.file_plan]) n.add("rico:generalDescription", lit(t));
+    for (const c of (r.container ?? "").split(";").map((x) => x.trim()).filter(Boolean)) n.add("rico:generalDescription", lit(`Container: ${c}`));
     const langs = [...new Set((r.language ?? "").split(";").map((c) => c.trim()).filter(Boolean).map(iso639b))];
     const langProp = lv.cls === "Record" ? "rico:hasOrHadLanguage" : langs.length === 1 ? "rico:hasOrHadAllMembersWithLanguage" : "rico:hasOrHadSomeMembersWithLanguage";
     for (const c of langs) {
@@ -185,6 +188,10 @@ export function toRicoTurtle(input: RicoInput): string {
     i1.add("rico:history", lit(r.appraisal)); // appraisal
     i1.add("rico:history", lit(r.archivist_note)); // processinfo
     i1.add("rico:physicalCharacteristicsNote", lit(r.physical_characteristics));
+    i1.add("rico:physicalCharacteristicsNote", lit(r.physical_facet));
+    i1.add("rico:physicalCharacteristicsNote", lit(r.material_specifics));
+    i1.add("rico:instantiationExtent", lit(r.dimensions));
+    i1.add("rico:history", lit(r.location ? `Location: ${r.location}` : null)); // present only when site.yml publishes locations
     i1.add("rico:conditionsOfAccess", lit(r.access_conditions));
     i1.add("rico:conditionsOfUse", lit(r.reproduction_conditions));
     i1.add("rico:isOrWasInstantiationOf", rr(r.id));

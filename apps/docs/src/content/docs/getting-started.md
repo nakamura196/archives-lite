@@ -53,7 +53,7 @@ To look at the result, serve the folder and open `http://localhost:8000/`:
 python3 -m http.server 8000 --directory apps/public/dist
 ```
 
-The Data page (`/data/`) links to an example of every export: EAD3, MARCXML, JSON and RiC-O. The EAD3, MARCXML and RiC-O files are also linked at the foot of each record page. The sample in `samples/fixture` has most fields filled in, so it shows well what goes where:
+The Data page (`/data/`) links to an example of every export: EAD3, MARCXML, MODS, METS, JSON and RiC-O. The EAD3, MARCXML and RiC-O files (and MODS and METS, for collections with files) are also linked at the foot of each record page. The sample in `samples/fixture` has most fields filled in, so it shows well what goes where:
 
 ```
 SITE_DIR=samples/fixture npm run build:site

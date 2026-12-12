@@ -13,7 +13,7 @@ import {
   MULTI_SEPARATOR, NAME_OPTIONAL_COLUMNS, RECORD_FIELD_COLUMNS, RECORD_OPTIONAL_COLUMNS, RECORD_TAIL_COLUMNS, SUBJECT_COLUMNS,
   type ExportDigitalObject, type PublicExport,
 } from "./format.ts";
-import { ISAD_EXTRA_FIELDS } from "../model.ts";
+import { INTERNAL_FIELDS, ISAD_EXTRA_FIELDS, NOTE_EXTRA_FIELDS } from "../model.ts";
 
 export interface CsvInput {
   records: Table;
@@ -149,7 +149,7 @@ function atomValue(header: string, v: string): string {
   if (!ATOM_PIPE_LC.has(header) || !v.includes("|")) return v;
   if (header.startsWith("event") && header !== "eventactors") return v.split("|")[0];
   if (header === "generalnote" || header === "publicationnote" || header === "archivistnote") return v.split("|").map((x) => x.trim()).join("\n\n");
-  if (header === "placeaccesspoints") return v.split("|").map((x) => x.trim()).join("; ");
+  if (header === "placeaccesspoints" || header === "physicalobjectlocation") return v.split("|").map((x) => x.trim()).join("; ");
   return v.split("|").join(MULTI_SEPARATOR);
 }
 
@@ -237,6 +237,8 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
   const cell = (row: string[], name: string) => rc.get(row, name);
   const at = (i: number, row: string[], col: string) => `${rt.name} row ${rowNo(rt, i)}${cell(row, "id").trim() ? ` (id "${cell(row, "id").trim()}")` : ""}, column ${col}`;
   const hasCols = errors.length === 0;
+
+  const withheld: Record<(typeof INTERNAL_FIELDS)[number], number> = { container_barcode: 0, location: 0 };
 
   // ---- ids, parents, cycles
   const keyRow = new Map<string, number>();
@@ -362,10 +364,17 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
 
     // Optional ISAD(G) fields and the place: set only when the cell has a value.
     const extra: Partial<ArchivalRecord> = {};
-    for (const f of ISAD_EXTRA_FIELDS) {
+    for (const f of [...ISAD_EXTRA_FIELDS, ...NOTE_EXTRA_FIELDS, "container"] as const) {
       if (f === "language") continue;
       const v = text(cell(row, f));
       if (v) extra[f] = v;
+    }
+    // Internal fields: read, but left out of the export unless site.yml says publish_locations (default: no).
+    for (const f of INTERNAL_FIELDS) {
+      const v = text(cell(row, f));
+      if (!v) continue;
+      if (site.publish_locations) extra[f] = v;
+      else withheld[f]++;
     }
     const langRaw = cell(row, "language").trim();
     if (langRaw) {
@@ -415,6 +424,9 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
     });
   });
   const draftByKey = new Map(drafts.map((d) => [d.key, d]));
+  for (const f of INTERNAL_FIELDS) {
+    if (withheld[f]) warnings.push(`${rt.name}: column "${f}" has ${withheld[f]} value(s); they are left out of the site and its downloads (internal information). Set publish_locations: yes in site.yml to publish them`);
+  }
 
   // ---- files.csv: more files per record, with titles
   if (input.files) {
@@ -610,4 +622,17 @@ export function csvToExport(input: CsvInput, opts: ConvertOptions = {}): Convert
       files: publicFileRows,
     },
   };
+}
+
+/**
+ * Indexes of the columns of a records.csv header that hold internal information (`location`,
+ * `container_barcode`, under any accepted spelling). The build drops them from the downloadable copy of
+ * records.csv unless site.yml sets publish_locations.
+ */
+export function internalColumnIndexes(header: string[]): number[] {
+  const internal: readonly string[] = INTERNAL_FIELDS;
+  return header.flatMap((h, i) => {
+    const k = h.trim().toLowerCase();
+    return internal.includes(ATOM_ALIAS_LC[k] ?? COLUMN_ALIASES[k] ?? k) ? [i] : [];
+  });
 }

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import {
   parseCsv, stringifyCsv, toTable, decodeText, readSiteConfig, parseSimpleYaml, csvToExport, exportToCsv, assignIds, googleSheetsCsvUrl,
-  exportToAspaceBulk, toEad3, toMarcXml, RECORD_OPTIONAL_COLUMNS,
+  exportToAspaceBulk, toEad3, toMarcXml, toModsCollection, toModsCollections, toMets, toMetsParts, RECORD_OPTIONAL_COLUMNS,
 } from "../src/index.ts";
 import type { PublicExport, Table } from "../src/index.ts";
 
@@ -334,6 +334,74 @@ test("MARCXML describes the collection in one record", () => {
   assert.doesNotMatch(xml, /Lower level/);
   const tags = [...xml.matchAll(/<datafield tag="(\d+)"/g)].map((m) => m[1]);
   assert.deepEqual(tags, [...tags].sort());
+});
+
+function describedFixture() {
+  const d = csvToExport(fixtureInput(), { now: NOW }).data;
+  const root = { ...d.records.find((x) => x.identifier === "KASO")!, language: "ja", date_begin: "1930", date_end: "1940", date_expression: "1930-1940" };
+  const child = { ...root, id: root.id + 900, parent_id: root.id, level: "item" as const, identifier: "KASO-1", title: "Letter <1> & more", date_expression: null, date_begin: "1935-05", date_end: "1935-05", place: "Kaso", latitude: 35, longitude: 139, scope_content: "About a letter", access_conditions: "Open" };
+  const person = { id: 1, name: "Smith, John", kind: "person" as const, dates: "1900-1950", description: null, authority_uri: "http://example.org/a" };
+  const files = [
+    { title: "p1", mime: "image/jpeg", size: 1234, url: "https://example.org/files/a&b.jpg" },
+    { title: null, mime: "application/pdf", size: null, url: "https://example.org/files/c.pdf" },
+  ];
+  const described = [{
+    record: child, files, url: "https://example.org/records/1/", agents: [{ role: "creator" as const, agent: person }, { role: "subject" as const, agent: { ...person, id: 2, name: "Town", kind: "corporate" as const } }],
+    subjects: [{ id: 1, term: "Letters", scheme: "LCSH", authority_uri: null }],
+    parent: { title: root.title, identifier: root.identifier, url: "https://example.org/records/0/" },
+  }];
+  return { root, child, described };
+}
+
+test("MODS: one record for each described record, with names, dates and the host", () => {
+  const { described } = describedFixture();
+  const xml = toModsCollection({ records: described, agencyName: "Agency", repositoryName: "Holder" });
+  assert.equal([...xml.matchAll(/<mods /g)].length, 1);
+  assert.match(xml, /<mods version="3.8" ID="r\d+">/);
+  assert.match(xml, /<title>Letter &lt;1&gt; &amp; more<\/title>/);
+  assert.match(xml, /<name type="personal" valueURI="http:\/\/example.org\/a">\s*<namePart>Smith, John<\/namePart>\s*<namePart type="date">1900-1950<\/namePart>\s*<role>\s*<roleTerm type="text" authority="marcrelator">creator<\/roleTerm>\s*<roleTerm type="code" authority="marcrelator">cre<\/roleTerm>/);
+  assert.match(xml, /<subject>\s*<name type="corporate"[^>]*>/); // an agent with the role subject is a subject
+  assert.match(xml, /<dateCreated encoding="w3cdtf" keyDate="yes">1935-05<\/dateCreated>/); // one month, not a range
+  assert.match(xml, /<subject authority="lcsh">\s*<topic>Letters<\/topic>/);
+  assert.match(xml, /<coordinates>35, 139<\/coordinates>/);
+  assert.match(xml, /<accessCondition type="restriction on access">Open<\/accessCondition>/);
+  assert.match(xml, /<relatedItem type="host">[^]*<title>[^]*<\/title>[^]*<\/relatedItem>/);
+  assert.match(xml, /<typeOfResource>mixed material<\/typeOfResource>/); // an image and a PDF
+  assert.match(xml, /<url access="raw object" displayLabel="p1">https:\/\/example.org\/files\/a&amp;b.jpg<\/url>/);
+  assert.match(xml, /<physicalLocation>Holder<\/physicalLocation>/);
+});
+
+test("METS: files in fileSec, the hierarchy down to the records with files in structMap, valid IDs", () => {
+  const { root, child, described } = describedFixture();
+  const xml = toMets({ records: [root, child], rootId: root.id, described, agencyName: "Agency", url: "https://example.org/records/0/", generatedAt: NOW });
+  assert.equal([...xml.matchAll(/<dmdSec /g)].length, 1); // only the record with files
+  assert.match(xml, /<file ID="f\d+-1" MIMETYPE="image\/jpeg" SIZE="1234">/);
+  assert.match(xml, /<file ID="f\d+-2" MIMETYPE="application\/pdf">/); // no SIZE when unknown
+  assert.match(xml, /xlink:href="https:\/\/example.org\/files\/a&amp;b.jpg" xlink:title="p1"/);
+  assert.match(xml, /<div TYPE="item" LABEL="Letter &lt;1&gt; &amp; more" DMDID="dmd-r\d+">\s*<fptr FILEID="f\d+-1"\/>\s*<fptr FILEID="f\d+-2"\/>/);
+  assert.match(xml, /<dc:title>Letter &lt;1&gt; &amp; more<\/dc:title>/);
+  const ids = [...xml.matchAll(/ ID="([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(ids.every((i) => /^[A-Za-z_][\w.-]*$/.test(i)), ids.join());
+  assert.equal(new Set(ids).size, ids.length);
+  const fileIds = new Set([...xml.matchAll(/<file ID="([^"]*)"/g)].map((m) => m[1]));
+  for (const m of xml.matchAll(/FILEID="([^"]*)"/g)) assert.ok(fileIds.has(m[1]));
+});
+
+test("MODS and METS are cut in parts when a file would pass the size limit", () => {
+  const { root, child, described } = describedFixture();
+  const many = [1, 2, 3, 4].map((k) => ({ ...described[0], record: { ...child, id: child.id + k, identifier: `X-${k}` } }));
+  const ctx = { agencyName: "Agency" };
+  assert.equal(toModsCollections({ ...ctx, records: many }).length, 1);
+  const parts = toModsCollections({ ...ctx, records: many }, 4000);
+  assert.ok(parts.length > 1);
+  assert.equal(parts.join("").match(/<mods /g)!.length, 4); // every record once
+  assert.ok(parts.every((p) => p.startsWith("<?xml") && p.endsWith("</modsCollection>\n")));
+  const input = { records: [root, ...many.map((d) => d.record)], rootId: root.id, described: many, agencyName: "Agency" };
+  const mets = toMetsParts(input, 4000);
+  assert.ok(mets.length > 1);
+  assert.equal(mets.join("").match(/<file /g)!.length, 8);
+  assert.ok(mets.every((m) => /<structMap TYPE="logical"[^]*<div TYPE="collection|<div TYPE="fonds|<div TYPE="[a-z]+" LABEL="架空/.test(m)));
+  assert.equal(toMetsParts({ ...input, described: [] }).length, 1); // nothing to describe: still a file
 });
 
 const atomCsv = new URL("../../../samples/fixture/atom/records.csv", import.meta.url);

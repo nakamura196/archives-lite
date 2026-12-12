@@ -46,6 +46,24 @@ Other columns:
 | agent role `subject` | `controlaccess/persname` and similar | `nameAccessPoints` |
 | `place`, `latitude`, `longitude` | `controlaccess/geogname`, with the coordinates in WGS84 | `placeAccessPoints` (the coordinates are not read) |
 | `published` | only published rows are written | `publicationStatus` |
+| `container` (several: `;`) | `did/container` (`localtype` from `Box 3`, `Folder 12` and the like) | `physicalObjectName` |
+| `container_barcode` | `containerid` of that container (only with `publish_locations`) | not read |
+| `location` | `did/physloc` (only with `publish_locations`) | `physicalObjectLocation` |
+
+Notes without an ISAD(G) number (plain text, and the ArchivesSpace note type they match):
+
+| Column | EAD3 | ArchivesSpace |
+|---|---|---|
+| `abstract` | `did/abstract` | Abstract |
+| `dimensions` | `did/physdesc` with `localtype="dimensions"` | Dimensions |
+| `physical_facet` | `did/physdesc` with `localtype="physfacet"` | Physical Facet |
+| `material_specifics` | `did/materialspec` | Material Specific Details |
+| `legal_status` | `legalstatus` | Legal Status |
+| `preferred_citation` | `prefercite` | Preferred Citation |
+| `separated_material` | `separatedmaterial` | Separated Materials |
+| `file_plan` | `fileplan` | File Plan |
+
+EAD3 has `physfacet` and `dimensions` only inside a structured physical description (`physdescstructured`), which needs a quantity and a unit. Free text cannot fill that, so both are written as `physdesc` with a `localtype`. `index` (an index with entries) is not carried.
 
 ## EAD3
 
@@ -61,15 +79,20 @@ The site writes EAD3 for each collection, and the files validate against the EAD
 | `title`, `date` | 245 `$a`, `$f` |
 | `date_begin`, `date_end`, `language` | 008; 041 for the language |
 | `extent` | 300, one for each extent |
+| `dimensions` | 300 `$c` |
+| `physical_facet` | 340 |
 | `level`, `arrangement` | 351 |
 | `creator` | 100 or 110 for the first, 700 or 710 for the others |
 | `creator_note` | 720 |
-| `notes`, `physical_characteristics`, `archivist_note`, `rules_conventions`, `description_dates` | 500 |
+| `notes`, `physical_characteristics`, `material_specifics`, `legal_status`, `file_plan`, `archivist_note`, `rules_conventions`, `description_dates` | 500 |
+| `container` | 500, as `Container: Box 3` |
 | `access_conditions`, `reproduction_conditions` | 506, 540 |
-| `scope_content` | 520 |
+| `abstract`, `scope_content` | 520 (`abstract` first, with the first indicator 3) |
+| `preferred_citation` | 524 |
 | `originals_location`, `copies_location` | 535 |
 | `acquisition_source`, `custodial_history` | 541, 561 |
-| `related_materials`, `admin_history` | 544, 545 |
+| `separated_material`, `related_materials`, `admin_history` | 544, 544, 545 |
+| `location` (only with `publish_locations`) | 852 `$c` |
 | `language_note`, `finding_aids`, `publication_note` | 546, 555, 581 |
 | `appraisal`, `accruals` | 583, 584 |
 | agent role `subject`, `subjects`, `place` | 600 or 610, 650, 651 |
@@ -78,6 +101,34 @@ The site writes EAD3 for each collection, and the files validate against the EAD
 - Only the top-level record is written. The lower levels, and the people and subjects linked only to them, are not in the file. Use EAD3 for those.
 - Text is written as it is. No punctuation is added to names or titles. A personal name with a comma is marked as surname first.
 - The country of publication (008) is "unknown", and coordinates are not written.
+
+## MODS and METS
+
+For the files (digital objects) of a collection, the site writes two more files: `/mods/<id>.xml` and `/mets/<id>.xml`. They exist only for collections that have at least one public file. ArchivesSpace also exports MODS and METS for digital objects, and the choice of fields follows its exporters. Both files validate against the schemas of the Library of Congress (MODS 3.8, METS 1.12.1).
+
+**MODS.** A `modsCollection` with one `mods` record for each record that has files. The record's own page and files are in `location`.
+
+| Column | MODS element |
+|---|---|
+| `title` | `titleInfo/title` |
+| `creator` and other agents | `name` (`namePart`, `role` with the MARC relator code); role `subject` goes to `subject/name` |
+| `creator_note` | a `name` with role creator |
+| `date`, `date_begin`, `date_end` | `originInfo/dateCreated`, normalised dates with `encoding="w3cdtf"` |
+| `extent`, `physical_characteristics`, the file types | `physicalDescription` |
+| `language` | `language/languageTerm` (ISO 639-2) |
+| `scope_content` | `abstract` |
+| `access_conditions`, `reproduction_conditions` | `accessCondition` (`restriction on access`, `use and reproduction`) |
+| `notes`, `admin_history`, `custodial_history`, `acquisition_source`, `arrangement`, `appraisal`, `accruals`, `finding_aids`, `originals_location`, `copies_location`, `related_materials`, `publication_note`, `language_note` | `note` |
+| `subjects`, `place` | `subject/topic`, `subject/geographic` (with the coordinates in `cartographics`) |
+| `identifier` | `identifier` |
+| the record above | `relatedItem type="host"` |
+| `archivist_note`, `rules_conventions`, `description_dates` | `recordInfo` |
+
+**METS.** One file for the collection: a `dmdSec` with Dublin Core for each record that has files, a `fileSec` with every file (`xlink:href` is an absolute address, with `MIMETYPE` and `SIZE` when known), and a logical `structMap` of the hierarchy down to the records with files.
+
+- Differences from ArchivesSpace: dates are inside `originInfo` (ArchivesSpace writes them directly under `mods`); the access conditions use the type names of the MODS registry; the parent is `relatedItem type="host"` (ArchivesSpace nests the children as `constituent`); METS holds Dublin Core, not MODS, because it is smaller (about two thirds of the MODS on a large sample) and the MODS of the same records is in the other file; levels above the records with files are labelled in `structMap` and have no `dmdSec`; there is no empty `amdSec` and no physical `structMap`.
+- One file for a whole collection, not one for each record: Cloudflare takes 20,000 files for a site. A collection that would make a file over 20 MB is cut in parts: `/mods/<id>.xml`, `/mods/<id>-2.xml` and so on (the same for METS). Each part is a complete file; each record is in one part.
+- Only public records and files are written, as everywhere on the site.
 
 ## ArchivesSpace
 
@@ -96,10 +147,11 @@ Things to know:
 
 - The spreadsheet adds records **under a resource that already exists** in ArchivesSpace. The collection's own record is not a row. Create the resource first. Its own description (for example the notes of the fonds) is not transferred.
 - A second heading row in plain words is added, as in the ArchivesSpace template.
+- The note types `abstract`, `dimensions`, `physical_facet`, `material_specifics`, `legal_status`, `preferred_citation`, `separated_material` and `file_plan` are written to the matching note columns. `location` (only with `publish_locations`) goes to the Physical Location note.
 - ArchivesSpace has one note column of each type per row. So `creator_note` and `notes` share one note, and `archivist_note`, `rules_conventions` and `description_dates` share one note. A role you defined yourself (for example `photographer`) is written as a creator. The build prints how many rows were affected.
 - Coordinates are not carried. The place is written as a geographic subject.
 - An extent such as `3 箱` becomes the number 3 with the type 箱. ArchivesSpace accepts a new type only if its list can be edited. Other extent text goes into a physical-description note.
-- Digital objects, containers (boxes and shelves) and accessions are not written.
+- Digital objects, containers (top containers and instances) and accessions are not written. `container` is not carried to the spreadsheet.
 - Rows with more people or subjects than the template has columns for get extra columns. Subjects beyond 10 in one row are left out, and the build says how many.
 - The file has not yet been tried against a running ArchivesSpace. Try a small collection first.
 - Reading a spreadsheet from ArchivesSpace back into CSV is not available. To bring data from ArchivesSpace, see [Importing from ArchivesSpace](../../aspace-import/).
@@ -111,7 +163,7 @@ The column names of AtoM's own CSV for archival descriptions are accepted in `re
 - A `|` between several values becomes `;`. In `generalNote`, `publicationNote` and `archivistNote` it becomes a new paragraph.
 - Only the first date event is read. A date such as `2016-00-00` becomes `2016`. Every `eventActors` name is read as a creator.
 - `NULL` is read as empty. `publicationStatus` of Draft means not published.
-- Some AtoM columns are accepted but ignored, with one warning: for example `qubitParentSlug`, `accessionNumber`, `repository`, `script`, `genreAccessPoints`, `physicalObjectName`, `eventTypes`, `culture`.
+- Some AtoM columns are accepted but ignored, with one warning: for example `qubitParentSlug`, `accessionNumber`, `repository`, `script`, `genreAccessPoints`, `physicalObjectType`, `eventTypes`, `culture`. `physicalObjectName` and `physicalObjectLocation` are read as `container` and `location` (see the table above); several values separated by `|` become `;` in `container`.
 - AtoM's other templates (RAD, DACS) and its authority-record and accession CSVs are not covered.
 
 ## Language codes
@@ -120,4 +172,4 @@ The column names of AtoM's own CSV for archival descriptions are accepted in `re
 
 ## Not covered on purpose
 
-Physical locations, containers, accessions, collection-management events and user accounts are not part of the description. They change every day inside the system of the holding institution. The reference code (3.1.1) and the source (3.2.4) are the link back to that system.
+The structure of ArchivesSpace's container management (top containers, container profiles, location records, instances), accessions, collection-management events and user accounts are not part of the description. They change every day inside the system of the holding institution. The reference code (3.1.1) and the source (3.2.4) are the link back to that system. What the description carries is the plain text of where the unit is boxed (`container`, with barcode and location as internal columns).

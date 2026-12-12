@@ -1,7 +1,7 @@
 // The internal build file of the public site (apps/public/data/export.json) and the CSV columns
 // that describe the same data. The CSV is the user format; export.json is what apps/public reads.
 
-import { ISAD_EXTRA_FIELDS, type Agent, type ArchivalRecord, type DigitalObject, type Repository, type Subject } from "../model.ts";
+import { CONTAINER_FIELDS, ISAD_EXTRA_FIELDS, NOTE_EXTRA_FIELDS, type Agent, type ArchivalRecord, type DigitalObject, type Repository, type Subject } from "../model.ts";
 
 /**
  * A file of a record, as in export.json. The optional fields below are additions for CSV-built sites;
@@ -71,7 +71,7 @@ export const RECORD_FIELD_COLUMNS = [
  * Optional record columns: the ISAD(G) elements not in the list above, then a place for maps.
  * They go after `notes` (before the role columns) and exportToCsv writes only those that hold a value.
  */
-export const RECORD_OPTIONAL_COLUMNS = [...ISAD_EXTRA_FIELDS, "place", "latitude", "longitude"] as const;
+export const RECORD_OPTIONAL_COLUMNS = [...ISAD_EXTRA_FIELDS, ...NOTE_EXTRA_FIELDS, ...CONTAINER_FIELDS, "place", "latitude", "longitude"] as const;
 /** Columns after the agent role columns. */
 export const RECORD_TAIL_COLUMNS = ["subjects", "image", "iiif_info", "iiif_manifest", "published"] as const;
 /** Other spellings accepted in headers. */
@@ -89,6 +89,14 @@ export const COLUMN_ALIASES: Record<string, string> = {
   physical_characteristics_note: "physical_characteristics",
   related_units: "related_materials",
   rules: "rules_conventions",
+  physfacet: "physical_facet",
+  materialspec: "material_specifics",
+  legalstatus: "legal_status",
+  prefercite: "preferred_citation",
+  separatedmaterial: "separated_material",
+  fileplan: "file_plan",
+  containers: "container",
+  barcode: "container_barcode",
   lat: "latitude",
   lon: "longitude",
   lng: "longitude",
@@ -133,11 +141,13 @@ export const ATOM_ALIASES: Record<string, string> = {
   digitalObjectURI: "image",
   digitalObjectPath: "image",
   publicationStatus: "published",
+  physicalObjectName: "container", // AtoM physical storage: the name is the container
+  physicalObjectLocation: "location",
 };
 /** AtoM columns whose values are "|"-separated lists. Events: only the first event is read. */
 export const ATOM_PIPE_COLUMNS = new Set([
   "eventActors", "subjectAccessPoints", "placeAccessPoints", "nameAccessPoints", "digitalObjectURI", "digitalObjectPath",
-  "generalNote", "publicationNote", "archivistNote", "eventDates", "eventStartDates", "eventEndDates", "language",
+  "generalNote", "publicationNote", "archivistNote", "physicalObjectName", "physicalObjectLocation", "eventDates", "eventStartDates", "eventEndDates", "language",
 ]);
 /** Canonical columns that may be filled from two AtoM columns at once (values are joined). */
 export const MERGEABLE_COLUMNS = new Set(["image", "archivist_note"]);
@@ -145,7 +155,7 @@ export const MERGEABLE_COLUMNS = new Set(["image", "archivist_note"]);
 export const ATOM_IGNORED_COLUMNS = new Set([
   "qubitParentSlug", "accessionNumber", "repository", "script", "genreAccessPoints", "descriptionIdentifier",
   "institutionIdentifier", "descriptionStatus", "levelOfDetail", "languageOfDescription", "scriptOfDescription",
-  "physicalObjectName", "physicalObjectLocation", "physicalObjectType", "alternativeIdentifiers",
+  "physicalObjectType", "alternativeIdentifiers",
   "alternativeIdentifierLabels", "eventTypes", "eventActorHistories", "culture",
 ]);
 export const AGENT_COLUMNS = ["id", "name", "kind", "dates", "description", "authority_uri"] as const;

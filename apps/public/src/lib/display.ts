@@ -15,17 +15,21 @@ export type FieldName =
   // Optional ISAD(G) elements of CSV-built sites; shown only when the record has a value.
   | "admin_history" | "acquisition_source" | "appraisal" | "accruals" | "language" | "language_note"
   | "physical_characteristics" | "finding_aids" | "originals_location" | "copies_location" | "related_materials"
-  | "publication_note" | "place" | "archivist_note" | "rules_conventions" | "description_dates";
+  | "publication_note" | "place" | "archivist_note" | "rules_conventions" | "description_dates"
+  // Optional notes with no ISAD(G) number, and the public container field (location and barcode never reach the page unless site.yml publishes them).
+  | "abstract" | "dimensions" | "physical_facet" | "material_specifics" | "legal_status" | "preferred_citation"
+  | "separated_material" | "file_plan" | "container" | "container_barcode" | "location";
 
 /**
  * Order of the record fields (ISAD(G) order). The fields after the first ten are empty in a D1 export,
  * and empty fields are not shown, so a page without them looks as before.
  */
 export const DEFAULT_FIELDS: readonly FieldName[] = [
-  "identifier", "date_expression", "extent", "creator_note", "admin_history", "custodial_history", "acquisition_source",
-  "scope_content", "appraisal", "accruals", "arrangement", "access_conditions", "reproduction_conditions",
-  "language", "language_note", "physical_characteristics", "finding_aids",
-  "originals_location", "copies_location", "related_materials", "publication_note", "place",
+  "identifier", "date_expression", "extent", "dimensions", "physical_facet", "container", "container_barcode", "location",
+  "creator_note", "admin_history", "custodial_history", "acquisition_source",
+  "abstract", "scope_content", "appraisal", "accruals", "arrangement", "access_conditions", "reproduction_conditions", "legal_status",
+  "preferred_citation", "language", "language_note", "physical_characteristics", "material_specifics", "finding_aids", "file_plan",
+  "originals_location", "copies_location", "separated_material", "related_materials", "publication_note", "place",
   "notes", "archivist_note", "rules_conventions", "description_dates",
 ];
 
@@ -40,6 +44,9 @@ export function fieldText(name: string, value: unknown): string {
         return c;
       }
     }).join(lang === "ja" ? "、" : ", ");
+  }
+  if ((name === "container" || name === "container_barcode") && typeof value === "string") {
+    return value.split(";").map((c) => c.trim()).filter(Boolean).join(lang === "ja" ? "、" : "; ");
   }
   return value == null ? "" : String(value);
 }

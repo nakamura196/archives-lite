@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE ead PUBLIC "+//ISBN 1-931666-00-8//DTD ead.dtd (Encoded Archival Description (EAD) Version 2002)//EN" "ead.dtd">
+<ead xmlns="urn:isbn:1-931666-22-9" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <eadheader>
+    <eadid>fictional-ead2002</eadid>
+    <filedesc><titlestmt><titleproper>Finding aid for the Example Town Papers (fictional)</titleproper></titlestmt></filedesc>
+  </eadheader>
+  <archdesc level="collection">
+    <did>
+      <repository><corpname>Example Town Archive (fictional)</corpname></repository>
+      <unitid>ETP</unitid>
+      <unittitle>Example Town <emph render="italic">Council</emph> Papers</unittitle>
+      <unitdate normal="1920/1955" type="inclusive">1920-1955</unitdate>
+      <unitdate normal="1940/1945" type="bulk">1940-1945</unitdate>
+      <physdesc><extent>3 boxes</extent><extent>1 oversize folder</extent><dimensions>30 cm</dimensions></physdesc>
+      <origination label="creator"><corpname source="lcnaf" authfilenumber="http://example.org/auth/etc">Example Town Council</corpname></origination>
+      <origination label="source"><persname>Doe, Jane, 1900-1980</persname></origination>
+      <langmaterial><language langcode="eng">English</language><language langcode="fre">French</language></langmaterial>
+      <abstract>Minutes and letters of a fictional town council.</abstract>
+      <physloc>Stack 7</physloc>
+    </did>
+    <bioghist><head>History</head><p>The council met from 1920.</p><p>It was merged in 1955.</p></bioghist>
+    <scopecontent><p>Minutes, <emph>letters</emph> and plans.</p><list><item>Minutes</item><item>Letters</item></list></scopecontent>
+    <accessrestrict><p>Open.</p></accessrestrict>
+    <userestrict><p>Cite as given.</p></userestrict>
+    <prefercite><p>Example Town Papers, Example Town Archive.</p></prefercite>
+    <processinfo><p>Processed in 2026.</p></processinfo>
+    <index><indexentry><corpname>Example</corpname></indexentry></index>
+    <controlaccess>
+      <subject source="lcsh">Municipal government</subject>
+      <genreform>Minutes</genreform>
+      <geogname>Example Town<geographiccoordinates>35.5,139.5</geographiccoordinates></geogname>
+      <persname role="photographer">Roe, Richard</persname>
+      <corpname>Example Library</corpname>
+    </controlaccess>
+    <dsc>
+      <c01 level="series" id="s1">
+        <did><unitid>ETP-1</unitid><unittitle>Minutes</unittitle><unitdate normal="1920/1930">1920-1930</unitdate></did>
+        <scopecontent><p>Bound minutes.</p></scopecontent>
+        <c02 level="file">
+          <did>
+            <container type="box">1</container><container type="folder">1</container>
+            <unittitle>Minutes, <unitdate normal="1920">1920</unitdate></unittitle>
+            <dao xlink:href="http://example.org/img/minutes1920.jpg" xlink:title="First page"/>
+          </did>
+        </c02>
+        <c02 level="item">
+          <did><unitid>ETP-1-2</unitid><unittitle>Minute book</unittitle><unitdate normal="19210101/19211231">1921</unitdate><unitdate>1922; 1923</unitdate></did>
+          <odd><p>Water damage.</p></odd>
+          <daogrp><daodesc><p>Scan</p></daodesc><daoloc xlink:href="http://example.org/iiif/abc/info.json"/></daogrp>
+        </c02>
+      </c01>
+      <c01 level="recordgrp"><did><unitid>ETP-2</unitid><unittitle>Maps</unittitle><unitdate>undated</unitdate></did>
+        <c02 level="otherlevel" otherlevel="Folder"><did><unittitle>Map of the town</unittitle></did></c02>
+        <c02 level="class"><did><unittitle>Plans</unittitle></did></c02>
+      </c01>
+      <c01 level="file" audience="internal"><did><unitid>ETP-3</unitid><unitdate normal="1950">1950</unitdate></did><weirdnote><p>x</p></weirdnote></c01>
+    </dsc>
+  </archdesc>
+</ead>

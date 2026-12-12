@@ -14,9 +14,12 @@ repository_code: EXL           # short code of that institution
 language: en                   # en or ja (default ja)
 theme: ldas                    # ldas or aspace
 agent_kind: corporate          # kind of an agent missing from agents.csv: person, corporate or family
+publish_locations: no          # yes: also publish the internal columns location and container_barcode (default no)
 roles:                         # extra agent columns of records.csv, with display labels
   photographer: "Photographer / 撮影者"
 ```
+
+`publish_locations` decides what happens to the `location` and `container_barcode` columns of `records.csv`. With `no` (the default) they are read but left out of everything the build publishes: the data file, the downloadable copy of `records.csv`, search, the JSON and EAD3/MARCXML/RiC-O files. The `container` column is always public. See [CSV columns](../data/columns/).
 
 `roles` declares agent columns besides the built-in `creator`, `subject` and `source`. A value is the label, in English and Japanese separated by ` / `, or only Japanese; a plain list (`- photographer`) is also accepted. `base` and `url` also exist, but on GitHub Pages the workflow sets the address for you.
 

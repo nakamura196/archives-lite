@@ -66,14 +66,14 @@ The last column says why each feature is missing.
 
 | Feature | ArchivesSpace | %%PRODUCT%% | Why missing |
 |---|---|---|---|
-| Physical locations and containers (boxes, shelves, barcodes) | Yes | No | Not built yet |
-| Accessions | Yes | No | Not built yet |
-| Full set of EAD notes | About 30 types | 7 note fields and 15 ISAD(G) fields in CSV; the editor has the 7 only | Not built yet (the rest) |
+| Physical locations and containers (boxes, shelves, barcodes) | Managed as records of their own | As text in the CSV, with a list by container for each collection. Shelf locations and barcodes are left out of the site unless you turn them on. No shelf records, no space calculation | Not built yet (the rest) |
+| Accessions | Yes | No | Editing side (a private spreadsheet; accession records can hold donor names and valuations, so keep them out of a public repository) |
+| Full set of EAD notes | About 30 types | In CSV, every type except the structured index and the structured bibliography; the editor has 7 only | Not built yet (the rest) |
 | Merging duplicate agents or subjects | Yes, in the staff interface | The build warns about likely duplicates | Editing side (fix the names in the spreadsheet) |
-| Import formats (EAD, MARC and others) | Many | CSV only | Not built yet |
-| Export formats | EAD, MARC, METS, MODS, Dublin Core and others | EAD3, MARCXML (one record per collection), Dublin Core (OAI-PMH), IIIF, RiC-O (experimental) | Not built yet (METS, MODS and others) |
+| Import formats (EAD, MARC and others) | Many | CSV, and EAD 2002, EAD3 and MARCXML through a converter (`npm run import:xml`) that writes the CSV | Not built yet (the rest) |
+| Export formats | EAD, MARC, METS, MODS, Dublin Core and others | EAD3, MARCXML (one record per collection), MODS and METS (collections with files), Dublin Core (OAI-PMH), IIIF, RiC-O (experimental) | Not built yet (EAD 2002, EAC-CPF and others) |
 | Reports | On demand, in the staff interface | On the Data page, made at build time: counts by collection and by level of description, and how many records fill each of the six essential ISAD(G) elements. Printable finding aid | Static site (on demand reports) |
-| Public API with queries | Yes | Static files only (EAD3, MARCXML, JSON, RiC-O, IIIF, search index) | Static site |
+| Public API with queries | Yes | Static files only (EAD3, MARCXML, MODS, METS, JSON, RiC-O, IIIF, search index) | Static site |
 | Editing together, protection against overwriting | Yes | No | Editing side (Google Sheets) |
 | Edit history | Yes | No | Editing side (git or the spreadsheet's version history) |
 | Roles and permissions per user | Yes | No | Editing side (sharing settings of the sheet, GitHub permissions) |

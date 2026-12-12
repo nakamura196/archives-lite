@@ -81,7 +81,7 @@ function build() {
     label(LEVEL_LABELS, r.level, lang),
     r.date_expression ?? "",
     [
-      r.creator_note, r.scope_content, r.notes, r.extent,
+      r.creator_note, r.scope_content, r.notes, r.extent, r.container,
       ...agentsOf(r.id).map((x) => x.agent.name),
       ...subjectsOf(r.id).map((s) => s.term),
     ].filter(Boolean).join("\n"),

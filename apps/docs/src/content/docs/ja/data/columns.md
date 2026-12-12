@@ -5,7 +5,7 @@ description: records.csv と、任意の agents.csv・subjects.csv・files.csv �
 
 `records.csv` には見出しの行があります。1 行が 1 件の記述です。**行の順番が、同じ親の下での並び順になります。** 列は、編集アプリで編集できる項目をすべて含みます。編集アプリを経由しても項目が失われません。
 
-列として必要なのは `id` と `title` だけです。どの行にも `level` が必要です。`admin_history` から `longitude` までの列は任意です。セルが空なら、ページには何も出ません。1 つのセルに複数の値を入れるときは `;` で区切ります。
+列として必要なのは `id` と `title` だけです。どの行にも `level` が必要です。`admin_history` から `longitude` までの列は任意です。ISAD(G) に番号のない注記の列と、容器の列も、`description_dates` の後に並べていて、任意です。セルが空なら、ページには何も出ません。1 つのセルに複数の値を入れるときは `;` で区切ります。
 
 ## records.csv
 
@@ -41,6 +41,17 @@ description: records.csv と、任意の agents.csv・subjects.csv・files.csv �
 | `archivist_note` | アーキビストの注記（3.7.1）。 |
 | `rules_conventions` | 使った規則・慣行（3.7.2）。 |
 | `description_dates` | 記述を作成した日付（3.7.3）。 |
+| `abstract` | 資料の短い要旨（EAD の `abstract`）。 |
+| `dimensions` | 寸法。文字で書きます（`30 × 20 cm`）。 |
+| `physical_facet` | 材質・技法・色など（`紙本墨書`）。 |
+| `material_specifics` | 資料の種類ごとの特記事項。たとえば地図の縮尺です（EAD の `materialspec`）。 |
+| `legal_status` | 資料の法的な地位（EAD の `legalstatus`）。 |
+| `preferred_citation` | 引用するときの書き方（EAD の `prefercite`）。 |
+| `separated_material` | この記述から分けた資料と、その今の所在（EAD の `separatedmaterial`）。 |
+| `file_plan` | 作成者がファイルを整理した体系（EAD の `fileplan`）。 |
+| `container` | 資料が入っている容器。文字で書きます（`Box 3`、`Box 3, Folder 12`、`箱3`）。箱の中のフォルダは、カンマの後に書きます。複数の容器に分かれているときは `;` で区切ります（`Box 3; Box 4`）。**公開します。** 記述のページと検索に出ます。資料群の記述を容器ごとに並べた一覧も作ります（下を参照）。 |
+| `container_barcode` | 容器のバーコード。`container` と同じ順に `;` で区切ります。**内部の情報です。** 下を参照してください。 |
+| `location` | 資料の保管場所（書架、部屋など）。**内部の情報です。** 下を参照してください。 |
 | `place` | 地名。場所の検索項目として表示します。 |
 | `latitude`、`longitude` | 十進法の度（緯度は -90 から 90、経度は -180 から 180）。両方を書くか、両方とも空にします。 |
 | `creator`、`subject`、`source` | 組み込みの人物・団体の列。名前（または `agents.csv` の id）を `;` で区切って並べます。 |
@@ -48,6 +59,18 @@ description: records.csv と、任意の agents.csv・subjects.csv・files.csv �
 | `subjects` | 主題の語（または `subjects.csv` の id）を `;` で区切って並べます。 |
 | `image`、`iiif_info`、`iiif_manifest` | 画像。[画像](../images/)を参照してください。 |
 | `published` | 空、`1`、`true`、`yes`、`公開` は公開。`0`、`false`、`no`、`非公開` は非公開。その記述と、すべての上位の記述が公開のときだけ表示されます。人物・主題は、公開の記述に結びついているときだけ出ます。 |
+
+### 容器、保管場所、内部の列
+
+`container` は公開します。`location` と `container_barcode` は、多くの機関で内部の情報です（資料のありかや、箱の識別が分かるためです）。そのため、**`site.yml` に `publish_locations: yes` を書かないかぎり、ビルドは公開するどの出力からも外します。** 外した値の数は、検査の警告に出ます。外すのは、`export.json`、Data ページで配る `records.csv` の写し、検索の索引、`/json/<id>.json`、EAD3、MARCXML、RiC-O です。`publish_locations: yes` にすると、どれにも出ます。EAD3 では、`location` は `physloc`、バーコードは容器の `containerid` になります（[サイトの設定](../../configuration/)を参照）。
+
+`container` のある記述を 1 件でも持つ資料群には、`/collections/<id>/containers/` という頁も作ります。その資料群の記述を、容器ごとに数字の順（`Box 2` が `Box 10` より前）に並べた一覧です。複数の容器に入っている記述は、それぞれの容器に出ます。この頁はビルドのファイルが 1 つ増えます（末端の記述に頁を作るかどうかを決めるファイル数の見積りにも入れています）。
+
+EAD3 では、容器 1 つにつき `container` を 1 つ書きます。`Box 3, Folder 12` は 2 つになります。`Box 3`、`Folder 12`、`Reel 4`、`Volume 2` のように、よくある英語の語と数で始まるときは、その語を小文字にして `localtype` に入れます。`箱3` のようなほかの書き方は、`localtype` なしで書きます。
+
+### ISAD(G) に番号のない注記
+
+`abstract`、`dimensions`、`physical_facet`、`material_specifics`、`legal_status`、`preferred_citation`、`separated_material`、`file_plan` は、ArchivesSpace と EAD3 にある注記の種類で、ISAD(G) には番号がないものです。文字だけを入れます。構造をもつ一覧には対応していません。項目の付いた `index` や、参考文献を 1 件ずつ分けた `bibliography` です。これらは `notes` か `publication_note` に文字で書いてください。
 
 ## agents.csv（任意）
 

@@ -92,3 +92,9 @@ After: 0 findings in all four builds. With `layout-regressions.css` injected: LD
   other than the current path, the quick-search palette).
 
 2026-12-10: edited for the public release (test-data names and local paths removed).
+
+## 2026-12-11: false "overlap" from the closed phone menu
+
+After the phone menu (5b5125f) the check reported 36 overlaps at 375 px, one set per page: links inside the closed
+`<details>` against the search box. They are not drawn (`checkVisibility()` is false) but still have a box. The overlap
+check now skips controls that `checkVisibility({ contentVisibilityAuto: true })` says are hidden.

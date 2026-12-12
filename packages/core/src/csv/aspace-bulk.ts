@@ -141,6 +141,15 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
     note("arrangement", r.arrangement);
     note("accessrestrict", r.access_conditions);
     note("userestrict", r.reproduction_conditions);
+    note("abstract", r.abstract);
+    note("dimensions", r.dimensions);
+    note("physfacet", r.physical_facet);
+    note("materialspec", r.material_specifics);
+    note("legalstatus", r.legal_status);
+    note("prefercite", r.preferred_citation);
+    note("separatedmaterial", r.separated_material);
+    note("fileplan", r.file_plan);
+    note("physloc", r.location);
     note("phystech", r.physical_characteristics);
     note("otherfindaid", r.finding_aids);
     note("originalsloc", r.originals_location);
@@ -216,7 +225,7 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
   }
   for (let n = 1; n <= slots.subject; n++) header.push(`subject_${n}_term`, `subject_${n}_type`, `subject_${n}_source`);
   const noteCols = [...new Set(cells.flatMap((c) => Object.keys(c).filter((k) => /^[nl]_/.test(k) && k !== "n_langmaterial")))];
-  const NOTE_ORDER = ["bioghist", "custodhist", "acqinfo", "scopecontent", "appraisal", "accruals", "arrangement", "accessrestrict",
+  const NOTE_ORDER = ["abstract", "dimensions", "physfacet", "materialspec", "legalstatus", "prefercite", "separatedmaterial", "fileplan", "physloc", "bioghist", "custodhist", "acqinfo", "scopecontent", "appraisal", "accruals", "arrangement", "accessrestrict",
     "userestrict", "physdesc", "phystech", "otherfindaid", "originalsloc", "altformavail", "relatedmaterial", "bibliography", "odd", "processinfo"];
   for (const t of NOTE_ORDER) for (const p of ["n_", "l_"]) if (noteCols.includes(p + t)) header.push(p + t);
 

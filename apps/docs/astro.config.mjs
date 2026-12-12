@@ -33,6 +33,7 @@ export default defineConfig({
             { label: "Excel and character encoding", translations: { ja: "Excel と文字コード" }, slug: "data/excel" },
             { label: "Images", translations: { ja: "画像" }, slug: "data/images" },
             { label: "Standards crosswalk", translations: { ja: "標準との対応表" }, slug: "data/crosswalk" },
+            { label: "Import from EAD and MARC", translations: { ja: "EAD と MARC から取り込む" }, slug: "data/import-xml" },
           ],
         },
         { label: "Search and browsing", translations: { ja: "検索と閲覧" }, slug: "search" },

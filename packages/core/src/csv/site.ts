@@ -81,6 +81,12 @@ export interface SiteConfig {
   roles: Record<string, { en: string; ja: string }>;
   /** Kind of an agent named in records.csv but missing from agents.csv. */
   agent_kind: "person" | "corporate" | "family";
+  /**
+   * Publish the internal container fields: `location` (shelf, room) and `container_barcode`. Default false:
+   * they are read from records.csv but left out of every output of the build (export.json, the downloadable
+   * CSV, search index, per-collection JSON, EAD3, MARCXML, RiC-O). `container` is always public.
+   */
+  publish_locations: boolean;
 }
 
 export const BUILTIN_ROLES = ["creator", "subject", "source"] as const;
@@ -93,7 +99,7 @@ export const BUILTIN_ROLES = ["creator", "subject", "source"] as const;
 export function readSiteConfig(text: string | null): { site: SiteConfig; errors: string[] } {
   const y = text ? parseSimpleYaml(text) : {};
   const errors: string[] = [];
-  const known = ["name", "agency", "repository_code", "language", "base", "url", "theme", "roles", "agent_kind"];
+  const known = ["name", "agency", "repository_code", "language", "base", "url", "theme", "roles", "agent_kind", "publish_locations"];
   for (const k of Object.keys(y)) if (!known.includes(k)) errors.push(`site.yml: unknown key "${k}" (known: ${known.join(", ")})`);
   const str = (k: string, d: string) => {
     const v = y[k];
@@ -110,6 +116,8 @@ export function readSiteConfig(text: string | null): { site: SiteConfig; errors:
   if (theme !== "ldas" && theme !== "aspace") errors.push(`site.yml: theme must be ldas or aspace, not "${theme}"`);
   const agentKind = str("agent_kind", "person");
   if (!["person", "corporate", "family"].includes(agentKind)) errors.push(`site.yml: agent_kind must be person, corporate or family`);
+  const pl = str("publish_locations", "no").trim().toLowerCase();
+  if (!["yes", "true", "1", "on", "no", "false", "0", "off", ""].includes(pl)) errors.push(`site.yml: publish_locations must be yes or no, not "${pl}"`);
   let base = str("base", "/").trim() || "/";
   if (!base.startsWith("/")) base = "/" + base;
   if (!base.endsWith("/")) base += "/";
@@ -140,6 +148,7 @@ export function readSiteConfig(text: string | null): { site: SiteConfig; errors:
     theme: theme === "ldas" ? "ldas" : "aspace",
     roles,
     agent_kind: agentKind as SiteConfig["agent_kind"],
+    publish_locations: ["yes", "true", "1", "on"].includes(pl),
   };
   return { site, errors };
 }

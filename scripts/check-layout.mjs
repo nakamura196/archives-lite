@@ -365,9 +365,10 @@ function inPageChecks() {
   if (lowContrast > 8) add("contrast", null, `${lowContrast - 8} more low-contrast texts`);
 
   // f. overlapping controls in the header.
+  // Links inside the closed phone menu (<details>) still have a box; checkVisibility knows they are not drawn.
   const header = document.querySelector("body > header, .ds-header, .as-header");
   if (header) {
-    const ctl = [...header.querySelectorAll("a, button, input, select")].filter((e) => visible(e) && !ignored(e));
+    const ctl = [...header.querySelectorAll("a, button, input, select")].filter((e) => visible(e) && e.checkVisibility({ contentVisibilityAuto: true }) && !ignored(e));
     for (let i = 0; i < ctl.length; i++)
       for (let j = i + 1; j < ctl.length; j++) {
         if (ctl[i].contains(ctl[j]) || ctl[j].contains(ctl[i])) continue;

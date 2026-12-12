@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ead xmlns="http://ead3.archivists.org/schema/" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <control>
+    <recordid>fictional-ead3</recordid>
+    <filedesc><titlestmt><titleproper>Lantern Society records (fictional)</titleproper></titlestmt></filedesc>
+    <maintenancestatus value="derived"/>
+    <maintenanceagency><agencyname>Lantern Society Library (fictional)</agencyname></maintenanceagency>
+    <maintenancehistory><maintenanceevent><eventtype value="created"/><eventdatetime>2026-01-01</eventdatetime><agenttype value="human"/><agent>x</agent></maintenanceevent></maintenancehistory>
+  </control>
+  <archdesc level="fonds">
+    <did>
+      <unitid>LS</unitid>
+      <unittitle>Lantern Society records</unittitle>
+      <unitdatestructured><daterange><fromdate standarddate="1901">1901</fromdate><todate standarddate="1999-12-31">1999</todate></daterange></unitdatestructured>
+      <unitdatestructured unitdatetype="bulk"><datesingle standarddate="1950">1950</datesingle></unitdatestructured>
+      <physdescset><physdescstructured physdescstructuredtype="spaceoccupied"><quantity>12</quantity><unittype>linear feet</unittype></physdescstructured></physdescset>
+      <physdesc>Also 3 reels.</physdesc>
+      <origination><persname><part localtype="surname">Smith</part><part localtype="forename">Ann</part><part localtype="dates">1880-1950</part></persname></origination>
+      <origination><name><part>A club</part></name></origination>
+      <langmaterial><language langcode="jpn"/><descriptivenote><p>Mostly Japanese.</p></descriptivenote></langmaterial>
+      <langmaterial><language>Latin</language></langmaterial>
+      <container localtype="box" containerid="b1">1</container>
+      <dao href="http://example.org/iiif/ms/manifest.json" daotype="derived"><descriptivenote><p>Manifest</p></descriptivenote></dao>
+      <daoset><dao href="http://example.org/files/a.pdf" daotype="derived"/><dao href="relative/b.tif"/></daoset>
+    </did>
+    <bioghist><head>Biography</head><p>Founded <emph render="italic">1901</emph>.</p><chronlist><chronitem><datesingle>1901</datesingle><chronitemset><event>Founded</event></chronitemset></chronitem></chronlist></bioghist>
+    <custodhist><p>Kept by the society.</p></custodhist>
+    <acqinfo><p>Donated 2001.</p></acqinfo>
+    <appraisal><p>Kept in full.</p></appraisal>
+    <accruals><p>None expected.</p></accruals>
+    <arrangement><p>By year.</p></arrangement>
+    <phystech><p>Fragile.</p></phystech>
+    <otherfindaid><p>Card index.</p></otherfindaid>
+    <originalsloc><p>In the vault.</p></originalsloc>
+    <altformavail><p>Microfilm.</p></altformavail>
+    <relatedmaterial><p>See also the Town Papers.</p></relatedmaterial>
+    <separatedmaterial><p>Photographs moved.</p></separatedmaterial>
+    <bibliography><p>Society History (1950).</p></bibliography>
+    <processinfo localtype="rules"><p>Described after ISAD(G).</p></processinfo>
+    <processinfo><p>Processed by the archivist.</p></processinfo>
+    <legalstatus><p>Private.</p></legalstatus>
+    <controlaccess>
+      <subject source="lcsh" identifier="http://example.org/sh/1"><part>Lanterns</part></subject>
+      <corpname relator="source"><part>Town Museum</part></corpname>
+      <famname><part>Smith family</part></famname>
+      <occupation><part>Lamp makers</part></occupation>
+    </controlaccess>
+    <dsc>
+      <c level="series">
+        <did><unitid>LS-1</unitid><unittitle>Minutes</unittitle></did>
+        <c level="file"><did><unitid>LS-1-1</unitid><unittitle>Minutes 1901</unittitle><unitdatestructured><datesingle standarddate="1901-05">May 1901</datesingle></unitdatestructured><physloc>Room 2</physloc></did></c>
+        <c level="item"><did><unitid>LS-1-2</unitid><unittitle>Minutes 1902</unittitle><unitdate normal="1902-01-01/1902-12-31">1902</unitdate></did></c>
+      </c>
+    </dsc>
+  </archdesc>
+</ead>

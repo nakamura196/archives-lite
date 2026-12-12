@@ -1,0 +1,48 @@
+---
+import { withBase } from "../../../../lib/url.ts";
+// Container inventory of one collection: /collections/<id>/containers/. Built only for collections
+// that have at least one record with a container (see lib/containers.ts). Plain HTML, no script.
+import Base from "../../../../layouts/Base.astro";
+import PageHead from "../../../../components/PageHead.astro";
+import { LEVEL_LABELS, label } from "@archives-lite/core";
+import { inventories } from "../../../../lib/containers.ts";
+import { recordHref } from "../../../../lib/data.ts";
+import { lang, recordPath } from "../../../../lib/site.ts";
+
+export function getStaticPaths() {
+  return inventories.map((i) => ({ params: { id: String(i.root.id) }, props: { root: i.root, groups: i.groups } }));
+}
+const { root, groups } = Astro.props;
+const ja = lang === "ja";
+const title = ja ? `${root.title}　容器別一覧` : `${root.title}: container inventory`;
+const total = groups.reduce((t, g) => t + g.records.length, 0);
+---
+<Base title={title} description={ja ? `${root.title} の記述を、容器（箱・フォルダなど）ごとに並べた一覧。` : `The records of ${root.title} listed by container (box, folder, ...).`} ground>
+  <PageHead slot="head" title={title} meta={ja ? `${groups.length} 容器・${total} 件` : `${groups.length} containers, ${total} entries`} />
+  <div class="surface">
+    <p><a href={withBase(recordPath(root.id))}>← {root.title}</a></p>
+    <p>{ja ? "各記述を、記述に付けられた容器ごとに並べています。容器は数字の順です。複数の容器にまたがる記述は、それぞれの容器に出ます。" : "Each record is listed under the containers named in its description, in numeric order. A record in several containers appears under each."}</p>
+    <ul class="rows">
+      {groups.map((g, i) => <li><a href={`#c${i + 1}`}>{g.name}</a><span class="meta">{g.records.length}{ja ? " 件" : ""}</span></li>)}
+    </ul>
+    {groups.map((g, i) => (
+      <section id={`c${i + 1}`} class="container-group">
+        <h2 class="ds-block-title">{g.name}<span class="ds-count">{g.records.length}{ja ? " 件" : ""}</span></h2>
+        <ul class="rows">
+          {g.records.map((r) => (
+            <li>
+              <span class="level">{label(LEVEL_LABELS, r.level, lang)}</span>
+              {r.identifier && <span>{r.identifier}　</span>}
+              <a href={withBase(recordHref(r))}>{r.title}</a>
+              {r.date_expression && <span class="meta">{r.date_expression}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .container-group { margin-top: 2rem; }
+</style>
