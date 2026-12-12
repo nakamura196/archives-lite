@@ -99,7 +99,7 @@ const href = (x: ArchivalRecord) => (hasOwnPage(x) ? withBase(recordPath(x.id)) 
     <section class="ds-block">
       <h2 class="ds-block-title">{ui.children}<span class="ds-count">{allKids.length} 件</span></h2>
       {/* Search this record and everything below it (search.js: &in=, with the title for the scope chip). */}
-      <form class="child-search" action={withBase("/search/")} method="get" role="search">
+      <form class="child-search" action={withBase("/search/")} method="get" role="search" aria-label={ui.searchInCollection}>
         <input type="hidden" name="in" value={r.id} />
         <input type="hidden" name="inl" value={r.title} />
         <input class="ds-input" type="search" name="q" aria-label={ui.searchInCollection} placeholder={ui.searchInCollection} />

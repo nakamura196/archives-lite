@@ -77,7 +77,7 @@ const B = withBase;
     {theme === "aspace" ? (
     <header class="as-header">
       <div class="as-brand"><a href={withBase("/")}>{siteName}</a></div>
-      <nav class="as-nav" aria-label="main">
+      <nav class="as-nav" aria-label={lang === "en" ? "Main" : "メインメニュー"}>
         {/* Open by default, so the links show without JavaScript; on a phone the script below folds them
             behind the menu button (the button itself is hidden on wider screens). */}
         <details class="as-menu" open>
@@ -85,7 +85,7 @@ const B = withBase;
           <div class="as-links">{navItems.map((n) => <a href={withBase(n.path)}>{n.label}</a>)}</div>
         </details>
       </nav>
-      <form class="as-search" action={withBase("/search/")} method="get" role="search">
+      <form class="as-search" action={withBase("/search/")} method="get" role="search" aria-label={lang === "en" ? "Site search" : "サイト内検索"}>
         <span class="kbd-field">
           <input type="search" name="q" aria-label={ui.search} placeholder="すばやく探す" data-palette />
           <kbd class="as-kbd" aria-hidden="true">⌘K</kbd>
@@ -99,10 +99,10 @@ const B = withBase;
       <div class="ds-header__inner">
         <a class="ds-header__brand" href={withBase("/")}>{siteName}</a>
         <div class="ds-header__actions">
-          <nav class="ds-header__nav" aria-label="main">
+          <nav class="ds-header__nav" aria-label={lang === "en" ? "Main" : "メインメニュー"}>
             {navItems.map((n) => <a class="ds-header__nav-link" href={withBase(n.path)}>{n.label}</a>)}
           </nav>
-          <form class="site-search" action={withBase("/search/")} method="get" role="search">
+          <form class="site-search" action={withBase("/search/")} method="get" role="search" aria-label={lang === "en" ? "Site search" : "サイト内検索"}>
             <input class="ds-input" type="search" name="q" aria-label={ui.search} placeholder={ui.search} />
             <button class="ds-btn ds-btn--sm" type="submit">{ui.search}</button>
           </form>

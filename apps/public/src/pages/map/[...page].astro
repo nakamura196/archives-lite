@@ -25,7 +25,7 @@ const INLINE = 10; // records listed open; the rest sit in a <details>
 <Base title={n > 1 ? `${title}（${n} / ${placePages} 頁）` : title} description={ja ? `${agencyName} の所蔵資料に関係する場所 ${places.length} か所の地図と一覧。` : `Map and list of ${places.length} places related to the holdings of ${agencyName}.`} ground>
   <PageHead slot="head" title={title} meta={ja ? `${places.length} か所` : `${places.length} places`} />
   <div class="surface">
-    <div id="map" class="map-box" hidden data-points={withBase("/map/points.json")} data-leaflet-js={withBase("/map/leaflet.js")} data-leaflet-css={withBase("/map/leaflet.css")} data-label-records={ja ? "件" : "records"} data-label-more={ja ? "ほかの記述を一覧で見る" : "More records in the list"}></div>
+    <div id="map" class="map-box" role="region" aria-label={ja ? "地図（同じ場所を下の一覧でも見られます）" : "Map (the same places are listed below)"} hidden data-points={withBase("/map/points.json")} data-leaflet-js={withBase("/map/leaflet.js")} data-leaflet-css={withBase("/map/leaflet.css")} data-label-records={ja ? "件" : "records"} data-label-more={ja ? "ほかの記述を一覧で見る" : "More records in the list"}></div>
     <p class="map-osm">{ja ? "地図の背景は OpenStreetMap（© OpenStreetMap contributors）です。JavaScript が使えない場合は、下の場所の一覧から資料をたどれます。" : "Map tiles © OpenStreetMap contributors. Without JavaScript, use the list of places below."}</p>
     {placePages > 1 && <p class="list-range">{rangeText(from, shown.length, "")}</p>}
     <Pager base="/map/" page={n} pages={placePages} />

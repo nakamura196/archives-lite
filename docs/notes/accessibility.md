@@ -39,3 +39,49 @@ Keyboard walk-through, zoom to 200%, reduced motion (the aspace theme uses view 
 with a screen reader, colour in dark mode (the site forces `class="light"`), print preview of the finding aid in a browser.
 
 2026-12-10: edited for the public release (test-data names and local paths removed).
+
+## 2026-12-11: WCAG 2.2 A/AA audit and fixes
+
+Goal: level AA, which covers what Japanese local governments ask for (JIS X 8341-3:2016 has the same criteria as WCAG 2.0).
+This is our own check with tools and by reading the code. It is **not** a conformance claim: a JIS test needs a declared
+set of pages and a human tester, done by the institution for its own site.
+
+Method: axe-core 4.14.1 plus runtime probes (skip link, focus, 320 px, 200 % text, text spacing, titles) on 20 pages of two
+builds (the NAJ sample and a 25,000-record municipal catalogue with the table view); a source review of `apps/public` in
+three parts; keyboard scripts in Chrome. Page list for the public demo: `docs/a11y/pages.json`.
+
+### Found and fixed
+
+| SC | What was wrong | Fix |
+|---|---|---|
+| 2.1.1 | Rows of the child table could not be opened by keyboard: the click handler let only the title text through, and Enter/Space click the row itself | `ChildTable.astro` lets keyboard clicks through |
+| 2.1.4 | `/` opened the quick search, with no way to turn it off | removed; Ctrl/Cmd+K stays |
+| 1.4.1 | Links in text differed from it by colour only | underlined in `a11y.css` |
+| 4.1.2 | Home histogram: links inside `role="img"`; over a hundred thin tab stops | now a mouse shortcut only (`aria-hidden`), with a link to the timeline below it, which lists the same years |
+| 4.1.2 | Timeline: a link inside `<summary>` | the decade is plain text; its search link is the first line inside |
+| 4.1.2 | Quick search: the highlighted choice was never announced; headings were loose items in the listbox | `aria-activedescendant`, groups, a count |
+| 4.1.2 | Tree button said "open" also when open | it names the branch; the state comes from `aria-expanded` |
+| 2.4.3 | Focus was lost after a page, facet or chip link, "show more" (tree, facets) and a map cluster | focus moves to the result count, the first new item, or the map |
+| 2.4.7 | Buttons had a pale blue focus glow (about 1.5:1) | 3px outline |
+| 2.4.11 | Focused and linked elements could sit under the fixed header | `scroll-padding-top` |
+| 4.1.3 | Name filter counts and "copied" on the cite button were silent | `role="status"` |
+| 1.4.10 | The tree overflowed by a few pixels at 320 px | its meta text may wrap |
+| 2.4.2 | Every search had the same page title | the query is in the title |
+| 2.5.3 | The scope chip's name lacked its visible text | name built from the text |
+
+Also: ←/→ no longer leave the page while Shift is held or a player has the focus; search forms and menus have Japanese names.
+
+### Not met, or up to the content
+
+- 1.2.1-1.2.5 (captions, transcripts, audio description): the site shows audio and video but has no field for captions or
+  transcripts. A site that publishes recordings must add them at the source (for example YouTube captions).
+- 1.1.1: a file without a title uses the record's title or the file name as its text alternative.
+- 3.1.2: titles in another language are not marked with `lang`; the data does not say which they are.
+- 2.5.8: map markers of a single place are 22 px. The list below the map reaches the same places.
+- 1.4.3: `colors.accent` in display.yml is not checked; a site owner can choose a colour that is too pale.
+- 1.4.4: in the table view a text-only enlargement to 200 % scrolls sideways at 1280 px. Browser zoom to 200 % does not.
+
+### Not checked
+
+Screen readers (VoiceOver, NVDA), Safari and Firefox, the OpenSeadragon canvas, the map, the LDAS theme at run time, print.
+"Possible keyboard trap" in the probe is a false alarm where the same link address follows itself.

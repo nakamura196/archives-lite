@@ -25,7 +25,8 @@
   async function show(q) {
     const words = norm(q).split(/\s+/).filter(Boolean);
     if (!words.length) {
-      resultsBox.hidden = status.hidden = true;
+      resultsBox.hidden = true;
+      status.textContent = "";
       paged.hidden = false;
       return;
     }
@@ -34,7 +35,6 @@
       rows = await load();
     } catch {
       status.textContent = "名前の一覧を読み込めませんでした。";
-      status.hidden = false;
       return;
     }
     if (norm(input.value).split(/\s+/).filter(Boolean).join(" ") !== words.join(" ")) return; // typed on
@@ -52,7 +52,7 @@
       results.append(li);
     }
     status.textContent = hits.length > MAX ? `${hits.length} 件（はじめの ${MAX} 件を表示）` : `${hits.length} 件`;
-    status.hidden = resultsBox.hidden = false;
+    resultsBox.hidden = false;
     paged.hidden = true;
   }
 

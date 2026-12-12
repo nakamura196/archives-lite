@@ -13,3 +13,19 @@ html[data-theme="aspace"] a:hover { color: color-mix(in srgb, var(--c-accent-dar
 html .ds-input, html[data-theme="aspace"] .ds-input, html[data-theme="aspace"] .as-search input { border-color: #6f7d8a; }
 /* The themes remove the outline on :focus and keep only a border colour and a faint ring. Put a real outline back. */
 html :is(.ds-input, .as-search input):focus-visible { outline: 3px solid var(--ds-primary, #17709d); outline-offset: 2px; }
+
+/* Read by screen readers only (status messages). */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#name-filter-status:empty { display: none; }
+
+/* Links inside sentences and lines of text were told apart by colour only (WCAG 1.4.1); the themes remove the underline. */
+html main :is(p, dd, td, .about-body, .rows > li, .fa-parts li, .data-list li, .cite-text) a:not(.ds-btn, .chip, .chip-clear, [class*="cc-"]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+
+/* Buttons: the theme's focus ring is a pale blue glow, about 1.5:1 on white (WCAG 2.4.7, 1.4.11). */
+html .ds-btn:focus-visible { outline: 3px solid var(--ds-primary, #17709d); outline-offset: 2px; box-shadow: none; }
+.palette-head:focus-within { box-shadow: inset 0 -2px 0 var(--ds-primary, #17709d); }
+#search-status:focus { outline: none; } /* focused by script only, to keep the place */
+
+/* The header stays on top: keep focused and linked elements clear of it (WCAG 2.4.11). */
+html { scroll-padding-top: 5.5rem; }
+html:has(.ct-head) { scroll-padding-top: 8rem; }

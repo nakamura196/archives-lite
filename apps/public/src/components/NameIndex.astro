@@ -27,7 +27,7 @@ const what = base === "/subjects/" ? ui.subjects : ui.agents;
 <form class="search-bar name-filter" id="name-filter" data-base={base} hidden role="search" onsubmit="return false">
   <input class="ds-input" type="search" aria-label={placeholder} placeholder={placeholder} autocomplete="off" />
 </form>
-<p class="search-status" id="name-filter-status" hidden></p>
+<p class="search-status" id="name-filter-status" role="status"></p>
 <div class="surface" id="name-filter-results" hidden><ul class="rows"></ul></div>
 <div id="name-index">
   <nav class="sort-links" aria-label="並び替え">

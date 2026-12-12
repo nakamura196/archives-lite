@@ -1,0 +1,54 @@
+[
+ {
+  "name": "home",
+  "url": "https://nakamura196.github.io/archives-lite-demo/"
+ },
+ {
+  "name": "collections",
+  "url": "https://nakamura196.github.io/archives-lite-demo/collections/"
+ },
+ {
+  "name": "record-top",
+  "url": "https://nakamura196.github.io/archives-lite-demo/records/2999753/"
+ },
+ {
+  "name": "record-images",
+  "url": "https://nakamura196.github.io/archives-lite-demo/records/2347793/"
+ },
+ {
+  "name": "agents",
+  "url": "https://nakamura196.github.io/archives-lite-demo/agents/"
+ },
+ {
+  "name": "agent",
+  "url": "https://nakamura196.github.io/archives-lite-demo/agents/1/"
+ },
+ {
+  "name": "subjects",
+  "url": "https://nakamura196.github.io/archives-lite-demo/subjects/"
+ },
+ {
+  "name": "timeline",
+  "url": "https://nakamura196.github.io/archives-lite-demo/timeline/"
+ },
+ {
+  "name": "data",
+  "url": "https://nakamura196.github.io/archives-lite-demo/data/"
+ },
+ {
+  "name": "search",
+  "url": "https://nakamura196.github.io/archives-lite-demo/search/"
+ },
+ {
+  "name": "search-hits",
+  "url": "https://nakamura196.github.io/archives-lite-demo/search/#q=%E5%A4%A9%E7%9A%87"
+ },
+ {
+  "name": "notfound",
+  "url": "https://nakamura196.github.io/archives-lite-demo/404.html"
+ },
+ {
+  "name": "digital",
+  "url": "https://nakamura196.github.io/archives-lite-demo/digital/2999753/"
+ }
+]

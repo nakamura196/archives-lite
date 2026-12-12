@@ -3,7 +3,7 @@ import { withBase } from "../lib/url.ts";
 // Title band: page title, optional one-line meta, optional breadcrumb trail.
 // LDAS theme: crumbs above the title in a coloured band. ArchivesSpace theme: title, a badge line
 // (level and identifier), page actions on the right, then the crumbs in a grey band, as in ASpace 4.
-import { theme } from "../lib/site.ts";
+import { lang, theme } from "../lib/site.ts";
 interface Props {
   title: string; meta?: string; crumbs?: { href: string; text: string }[];
   /** ArchivesSpace theme only: record level key (badge colour) and identifier. */
@@ -31,7 +31,7 @@ const { title, meta, crumbs = [], level, identifier, cite = false } = Astro.prop
       )}
     </div>
     {(crumbs.length > 0 || level) && (
-      <nav class="as-breadcrumb" aria-label="breadcrumbs">
+      <nav class="as-breadcrumb" aria-label={lang === "en" ? "Breadcrumbs" : "パンくず"}>
         <ol>
           {crumbs.map((c, i) => <li class={i === 0 ? "is-root" : undefined}><span class="as-icon" aria-hidden="true"></span><a href={withBase(c.href)}>{c.text}</a></li>)}
           <li class="is-current"><span class="as-icon" aria-hidden="true"></span>{title}</li>
@@ -43,7 +43,7 @@ const { title, meta, crumbs = [], level, identifier, cite = false } = Astro.prop
 <div class="ds-title-band">
   <div class="ds-container">
     {crumbs.length > 0 && (
-      <nav class="breadcrumbs" aria-label="breadcrumbs">
+      <nav class="breadcrumbs" aria-label={lang === "en" ? "Breadcrumbs" : "パンくず"}>
         <ol>
           {crumbs.map((c) => <li><a href={withBase(c.href)}>{c.text}</a></li>)}
         </ol>

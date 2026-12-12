@@ -11,14 +11,17 @@
   b.type = "button";
   b.className = "ds-btn ds-btn--sm";
   b.textContent = "コピー";
+  const said = document.createElement("span"); // read aloud; the button shows the same words
+  said.setAttribute("role", "status");
+  said.className = "sr-only";
   b.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(text);
-      b.textContent = "コピーしました";
+      b.textContent = said.textContent = "コピーしました";
     } catch {
-      b.textContent = "コピーできませんでした";
+      b.textContent = said.textContent = "コピーできませんでした";
     }
-    setTimeout(() => (b.textContent = "コピー"), 2000);
+    setTimeout(() => { b.textContent = "コピー"; said.textContent = ""; }, 2000);
   });
-  p.after(b);
+  p.after(b, said);
 })();

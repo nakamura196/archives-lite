@@ -50,7 +50,8 @@
 
   // ---- ← → between siblings ----
   document.addEventListener("keydown", function (e) {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || isTyping(e.target)) return;
+    if (/^(AUDIO|VIDEO|OBJECT|EMBED|IFRAME)$/.test(e.target.tagName)) return; // the player uses the arrows itself
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       var a = document.querySelector(e.key === "ArrowLeft" ? "a[data-key=prev]" : "a[data-key=next]");
       if (a) { e.preventDefault(); location.href = a.href; }
@@ -86,9 +87,9 @@
     dlg.innerHTML =
       '<div class="palette-box">' +
       '<div class="palette-head"><span class="palette-icon" aria-hidden="true"></span>' +
-      '<input type="search" class="palette-input" placeholder="題名・人物・件名を入力…" autocomplete="off" spellcheck="false" aria-label="すばやく探す" role="combobox" aria-expanded="true" aria-controls="palette-list" />' +
+      '<input type="search" class="palette-input" placeholder="題名・人物・件名を入力…" autocomplete="off" spellcheck="false" aria-label="すばやく探す" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-list" />' +
       '<kbd class="palette-esc">esc</kbd></div>' +
-      '<ul class="palette-list" id="palette-list" role="listbox"></ul>' +
+      '<ul class="palette-list" id="palette-list" role="listbox" aria-label="候補"></ul><p class="sr-only" role="status"></p>' +
       '<div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 選ぶ</span><span><kbd>Enter</kbd> 開く</span><span><kbd>⌘</kbd><kbd>K</kbd> いつでも</span></div>' +
       "</div>";
     document.body.appendChild(dlg);
@@ -130,9 +131,13 @@
   }
   function paintActive() {
     var lis = list.querySelectorAll("[role=option]");
+    if (!lis.length) input.removeAttribute("aria-activedescendant");
     lis.forEach(function (li, i) {
       li.setAttribute("aria-selected", i === active ? "true" : "false");
-      if (i === active) li.scrollIntoView({ block: "nearest" });
+      if (i === active) {
+        li.scrollIntoView({ block: "nearest" });
+        input.setAttribute("aria-activedescendant", li.id); // focus stays in the box
+      }
     });
   }
 
@@ -207,15 +212,26 @@
     if (words.length && !d) {
       var wait = document.createElement("li");
       wait.className = "palette-wait";
+      wait.setAttribute("role", "presentation");
       wait.textContent = "題名の一覧を読み込んでいます…";
       list.appendChild(wait);
     }
     groups.forEach(function (g) {
+      // A listbox may hold only options and groups of options.
+      var box = list;
       if (g[0]) {
-        var h = document.createElement("li");
+        var group = document.createElement("li");
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", g[0]);
+        var h = document.createElement("div");
         h.className = "palette-group";
+        h.setAttribute("aria-hidden", "true"); // the group's name says it
         h.textContent = g[0];
-        list.appendChild(h);
+        box = document.createElement("ul");
+        box.setAttribute("role", "presentation");
+        group.appendChild(h);
+        group.appendChild(box);
+        list.appendChild(group);
       }
       g[1].forEach(function (it) {
         var li = document.createElement("li");
@@ -223,6 +239,7 @@
         if (it.full) li.className = "palette-full";
         var a = document.createElement("a");
         a.href = it.href;
+        a.tabIndex = -1; // chosen with the arrow keys
         var t = document.createElement("span");
         t.className = "palette-title";
         mark(t, it.title, words);
@@ -233,12 +250,14 @@
         a.appendChild(m);
         li.appendChild(a);
         var idx = items.length;
+        li.id = "palette-option-" + idx;
         li.addEventListener("mousemove", function () { if (active !== idx) { active = idx; paintActive(); } });
-        list.appendChild(li);
+        box.appendChild(li);
         items.push(it);
       });
     });
     paintActive();
+    dlg.querySelector("[role=status]").textContent = !words.length ? "" : d ? "候補 " + items.length + " 件" : "題名の一覧を読み込んでいます…";
   }
   var resolved = null;
   var origLoad = load;
@@ -247,7 +266,7 @@
   document.addEventListener("keydown", function (e) {
     var k = e.key && e.key.toLowerCase();
     if ((e.metaKey || e.ctrlKey) && k === "k") { e.preventDefault(); open(""); }
-    else if (k === "/" && !isTyping(e.target) && !(dlg && dlg.open)) { e.preventDefault(); open(""); }
+    // No single-letter shortcut such as "/": it would also fire on speech input (WCAG 2.1.4).
   });
   // The header's search box and the hero's open the palette instead of a plain field.
   document.querySelectorAll("[data-palette]").forEach(function (el) {
