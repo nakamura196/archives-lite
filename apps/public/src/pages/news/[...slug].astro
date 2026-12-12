@@ -1,0 +1,39 @@
+---
+// /news/ lists every item (lib/news.ts); /news/<date>/ is one item, so it can be shared by its own address.
+// One rest route for both, for the same reason as /about/: getStaticPaths can return [], so a site without news has no such pages.
+import { createMarkdownProcessor } from "@astrojs/markdown-remark";
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import { lang } from "../../lib/site.ts";
+import { news } from "../../lib/news.ts";
+import { withBase } from "../../lib/url.ts";
+
+export function getStaticPaths() {
+  if (news.length === 0) return [];
+  return [{ params: { slug: undefined }, props: {} }, ...news.map((item) => ({ params: { slug: item.id }, props: { item } }))];
+}
+
+const { item } = Astro.props;
+const listTitle = lang === "ja" ? "お知らせ" : "News";
+const html = item ? (await (await createMarkdownProcessor()).render(item.body)).code : "";
+// Link previews show the start of the text.
+const plain = html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const description = plain ? (plain.length > 120 ? plain.slice(0, 119) + "…" : plain) : undefined;
+---
+{item ? (
+  <Base title={item.title} description={description} ogType="article" ground narrow>
+    <PageHead slot="head" title={item.title} />
+    <article class="surface about-body">
+      <p class="news-date"><time datetime={item.date}>{item.date}</time></p>
+      <Fragment set:html={html} />
+      <p class="news-back"><a href={withBase("/news/")}>{lang === "ja" ? "お知らせの一覧" : "All news"}</a></p>
+    </article>
+  </Base>
+) : (
+  <Base title={listTitle} ground narrow>
+    <PageHead slot="head" title={listTitle} />
+    <ul class="news-list">
+      {news.map((n) => <li><time datetime={n.date}>{n.date}</time><a href={withBase(`/news/${n.id}/`)}>{n.title}</a></li>)}
+    </ul>
+  </Base>
+)}

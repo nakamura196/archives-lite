@@ -7,7 +7,7 @@ type Item = Record<string, string>;
 /** Scalar keys written on one line ("child_list: table"). */
 const SCALARS = ["child_list", "child_page_size"] as const;
 export interface Raw {
-  fields?: Item[]; nav?: Item[]; columns?: Item[]; colors: Record<string, string>;
+  fields?: Item[]; nav?: Item[]; links?: Item[]; columns?: Item[]; colors: Record<string, string>;
   child_list?: string; child_page_size?: string;
 }
 
@@ -21,6 +21,7 @@ function scalar(raw: string): string {
 /**
  * Minimal parser for this file only (parseSimpleYaml cannot read lists of "key: value" items):
  *   fields: / nav:  a list whose items are a bare name ("- extent") or a block ("- field: extent" + indented "ja: ...")
+ *   links:          a list of blocks ("- url: https://..." + indented "ja: ...")
  *   colors:         indented "key: value" lines
  *   child_list:, child_page_size:  a scalar on the same line
  *   child_columns:  a list of bare names, like fields
@@ -28,7 +29,7 @@ function scalar(raw: string): string {
 export function parseDisplay(text: string, where = "display.yml"): Raw {
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   const out: Raw = { colors: {} };
-  let section: "fields" | "nav" | "columns" | "colors" | null = null;
+  let section: "fields" | "nav" | "links" | "columns" | "colors" | null = null;
   let cur: Item | null = null;
   text.split(/\r?\n/).forEach((line, n) => {
     const at = `${where} line ${n + 1}`;
@@ -44,8 +45,8 @@ export function parseDisplay(text: string, where = "display.yml"): Raw {
         cur = null;
         return;
       }
-      const m = body.match(/^(fields|nav|child_columns|colors):\s*(#.*)?$/);
-      if (!m) throw new Error(`${at}: expected "fields:", "nav:", "colors:", "child_list:", "child_columns:" or "child_page_size:"`);
+      const m = body.match(/^(fields|nav|links|child_columns|colors):\s*(#.*)?$/);
+      if (!m) throw new Error(`${at}: expected "fields:", "nav:", "links:", "colors:", "child_list:", "child_columns:" or "child_page_size:"`);
       section = (m[1] === "child_columns" ? "columns" : m[1]) as typeof section;
       cur = null;
       if (section !== "colors") out[section!] = [];

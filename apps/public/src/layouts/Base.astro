@@ -1,7 +1,7 @@
 ---
 import { siteName, agencyName, ui, version, builtAt, fmtDate, lang, theme, siteUrl, absoluteUrl } from "../lib/site.ts";
 import { withBase } from "../lib/seo.ts";
-import { navItems, colorCss } from "../lib/display.ts";
+import { navItems, colorCss, footerBrowse, footerSite, relatedLinks } from "../lib/display.ts";
 import { basePrefix } from "../lib/url.ts";
 import { exportedAt } from "../lib/data.ts";
 import "../styles/vendor/ldas-static.css";
@@ -15,6 +15,8 @@ interface Props {
   description?: string;
   /** Grey ground with white surfaces (search and list pages). */
   ground?: boolean;
+  /** Reading page (about, news, visit): title and text in one centred column of reading width. */
+  narrow?: boolean;
   /** Absolute URL of the record's IIIF manifest, announced as an alternate representation. */
   manifest?: string;
   /** The record shown, remembered as "recently viewed" by public/palette.js. */
@@ -28,7 +30,7 @@ interface Props {
   /** The page's own picture for link previews (a record's first image). Without it the site's default image is used. */
   image?: { url: string; width?: number; height?: number; alt?: string };
 }
-const { title, description, ground = false, manifest, rec, jsonld = [], ogType = "website", noindex = false, image } = Astro.props;
+const { title, description, ground = false, narrow = false, manifest, rec, jsonld = [], ogType = "website", noindex = false, image } = Astro.props;
 const fullTitle = title ? `${title} | ${siteName}` : siteName;
 const desc = description ?? `${agencyName} が所蔵する資料の目録「${siteName}」。資料群の構成をたどるか、ことばで探せます。`;
 const canonical = siteUrl + Astro.url.pathname;
@@ -72,7 +74,7 @@ const B = withBase;
     {colorCss && <style set:html={colorCss}></style>}
     {theme === "aspace" && <meta name="view-transition" content="same-origin" />}
   </head>
-  <body data-rec={rec ? JSON.stringify(rec) : undefined}>
+  <body class={narrow ? "page-narrow" : undefined} data-rec={rec ? JSON.stringify(rec) : undefined}>
     <a class="skip-link" href="#main">{lang === "en" ? "Skip to main content" : "本文へ移動"}</a>
     {theme === "aspace" ? (
     <header class="as-header">
@@ -117,8 +119,30 @@ const B = withBase;
       </main>
     </div>
     <footer class:list={["ds-footer", { "as-footer": theme === "aspace" }]}>
+      <div class="ds-footer__inner">
+        <div class="ds-footer__grid">
+          <div>
+            <p class="ds-footer__brand">{siteName}</p>
+            <p class="ds-footer__brand-desc">{lang === "en" ? `Catalogue of the holdings of ${agencyName}.` : `${agencyName} が所蔵する資料の目録です。`}</p>
+          </div>
+          <div class="ds-footer__col">
+            <h2 class="ds-footer__heading">{lang === "en" ? "Browse" : "資料を探す"}</h2>
+            <ul class="ds-footer__list">{footerBrowse.map((n) => <li><a class="ds-footer__link" href={withBase(n.path)}>{n.label}</a></li>)}</ul>
+          </div>
+          <div class="ds-footer__col">
+            <h2 class="ds-footer__heading">{lang === "en" ? "This site" : "サイト案内"}</h2>
+            <ul class="ds-footer__list">{footerSite.map((n) => <li><a class="ds-footer__link" href={withBase(n.path)}>{n.label}</a></li>)}</ul>
+          </div>
+          {relatedLinks.length > 0 && (
+          <div class="ds-footer__col">
+            <h2 class="ds-footer__heading">{lang === "en" ? "Related links" : "関連リンク"}</h2>
+            <ul class="ds-footer__list">{relatedLinks.map((l) => <li><a class="ds-footer__link" href={l.url} rel="noopener">{l.label}</a></li>)}</ul>
+          </div>
+          )}
+        </div>
+      </div>
       <div class="ds-container site-footer">
-        {ui.version} {version} ・ {ui.built} {fmtDate(builtAt)} ・ {ui.exported} {fmtDate(exportedAt)}
+        Powered by <a href={lang === "en" ? "https://nakamura196.github.io/archives-lite/" : "https://nakamura196.github.io/archives-lite/ja/"} rel="noopener">archives-lite</a> {version} ・ {ui.built} {fmtDate(builtAt)} ・ {ui.exported} {fmtDate(exportedAt)}
       </div>
     </footer>
     {theme === "aspace" && <script is:inline src={withBase("/palette.js")} defer></script>}

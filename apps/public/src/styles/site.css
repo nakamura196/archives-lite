@@ -116,6 +116,9 @@ mark { background: #fff1a8; color: inherit; }
 /* Footer: version / build / export line (Endings principle) on every page. */
 .site-footer { padding-top: 1.25rem; padding-bottom: 1.25rem; font-size: 0.8125rem; color: var(--ds-fg-muted); text-align: center; }
 .ds-footer { margin-top: 0; }
+.ds-footer__inner { padding-top: 2.5rem; padding-bottom: 2rem; }
+.ds-footer .site-footer { border-top: 1px solid var(--ds-border); }
+.ds-footer .site-footer a { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
 
 /* Keep the footer at the bottom on short pages, so the grey ground fills the window. */
 body { min-height: 100vh; display: flex; flex-direction: column; }
@@ -179,7 +182,7 @@ section.hero.has-image .hero-title, section.hero.has-image .hero-lead { text-sha
 /* The blue focus outline is too close to the dark veil. */
 html section.hero.has-image :is(.ds-input, .ds-btn, a):focus-visible { outline-color: #fff; }
 .hero-credit { position: absolute; right: .75rem; bottom: .4rem; margin: 0; font-size: .72rem; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); text-align: right; max-width: 60%; }
-.hero-credit a { color: inherit; }
+html section.hero .hero-credit a, html section.hero .hero-credit a:hover { color: #fff; text-decoration: underline; }
 .entrances { list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
 .entrances a { display: block; height: 100%; padding: 1rem 1.25rem; background: #fff; border: 1px solid var(--ds-border); border-radius: 8px; text-decoration: none; color: var(--ds-fg); transition: border-color 0.15s, box-shadow 0.15s; }
 .entrances a:hover { border-color: var(--ds-primary); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); }
@@ -315,8 +318,20 @@ img { max-width: 100%; height: auto; }
 .data-report td:not(:first-child), .data-report th:not(:first-child) { text-align: right; }
 .data-report :is(td, th):not(:first-child) { white-space: nowrap; }
 .data-report td:first-child { min-width: 10rem; }
-.about-body { max-width: 46rem; }
+/* Reading pages: the title and the text share one centred column; the header and footer keep the site's width. */
+.page-narrow { --read: 48rem; }
+[data-theme="ldas"] .page-narrow :is(.ds-title-band > .ds-container, main.ds-container) { max-width: calc(var(--read) + 4rem); }
+[data-theme="aspace"] .page-narrow :is(.as-titlebar, main.ds-container) { --c-side: max(var(--c-gutter), calc((100% - var(--read)) / 2)); }
 .about-body a { overflow-wrap: anywhere; }
+
+/* news: the list (top page and /news/) and one item */
+.top-news { margin: 0 0 2.5rem; }
+.top-news-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; }
+.news-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ds-border, #ddd); }
+.news-list li { display: flex; flex-wrap: wrap; gap: 0.125rem 1.5rem; padding: 0.75rem 0; border-bottom: 1px solid var(--ds-border, #ddd); }
+.news-list time, .news-date { font-variant-numeric: tabular-nums; }
+.news-date { margin: 0; font-size: 0.9375rem; }
+.news-back { margin-top: 2rem; }
 
 /* media viewers */
 .media { margin: 0 0 1.5rem; }

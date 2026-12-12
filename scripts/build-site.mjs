@@ -5,7 +5,7 @@
 // Environment: SITE_DIR (folder with records.csv, default "site"), OUT_DIR (where the site goes, default
 // apps/public/dist), BASE_PATH, PUBLIC_SITE_URL (passed through to the build).
 // image-sizes.json in the folder, when present, is merged into the size cache. IMAGE_SIZES=cache-only builds
-// without fetching any image size (images not in the cache get no width/height and no generated IIIF manifest). about.md, display.yml and og-image.png (the link-preview image, see make-og-image.mjs) in the folder are used when present. PUBLIC_SITE_NAME, PUBLIC_AGENCY_NAME and
+// without fetching any image size (images not in the cache get no width/height and no generated IIIF manifest). about.md, news.md, display.yml and og-image.png (the link-preview image, see make-og-image.mjs) in the folder are used when present. PUBLIC_SITE_NAME, PUBLIC_AGENCY_NAME and
 // PUBLIC_THEME are taken from site.yml unless already set.
 
 import { spawnSync } from "node:child_process";
@@ -48,6 +48,7 @@ if (process.env.OUT_DIR) env.OUT_DIR = resolve(process.env.OUT_DIR);
 const about = join(siteDir, "about.md");
 const display = join(siteDir, "display.yml");
 if (existsSync(about)) env.PUBLIC_ABOUT_FILE = about;
+if (existsSync(join(siteDir, "news.md"))) env.PUBLIC_NEWS_FILE = join(siteDir, "news.md");
 if (existsSync(display)) env.PUBLIC_DISPLAY_FILE = display;
 const ogImage = join(siteDir, "og-image.png");
 if (existsSync(ogImage)) env.PUBLIC_OG_IMAGE_FILE = ogImage;

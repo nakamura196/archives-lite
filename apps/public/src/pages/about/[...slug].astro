@@ -22,7 +22,7 @@ const processor = await createMarkdownProcessor();
 const { code } = await processor.render(body);
 const title = heading ?? (lang === "ja" ? "このサイトについて" : "About");
 ---
-<Base title={title} ground>
+<Base title={title} ground narrow>
   <PageHead slot="head" title={title} />
   <div class="surface about-body" set:html={code} />
 </Base>

@@ -9,7 +9,7 @@ description: テンプレートから、CSV・GitHub Actions・GitHub Pages で�
 
 1. **テンプレートを使う。** GitHub のテンプレートのリポジトリを開き、*Use this template → Create a new repository* を選びます。名前はサイトにちなんだもの（例: `my-archive`）にします。
 2. **GitHub Pages を有効にする。** 新しいリポジトリの *Settings → Pages* で、*Source* を **GitHub Actions** にします。最初に 1 回だけ行います。
-3. **データを編集する。** `site/` フォルダがあなたのデータです。`records.csv`、`site.yml`、必要なら `about.md` と `display.yml` が入っています。GitHub 上で `site/records.csv` を開き、鉛筆のボタンでブラウザ上で編集できます。Excel や Google スプレッドシートで作ったファイルを、*Add file → Upload files* でアップロードしてもかまいません（[Excel と文字コード](../data/excel/)を参照）。
+3. **データを編集する。** `site/` フォルダがあなたのデータです。`records.csv`、`site.yml`、必要なら `about.md`、`news.md`、`display.yml` が入っています。GitHub 上で `site/records.csv` を開き、鉛筆のボタンでブラウザ上で編集できます。Excel や Google スプレッドシートで作ったファイルを、*Add file → Upload files* でアップロードしてもかまいません（[Excel と文字コード](../data/excel/)を参照）。
 4. **コミットする。** `site/` を変更するたびに、ワークフロー *Deploy to GitHub Pages* が動きます。*Actions* タブで進み具合を見られます。数分かかります。
 5. **サイトを開く。** アドレスは `https://<あなたの名前>.github.io/<リポジトリ名>/` です。ワークフローの実行画面の最後にも出ます。
 
@@ -31,8 +31,9 @@ CSV に誤り（未知のレベル、親がない、id の重複など）があ�
 |---|---|---|
 | `records.csv` | はい | 史料群・シリーズ・ファイル・アイテムを 1 行ずつ。[CSV の列](../data/columns/) |
 | `site.yml` | いいえ | 名前・言語・テーマ・追加の役割。[サイトの設定](../configuration/) |
-| `about.md` | いいえ | About ページの本文。[表示と About ページ](../display/) |
-| `display.yml` | いいえ | 表示する項目・ヘッダーのメニュー・色。[表示と About ページ](../display/) |
+| `about.md` | いいえ | About ページの本文。[表示・About・お知らせのページ](../display/) |
+| `news.md` | いいえ | お知らせ。最新の 3 件がトップページに出ます。[表示・About・お知らせのページ](../display/) |
+| `display.yml` | いいえ | 表示する項目・ヘッダーのメニュー・フッターのリンク・色。[表示・About・お知らせのページ](../display/) |
 | `agents.csv`、`subjects.csv`、`files.csv` | いいえ | 人物・主題・ファイルの詳細。[CSV の列](../data/columns/) |
 | `images/` | いいえ | `image` 列に書く画像ファイル。[画像](../data/images/) |
 

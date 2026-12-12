@@ -4,6 +4,7 @@
 import { displayConfig, displayFile, type Raw } from "./display-file.ts";
 import { lang, theme, ui } from "./site.ts";
 import { aboutFile } from "../components/AboutFile.ts";
+import { news } from "./news.ts";
 import { loadRepository } from "./repository.ts";
 import { hasCoordinates } from "./map.ts";
 import { agents, subjects } from "./data.ts";
@@ -63,12 +64,14 @@ const NAV_BUILTIN: Record<string, { ja: string; en: string }> = {
   "/subjects/": { ja: ui.subjects, en: "Subjects" },
   "/data/": { ja: "データ", en: "Data" },
   "/about/": { ja: "このサイトについて", en: "About" },
+  "/news/": { ja: "お知らせ", en: "News" },
   "/repository/": { ja: "利用案内", en: "Visit" },
   "/timeline/": { ja: "年表", en: "Timeline" },
   "/map/": { ja: "地図", en: "Map" },
 };
 /** True when the About page is built (PUBLIC_ABOUT_FILE points at an existing file). */
 const hasAbout = aboutFile() !== null;
+const hasNews = news.length > 0;
 const hasRepository = loadRepository() !== null;
 const NAV_DEFAULT = [
   ...(theme === "aspace" ? ["/collections/", "/subjects/", "/agents/"] : ["/collections/", "/agents/", "/subjects/"]),
@@ -128,7 +131,7 @@ export const childColumns: ColumnSpec[] = (() => {
 
 /** Header menu entries, in order. */
 export const navItems: NavItem[] = (cfg?.nav ?? NAV_DEFAULT.map((path) => ({ path })))
-  .filter((it) => (it.path !== "/about/" || hasAbout) && (it.path !== "/repository/" || hasRepository) && (it.path !== "/map/" || hasCoordinates)) // pages not built
+  .filter((it) => (it.path !== "/about/" || hasAbout) && (it.path !== "/news/" || hasNews) && (it.path !== "/repository/" || hasRepository) && (it.path !== "/map/" || hasCoordinates)) // pages not built
   .filter((it) => (it.path !== "/agents/" || agents.length > 0) && (it.path !== "/subjects/" || subjects.length > 0)) // empty indexes
   .map((it) => {
   const b = NAV_BUILTIN[it.path];
@@ -136,6 +139,28 @@ export const navItems: NavItem[] = (cfg?.nav ?? NAV_DEFAULT.map((path) => ({ pat
   if (!b && !custom) throw new Error(`${file}: nav entry "${it.path}" needs ja/en labels (it is not a built-in path)`);
   return { path: it.path, label: custom ?? (lang === "ja" ? b.ja : b.en) };
 });
+
+/** Footer links to other sites (display.yml `links:`), in order; without them the footer has no such column. */
+export const relatedLinks: { url: string; label: string }[] = (cfg?.links ?? []).map((it) => {
+  const label = pick(it);
+  if (!/^https?:\/\//.test(it.url ?? "")) throw new Error(`${file}: a links entry needs "url:" starting with http:// or https://`);
+  if (!label) throw new Error(`${file}: links entry "${it.url}" needs a ${lang} label`);
+  return { url: it.url, label };
+});
+
+const builtinLink = (path: string): NavItem => ({ path, label: lang === "ja" ? NAV_BUILTIN[path].ja : NAV_BUILTIN[path].en });
+/** Footer columns: every page that is built, whether or not the header menu lists it. */
+export const footerBrowse: NavItem[] = [
+  "/collections/",
+  ...(subjects.length > 0 ? ["/subjects/"] : []),
+  ...(agents.length > 0 ? ["/agents/"] : []),
+  "/timeline/",
+  ...(hasCoordinates ? ["/map/"] : []),
+].map(builtinLink).concat({ path: "/search/", label: ui.search });
+export const footerSite: NavItem[] = [
+  { path: "/", label: lang === "ja" ? "トップページ" : "Home" },
+  ...[...(hasNews ? ["/news/"] : []), ...(hasAbout ? ["/about/"] : []), ...(hasRepository ? ["/repository/"] : []), "/data/"].map(builtinLink),
+];
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 /** CSS rule for the colour overrides ("" when none). Specificity beats the theme's own :root / [data-theme] rules. */

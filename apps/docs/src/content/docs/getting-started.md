@@ -9,7 +9,7 @@ description: Make your own archive site from the template, with a CSV file, GitH
 
 1. **Use the template.** Open the template repository on GitHub and choose *Use this template → Create a new repository*. Name it after your site (for example `my-archive`).
 2. **Turn on GitHub Pages.** In your new repository open *Settings → Pages* and set *Source* to **GitHub Actions**. This is done once.
-3. **Edit your data.** The folder `site/` holds your data: `records.csv`, `site.yml` and, optionally, `about.md` and `display.yml`. Open `site/records.csv` on GitHub and use the pencil button to edit it in the browser. Or build the file in Excel or Google Sheets and upload it with *Add file → Upload files* (see [Excel and character encoding](../data/excel/)).
+3. **Edit your data.** The folder `site/` holds your data: `records.csv`, `site.yml` and, optionally, `about.md`, `news.md` and `display.yml`. Open `site/records.csv` on GitHub and use the pencil button to edit it in the browser. Or build the file in Excel or Google Sheets and upload it with *Add file → Upload files* (see [Excel and character encoding](../data/excel/)).
 4. **Commit.** Every change to `site/` starts the workflow *Deploy to GitHub Pages*. You can follow it in the *Actions* tab. It takes a few minutes.
 5. **Open the site.** The address is `https://<your-name>.github.io/<repository>/`. It is also shown at the end of the workflow run.
 
@@ -31,8 +31,9 @@ If the CSV has a mistake (an unknown level, a missing parent, a duplicated id), 
 |---|---|---|
 | `records.csv` | yes | One row per fonds, series, file or item. [CSV columns](../data/columns/) |
 | `site.yml` | no | Name, language, theme, extra agent roles. [Site configuration](../configuration/) |
-| `about.md` | no | Text of the About page. [Display and About page](../display/) |
-| `display.yml` | no | Which fields to show, the header menu, the colours. [Display and About page](../display/) |
+| `about.md` | no | Text of the About page. [Display, About and news pages](../display/) |
+| `news.md` | no | News; the latest three appear on the top page. [Display, About and news pages](../display/) |
+| `display.yml` | no | Which fields to show, the header menu, the footer links, the colours. [Display, About and news pages](../display/) |
 | `agents.csv`, `subjects.csv`, `files.csv` | no | Details of people, subjects and files. [CSV columns](../data/columns/) |
 | `images/` | no | Image files named in the `image` column. [Images](../data/images/) |
 

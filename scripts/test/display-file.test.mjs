@@ -31,3 +31,8 @@ test("unknown keys and misplaced lines are reported with the line", () => {
   assert.throws(() => parseDisplay("child_list:\n  - table"), /line 1: expected/);
   assert.throws(() => parseDisplay("  - extent"), /line 1: indented line/);
 });
+
+test("links: entries with a url and labels", () => {
+  const cfg = parseDisplay("links:\n  - url: https://example.org/a\n    ja: 例\n    en: Example\ncolors:\n  accent: \"#123\"");
+  assert.deepEqual(cfg.links, [{ url: "https://example.org/a", ja: "例", en: "Example" }]);
+});

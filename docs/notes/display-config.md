@@ -32,3 +32,16 @@ Trigger: the user asked for a Daisen picture behind the top page's search area, 
 - Readability: a fixed dark veil `rgba(12,22,30,.62)` over the picture. Worst case is a white picture: the veil gives about rgb(104,111,115), and white text on it is about 5.1:1 (WCAG AA for normal text is 4.5:1). No per-picture tuning.
 - Refused at build: a web address (the site would depend on another server), `..` in the path, other formats, a picture without a credit. Warning above 500 KB.
 - Without `hero_image` the output is unchanged (no class, no style, no extra file).
+
+## 2026-12-12 — footer columns, related links, news
+
+Trigger: the user's requests for the Daisen sample: a 4-column footer like ldas-design-system, news with the latest few on the top page, and no header logo.
+
+- Footer: name, ways to browse, the site's own pages, related links (`links:` in display.yml). The last column exists only with `links:`. This changes every site at its next build.
+- The bottom line reads "Powered by archives-lite <version>" with a link to the documentation, on every site.
+- The blue square before the site name (aspace theme) is removed: it stood for nothing. An institution's own logo would be a setting, when one asks.
+- News: one file `news.md` (env PUBLIC_NEWS_FILE), items start with `## YYYY-MM-DD Title`. `/news/` lists them and `/news/<date>/` is one item (the user asked for a page each, to share); the top page lists 3. First built as one page with an anchor per item. Rejected: one file per item, which is more work for an archivist editing on GitHub. Items of one day are numbered from the bottom of the file, so adding one above keeps shared addresses.
+- `/news/` is in the footer but not in the default header menu, which is already six entries long.
+- A heading `##` without a valid date stops the build, so `##` cannot be used inside an item's text (use `###`).
+- 2026-12-12: about, news and visit pages use one centred reading column (Base `narrow`, 48rem): left-aligned 46rem text left the right half of a wide window empty (user).
+- 2026-12-12, checked on built sites: npm test 138 pass, 0 fail, 3 skipped; check-layout at 375–3000 px on the 25,033-record sample (aspace) and the fixture (aspace and ldas, with about, news and visit pages). Only finding: the dark veil over the hero picture reported as `gradient`, a false positive (both stops are the same colour). axe (WCAG 2.2 A/AA) on 9 pages: 0 violations; 320 px and 200 % text pass. Its "possible keyboard trap" in the footer is a false positive: Tab runs past the last link and back to the top. Not checked: a real phone, a screen reader, link previews.

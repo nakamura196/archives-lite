@@ -8,6 +8,7 @@ import { siteName, agencyName, ui, theme, hero } from "../lib/site.ts";
 import { yearHistogram } from "../lib/viz.ts";
 import { countInYear, searchRange, undatedCount } from "../lib/timeline.ts";
 import { sortedCollections } from "../lib/collections.ts";
+import { news, TOP_NEWS } from "../lib/news.ts";
 
 // The top page shows the first TOP_CARDS collections (in the browse's default order) and links to
 // /collections/ for the rest, like ArchivesSpace, whose top page lists no collections at all.
@@ -70,6 +71,19 @@ const entrances = [
     )}
   </section>
 
+  {news.length > 0 && (
+    <section class="top-news" aria-labelledby="news-title">
+      <div class="top-news-head">
+        <h2 class="ds-block-title" id="news-title">お知らせ</h2>
+        <a href={withBase("/news/")}>お知らせの一覧</a>
+      </div>
+      <ul class="news-list">
+        {news.slice(0, TOP_NEWS).map((n) => (
+          <li><time datetime={n.date}>{n.date}</time><a href={withBase(`/news/${n.id}/`)}>{n.title}</a></li>
+        ))}
+      </ul>
+    </section>
+  )}
   {aspace && (
     <section id="recent" class="as-recent" hidden>
       <h2 class="ds-block-title">最近見た記述 <span class="as-note">この端末だけに記録しています</span></h2>

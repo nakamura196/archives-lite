@@ -1,9 +1,9 @@
 ---
-title: Display and About page
-description: Choose which record fields to show, the header menu and the colours with display.yml, and add an About page with about.md.
+title: Display, About and news pages
+description: Choose which record fields to show, the header menu and the colours with display.yml, and add an About page with about.md and news with news.md.
 ---
 
-Two optional files in `site/` change how the site looks, without any code.
+Three optional files in `site/` change how the site looks, without any code.
 
 ## display.yml
 
@@ -23,6 +23,10 @@ nav:                   # header menu, in this order
   - path: /about/
     en: About
     ja: このサイトについて
+links:                 # footer links to other sites
+  - url: https://example.org/
+    en: Our institution
+    ja: 当館のウェブサイト
 colors:
   accent: "#8a2d1f"        # links and buttons
   accent_hover: "#b5432f"
@@ -39,7 +43,9 @@ child_columns:         # table columns, in this order
 
 **fields.** The known names are `identifier`, `date_expression`, `extent`, `creator_note`, `custodial_history`, `scope_content`, `arrangement`, `access_conditions`, `reproduction_conditions` and `notes`. The optional columns of `records.csv` (for example `admin_history`, `abstract`, `container`) are known names too. A field you leave out is hidden everywhere on the record page. An unknown name stops the build. A bare name keeps the standard label.
 
-**nav.** This list replaces the whole menu. The built-in paths `/collections/`, `/agents/`, `/subjects/`, `/data/`, `/about/` and `/timeline/` need no label. `/data/` and `/about/` appear in the default menu only when they exist; `/timeline/` appears only if you list it. Any other path (an outside page, for example) needs a label for each language.
+**nav.** This list replaces the whole menu. The built-in paths `/collections/`, `/agents/`, `/subjects/`, `/data/`, `/about/`, `/news/` and `/timeline/` need no label. `/data/` and `/about/` appear in the default menu only when they exist; `/timeline/` appears only if you list it. Any other path (an outside page, for example) needs a label for each language.
+
+**links.** Links to other sites, shown as "関連リンク" in the last column of the footer. Each entry needs a `url` starting with `http://` or `https://`, and a label in the site's language. Without this part the footer has no such column. The other footer columns (the site's name, the ways to browse, and the site's own pages) are made from the pages that exist.
 
 **colors.** `accent` and `accent_hover` as `#rgb` or `#rrggbb`.
 
@@ -56,6 +62,20 @@ Use spaces, not tabs, for indentation. A mistake is reported with its line numbe
 ## about.md
 
 A Markdown file for the About page. The first `# heading` becomes the page title. If the file is absent, no About page is built. To add it to the menu, list `/about/` under `nav` in `display.yml` (without a `display.yml` the menu already includes it).
+
+## news.md
+
+News of the site, all in one Markdown file. A line `## YYYY-MM-DD Title` starts an item; the text below it is its body, which may be empty.
+
+```markdown
+## 2026-12-12 New catalogue added
+
+The catalogue of the photographs is now searchable.
+
+## 2026-12-01 Site opened
+```
+
+The newest item comes first, whatever the order in the file. `/news/` lists every item, and each item has its own page to share, named by its date: `/news/2026-12-12/`. A second item of the same day becomes `/news/2026-12-12-2/`; write it above the first, so the address of the first does not change. The top page lists the latest three, and the footer links to the list. It is not in the header menu unless you list `/news/` under `nav`. Without the file, or with no items in it, none of these appear. A heading without a valid date stops the build and names the line.
 
 ## The Data page
 

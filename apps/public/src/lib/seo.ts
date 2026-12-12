@@ -1,4 +1,5 @@
 // Helpers for search-engine and social-card metadata: base-aware URLs, descriptions, JSON-LD.
+import { news } from "./news.ts";
 import type { ArchivalRecord } from "@archives-lite/core";
 import { LEVEL_LABELS, label } from "@archives-lite/core";
 import { agencyName, absoluteUrl, lang, siteName } from "./site.ts";
@@ -79,6 +80,7 @@ export function recordLd(r: ArchivalRecord): Json[] {
 export function sitemapPaths(): string[] {
   return [
     "/", "/collections/", "/agents/", "/subjects/",
+    ...(news.length > 0 ? ["/news/", ...news.map((n) => `/news/${n.id}/`)] : []),
     ...pageRecords.filter(isPublished).map((r) => `/records/${r.id}/`),
     ...agents.map((a) => `/agents/${a.id}/`),
     ...subjects.map((s) => `/subjects/${s.id}/`),

@@ -148,7 +148,7 @@ function discover() {
     if (t && t[1]) q = String(t[1]).replace(/\s/g, "").slice(0, 2);
     add("search", `/search/?q=${encodeURIComponent(q)}`);
   }
-  for (const p of ["timeline", "map", "data", "about", "repository"]) if (has(p)) add(p, `/${p}/`);
+  for (const p of ["timeline", "map", "data", "about", "news", "repository"]) if (has(p)) add(p, `/${p}/`);
   add("404", "/this-page-does-not-exist/");
   const only = opt.only?.split(",");
   return only ? pages.filter((p) => only.includes(p.name)) : pages;

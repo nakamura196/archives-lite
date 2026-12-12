@@ -20,7 +20,7 @@ const rows: [string, string][] = [
   ["電話", r.phone ?? ""], ["開室時間", r.hours ?? ""],
 ].filter(([, v]) => v) as [string, string][];
 ---
-<Base title={title} description={`${r.name ?? agencyName} の所在地、連絡先、利用方法。`} ground>
+<Base title={title} description={`${r.name ?? agencyName} の所在地、連絡先、利用方法。`} ground narrow>
   <PageHead slot="head" title={title} meta={r.name ?? agencyName} />
   <div class="surface">
     <h2>連絡先</h2>
