@@ -7,8 +7,8 @@ import { withBase } from "../lib/url.ts";
 import type { ArchivalRecord } from "@archives-lite/core";
 import { FIELD_LABELS, LEVEL_LABELS, label } from "@archives-lite/core";
 import RecordBody from "./RecordBody.astro";
-import { children, agentsOf, hasOwnPage } from "../lib/data.ts";
-import { lang, ui } from "../lib/site.ts";
+import { children, agentsOf, hasOwnPage, ancestors, recordHref, repositories } from "../lib/data.ts";
+import { lang, ui, agencyName } from "../lib/site.ts";
 import { childColumns, displayFields, fieldText } from "../lib/display.ts";
 
 interface Props { records: ArchivalRecord[] }
@@ -31,6 +31,20 @@ const cell = (r: ArchivalRecord, name: string): string => {
   if (name === "level") return label(LEVEL_LABELS, r.level, lang);
   if (name === "creator") return agentsOf(r.id).filter((p) => p.role === "creator").map((p) => p.agent.name).join(lang === "ja" ? "、" : "; ");
   return fieldText(name, (r as unknown as Record<string, unknown>)[name]);
+};
+// Share link and citation of a row (a record without its own page): the row's place on this page, #r<id>.
+// The citation follows Cite.astro; it names the top collection and, when different, the part right above the row.
+const siteUrl = Astro.site ?? "https://example.org";
+const share = (k: ArchivalRecord) => {
+  const url = new URL(withBase(recordHref(k)), siteUrl).href;
+  const trail = ancestors(k);
+  const root = trail[0] ?? k;
+  const parent = trail[trail.length - 1];
+  const holder = repositories.find((x) => x.id === root.repository_id)?.name ?? agencyName;
+  const detail = [k.identifier, k.date_expression].filter(Boolean).join("、");
+  const within = trail.length === 0 ? "" : parent && parent.id !== root.id ? `、「${root.title}」「${parent.title}」所収` : `、「${root.title}」所収`;
+  const cite = `「${k.title}」` + (detail ? `（${detail}）` : "") + within + `、${holder}${/[\x21-\x7e]$/.test(holder) ? " " : ""}所蔵、${url}`;
+  return { url, cite };
 };
 const foldable = records.some((k) => (children.get(k.id)?.length ?? 0) === 0 && !hasOwnPage(k));
 ---
@@ -57,7 +71,19 @@ const foldable = records.some((k) => (children.get(k.id)?.length ?? 0) === 0 && 
         <li id={`r${k.id}`} class="ct-row">
           <details>
             <summary class="ct-line">{row(<span class="ct-name">{k.title}</span>)}</summary>
-            <div class="ct-body"><RecordBody record={k} compact /></div>
+            <div class="ct-body">
+              <RecordBody record={k} compact />
+              {(() => { const sh = share(k); return (
+                <div class="ct-share">
+                  <p class="ct-cite"><span class="ct-share-label">引用</span>{sh.cite}</p>
+                  <p class="ct-share-buttons" hidden>
+                    <button type="button" class="ds-btn" data-copy={sh.url}>リンクをコピー</button>
+                    <button type="button" class="ds-btn" data-copy={sh.cite}>引用をコピー</button>
+                    <span class="ct-copied" role="status"></span>
+                  </p>
+                </div>
+              ); })()}
+            </div>
           </details>
         </li>
       );
@@ -88,6 +114,30 @@ const foldable = records.some((k) => (children.get(k.id)?.length ?? 0) === 0 && 
         setAll(on);
         try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {}
       });
+    }
+    // Only the title (and its ▸) opens and closes a row; the other cells can be selected and copied.
+    // A click that ends a text selection does not toggle either.
+    box.querySelectorAll("summary.ct-line").forEach(function (s) {
+      s.addEventListener("click", function (e) {
+        var sel = window.getSelection && String(window.getSelection());
+        if (!e.target.closest(".ct-title") || sel) e.preventDefault();
+      });
+    });
+    // Copy buttons: the link selects the row (address bar and highlight), so it can be shared as it is.
+    box.querySelectorAll(".ct-share-buttons").forEach(function (p) { p.hidden = !navigator.clipboard; });
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-copy]");
+      if (!b) return;
+      var row = b.closest(".ct-row");
+      if (b === row.querySelector("[data-copy]")) select(row);
+      var note = b.parentNode.querySelector(".ct-copied");
+      navigator.clipboard.writeText(b.dataset.copy).then(function () { note.textContent = "コピーしました"; }, function () { note.textContent = "コピーできませんでした"; });
+      setTimeout(function () { note.textContent = ""; }, 2500);
+    });
+    function select(row) {
+      box.querySelectorAll(".ct-row.is-selected").forEach(function (r) { r.classList.remove("is-selected"); });
+      row.classList.add("is-selected");
+      history.replaceState(null, "", "#" + row.id);
     }
     function open() {
       var el = location.hash && document.getElementById(location.hash.slice(1));

@@ -353,17 +353,30 @@ img { max-width: 100%; height: auto; }
 /* Children as a table (display.yml child_list: table / auto). One grid row per child; a leaf folds open. */
 .ct { font-size: 0.875rem; }
 .ct-head, .ct-line { display: grid; grid-template-columns: var(--ct-cols); gap: 0.75rem; align-items: baseline; padding: 0.375rem 0.5rem; }
-.ct-head { font-size: 0.75rem; font-weight: 600; color: var(--ds-fg-muted); border-bottom: 2px solid var(--ds-border); }
+/* The column headings stay in view under the sticky site header (57 px; aspace 64 px) while the rows scroll. */
+.ct-head { font-size: 0.75rem; font-weight: 600; color: var(--ds-fg-muted); border-bottom: 2px solid var(--ds-border);
+  position: sticky; top: 57px; z-index: 5; background: var(--ds-bg, #fff); }
+[data-theme="aspace"] .ct-head { top: 64px; background: var(--c-surface, #fff); }
 .ct-rows { list-style: none; margin: 0; padding: 0; }
 .ct-row { border-bottom: 1px solid var(--ds-border); scroll-margin-top: 5rem; }
 .ct-c { min-width: 0; overflow-wrap: anywhere; }
 .ct-title { font-weight: 600; }
-summary.ct-line { cursor: pointer; list-style: none; }
+summary.ct-line { list-style: none; }
 summary.ct-line::-webkit-details-marker { display: none; }
 summary.ct-line .ct-name::before { content: "▸"; display: inline-block; width: 1em; color: var(--ds-fg-muted); font-weight: 400; }
 details[open] > summary.ct-line .ct-name::before { content: "▾"; }
 .ct-line:hover, details[open] > summary.ct-line { background: var(--ds-bg-subtle, rgba(0, 0, 0, 0.03)); }
-.ct-row:target > details > summary.ct-line, .ct-row:target > .ct-line { box-shadow: inset 3px 0 0 var(--ds-primary); }
+.ct-row:target > details > summary.ct-line, .ct-row:target > .ct-line,
+.ct-row.is-selected > details > summary.ct-line { box-shadow: inset 3px 0 0 var(--ds-primary); background: var(--ds-primary-soft, rgba(0, 90, 160, 0.07)); }
+summary.ct-line { cursor: default; }
+summary.ct-line .ct-title { cursor: pointer; }
+.ct-share { margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px dashed var(--ds-border); font-size: 0.875rem; }
+.ct-cite { margin: 0 0 0.375rem; overflow-wrap: anywhere; }
+.ct-share-label { font-weight: 600; margin-right: 0.5em; color: var(--ds-fg-muted); }
+.ct-share-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: 0; }
+.ct-share-buttons[hidden] { display: none; }
+.ct-share-buttons .ds-btn { font-size: 0.8125rem; padding: 0.25rem 0.75rem; }
+.ct-copied { color: var(--ds-fg-muted); font-size: 0.8125rem; }
 .ct-body { padding: 0.5rem 1rem 1rem 1.5rem; font-size: 0.9375rem; }
 .ct-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 640px) {
