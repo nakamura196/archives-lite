@@ -81,7 +81,7 @@ const NAV_DEFAULT = [
 ];
 
 type Item = Record<string, string>;
-interface Raw { fields?: Item[]; nav?: Item[]; colors: Record<string, string> }
+interface Raw { fields?: Item[]; nav?: Item[]; columns?: Item[]; colors: Record<string, string>; child_list?: string }
 
 function scalar(raw: string): string {
   const s = raw.trim();
@@ -94,11 +94,13 @@ function scalar(raw: string): string {
  * Minimal parser for this file only (parseSimpleYaml cannot read lists of "key: value" items):
  *   fields: / nav:  a list whose items are a bare name ("- extent") or a block ("- field: extent" + indented "ja: ...")
  *   colors:         indented "key: value" lines
+ *   child_list:     a scalar on the same line (cards, table, auto)
+ *   child_columns:  a list of bare names, like fields
  */
 export function parseDisplay(text: string, where = "display.yml"): Raw {
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   const out: Raw = { colors: {} };
-  let section: "fields" | "nav" | "colors" | null = null;
+  let section: "fields" | "nav" | "columns" | "colors" | null = null;
   let cur: Item | null = null;
   text.split(/\r?\n/).forEach((line, n) => {
     const at = `${where} line ${n + 1}`;
@@ -107,9 +109,16 @@ export function parseDisplay(text: string, where = "display.yml"): Raw {
     const indent = line.match(/^ */)![0].length;
     const body = line.slice(indent);
     if (indent === 0) {
-      const m = body.match(/^(fields|nav|colors):\s*(#.*)?$/);
-      if (!m) throw new Error(`${at}: expected "fields:", "nav:" or "colors:"`);
-      section = m[1] as typeof section;
+      const sc = body.match(/^child_list:\s+(.+)$/);
+      if (sc) {
+        out.child_list = scalar(sc[1]);
+        section = null;
+        cur = null;
+        return;
+      }
+      const m = body.match(/^(fields|nav|child_columns|colors):\s*(#.*)?$/);
+      if (!m) throw new Error(`${at}: expected "fields:", "nav:", "child_list:", "child_columns:" or "colors:"`);
+      section = (m[1] === "child_columns" ? "columns" : m[1]) as typeof section;
       cur = null;
       if (section !== "colors") out[section!] = [];
       return;
@@ -130,7 +139,7 @@ export function parseDisplay(text: string, where = "display.yml"): Raw {
       const rest = body.slice(2).trim();
       if (/^[A-Za-z0-9_/-]+$/.test(rest)) {
         // A bare name; in nav it is a built-in path.
-        cur = { [section === "fields" ? "field" : "path"]: rest };
+        cur = { [section === "nav" ? "path" : "field"]: rest };
       } else {
         const [k, v] = kv(rest);
         cur = { [k]: v };
@@ -161,6 +170,36 @@ export const displayFields: FieldSpec[] = cfg?.fields
       return { name, label: pick(it) };
     })
   : DEFAULT_FIELDS.map((name) => ({ name }));
+
+/**
+ * How a record page lists its children: "cards" (default, every field of every child), "table" (one row per child,
+ * the full description folds open under the title) or "auto" (table when no child on the page has children of its own).
+ * A table suits long flat lists, such as catalogues kept as spreadsheets.
+ */
+export type ChildList = "cards" | "table" | "auto";
+export const childList: ChildList = (() => {
+  const v = cfg?.child_list ?? "cards";
+  if (v !== "cards" && v !== "table" && v !== "auto") throw new Error(`${file}: child_list must be cards, table or auto (got "${v}")`);
+  return v;
+})();
+
+/** Table columns: record fields plus "title" (always shown, first if not listed), "level" and "creator" (linked creators). */
+export type ColumnName = FieldName | "title" | "level" | "creator";
+export interface ColumnSpec { name: ColumnName; label?: string }
+const COLUMN_EXTRA = ["title", "level", "creator"];
+export const DEFAULT_COLUMNS: readonly ColumnName[] = ["identifier", "title", "date_expression", "extent", "creator"];
+export const childColumns: ColumnSpec[] = (() => {
+  const cols: ColumnSpec[] = cfg?.columns
+    ? cfg.columns.map((it) => {
+        const name = it.field as ColumnName;
+        if (!DEFAULT_FIELDS.includes(name as FieldName) && !COLUMN_EXTRA.includes(name)) {
+          throw new Error(`${file}: unknown child column "${name}" (known: ${[...COLUMN_EXTRA, ...DEFAULT_FIELDS].join(", ")})`);
+        }
+        return { name, label: pick(it) };
+      })
+    : DEFAULT_COLUMNS.map((name) => ({ name }));
+  return cols.some((c) => c.name === "title") ? cols : [{ name: "title" }, ...cols];
+})();
 
 /** Header menu entries, in order. */
 export const navItems: NavItem[] = (cfg?.nav ?? NAV_DEFAULT.map((path) => ({ path })))

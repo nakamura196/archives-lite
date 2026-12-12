@@ -26,6 +26,14 @@ nav:                   # header menu, in this order
 colors:
   accent: "#8a2d1f"        # links and buttons
   accent_hover: "#b5432f"
+child_list: auto       # how a record page lists its children: cards, table or auto
+child_columns:         # table columns, in this order
+  - identifier
+  - title
+  - field: date_expression
+    en: Date
+    ja: 年代
+  - extent
 ```
 
 **fields.** The known names are `identifier`, `date_expression`, `extent`, `creator_note`, `custodial_history`, `scope_content`, `arrangement`, `access_conditions`, `reproduction_conditions` and `notes`. The optional columns of `records.csv` (for example `admin_history`, `abstract`, `container`) are known names too. A field you leave out is hidden everywhere on the record page. An unknown name stops the build. A bare name keeps the standard label.
@@ -33,6 +41,10 @@ colors:
 **nav.** This list replaces the whole menu. The built-in paths `/collections/`, `/agents/`, `/subjects/`, `/data/`, `/about/` and `/timeline/` need no label. `/data/` and `/about/` appear in the default menu only when they exist; `/timeline/` appears only if you list it. Any other path (an outside page, for example) needs a label for each language.
 
 **colors.** `accent` and `accent_hover` as `#rgb` or `#rrggbb`.
+
+**child_list.** `cards` (the default) shows every field of every child, one card each. `table` shows one row per child with the columns of `child_columns`; click a row to fold open its full description, and a link to `#r<id>` opens that row. A child that has children of its own links to its own page instead. `auto` uses the table only on pages where no child has children of its own, so a long flat list (a catalogue kept as a spreadsheet, for example) becomes a table and the upper levels stay as cards. On a narrow screen each row becomes a block with labels.
+
+**child_columns.** The names of `fields`, plus `title`, `level` and `creator` (the linked creators). The title is always shown; if you leave it out it comes first. Without this part the columns are `identifier`, `title`, `date_expression`, `extent` and `creator`. An empty value shows as an empty cell.
 
 Not available: dark-mode colours, settings per collection.
 

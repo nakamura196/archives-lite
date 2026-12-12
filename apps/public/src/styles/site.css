@@ -341,3 +341,26 @@ img { max-width: 100%; height: auto; }
 .viewer:fullscreen { display: flex; flex-direction: column; border: 0; border-radius: 0; }
 .viewer:fullscreen .viewer-stage { flex: 1; height: auto; min-height: 0; }
 @media print { .viewer, .viewer-open { display: none; } }
+
+/* Children as a table (display.yml child_list: table / auto). One grid row per child; a leaf folds open. */
+.ct { font-size: 0.875rem; }
+.ct-head, .ct-line { display: grid; grid-template-columns: var(--ct-cols); gap: 0.75rem; align-items: baseline; padding: 0.375rem 0.5rem; }
+.ct-head { font-size: 0.75rem; font-weight: 600; color: var(--ds-fg-muted); border-bottom: 2px solid var(--ds-border); }
+.ct-rows { list-style: none; margin: 0; padding: 0; }
+.ct-row { border-bottom: 1px solid var(--ds-border); scroll-margin-top: 5rem; }
+.ct-c { min-width: 0; overflow-wrap: anywhere; }
+.ct-title { font-weight: 600; }
+summary.ct-line { cursor: pointer; list-style: none; }
+summary.ct-line::-webkit-details-marker { display: none; }
+summary.ct-line .ct-name::before { content: "▸"; display: inline-block; width: 1em; color: var(--ds-fg-muted); font-weight: 400; }
+details[open] > summary.ct-line .ct-name::before { content: "▾"; }
+.ct-line:hover, details[open] > summary.ct-line { background: var(--ds-bg-subtle, rgba(0, 0, 0, 0.03)); }
+.ct-row:target > details > summary.ct-line, .ct-row:target > .ct-line { box-shadow: inset 3px 0 0 var(--ds-primary); }
+.ct-body { padding: 0.5rem 1rem 1rem 1.5rem; font-size: 0.9375rem; }
+.ct-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 640px) {
+  .ct-head { display: none; }
+  .ct-line { grid-template-columns: 1fr; gap: 0.125rem; }
+  .ct-label { position: static; width: auto; height: auto; clip: auto; color: var(--ds-fg-muted); margin-right: 0.5em; font-size: 0.75rem; }
+}
+@media print { .ct-body { display: block; } }

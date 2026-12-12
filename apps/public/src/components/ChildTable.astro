@@ -1,0 +1,76 @@
+---
+// The children of a record as a table: one row per child, columns from display.yml (child_columns).
+// A child without children of its own folds open (details/summary) to show its full description, so nothing
+// is lost compared with the card list and no JavaScript is needed; a child with children links to its page.
+// Each row keeps the id r<id>, so links from search and from the tree (#r<id>) still land on it.
+import { withBase } from "../lib/url.ts";
+import type { ArchivalRecord } from "@archives-lite/core";
+import { FIELD_LABELS, LEVEL_LABELS, label } from "@archives-lite/core";
+import RecordBody from "./RecordBody.astro";
+import { children, agentsOf, hasOwnPage } from "../lib/data.ts";
+import { lang, ui } from "../lib/site.ts";
+import { childColumns, displayFields, fieldText } from "../lib/display.ts";
+
+interface Props { records: ArchivalRecord[] }
+const { records } = Astro.props;
+
+const short = (s: string) => s.replace(/\s*[（(][0-9.]+[)）]\s*$/, "").replace(/（[^）]*、[0-9.]+）$/, "");
+const headLabel = (c: (typeof childColumns)[number]): string => {
+  if (c.label) return c.label;
+  if (c.name === "creator") return lang === "ja" ? "作成者" : "Creator";
+  const own = displayFields.find((d) => d.name === c.name)?.label;
+  return own ?? short(label(FIELD_LABELS, c.name, lang));
+};
+const WIDTH: Record<string, string> = {
+  title: "minmax(12rem, 1fr)", identifier: "minmax(6rem, 10rem)", level: "6rem",
+  date_expression: "minmax(5rem, 9rem)", extent: "minmax(4rem, 8rem)", creator: "minmax(6rem, 12rem)",
+};
+const cols = childColumns.map((c) => WIDTH[c.name] ?? "minmax(6rem, 12rem)").join(" ");
+
+const cell = (r: ArchivalRecord, name: string): string => {
+  if (name === "level") return label(LEVEL_LABELS, r.level, lang);
+  if (name === "creator") return agentsOf(r.id).filter((p) => p.role === "creator").map((p) => p.agent.name).join(lang === "ja" ? "、" : "; ");
+  return fieldText(name, (r as unknown as Record<string, unknown>)[name]);
+};
+---
+<div class="ct" style={`--ct-cols: ${cols}`}>
+  <div class="ct-head" aria-hidden="true">
+    {childColumns.map((c) => <span class={`ct-c ct-${c.name}`}>{headLabel(c)}</span>)}
+  </div>
+  <ul class="ct-rows">
+    {records.map((k) => {
+      const count = children.get(k.id)?.length ?? 0;
+      const cells = childColumns.map((c) => ({ c, v: c.name === "title" ? "" : cell(k, c.name) }));
+      const row = (titleNode: unknown) => cells.map(({ c, v }) =>
+        c.name === "title"
+          ? <span class="ct-c ct-title">{titleNode}</span>
+          : <span class={`ct-c ct-${c.name}`}>{v && <><span class="ct-label">{headLabel(c)}</span>{v}</>}</span>);
+      return count > 0 || hasOwnPage(k) ? (
+        <li id={`r${k.id}`} class="ct-row">
+          <div class="ct-line">
+            {row(<><a href={withBase(`/records/${k.id}/`)}>{k.title}</a>{count > 0 && <span class="meta">（{ui.children} {count}）</span>}</>)}
+          </div>
+        </li>
+      ) : (
+        <li id={`r${k.id}`} class="ct-row">
+          <details>
+            <summary class="ct-line">{row(<span class="ct-name">{k.title}</span>)}</summary>
+            <div class="ct-body"><RecordBody record={k} compact /></div>
+          </details>
+        </li>
+      );
+    })}
+  </ul>
+</div>
+<script is:inline>
+  // Open the row a link points at (#r<id>), from search results or the tree.
+  (function () {
+    function open() {
+      var el = location.hash && document.getElementById(location.hash.slice(1));
+      var d = el && el.querySelector("details");
+      if (d) { d.open = true; el.scrollIntoView({ block: "start" }); }
+    }
+    open();
+    window.addEventListener("hashchange", open);
+  })();
+</script>

@@ -26,6 +26,14 @@ nav:                   # ヘッダーのメニュー。この順に並ぶ
 colors:
   accent: "#8a2d1f"        # リンクとボタン
   accent_hover: "#b5432f"
+child_list: auto       # 記述のページで下位の記述をどう並べるか。cards、table、auto
+child_columns:         # 表の列。この順に並ぶ
+  - identifier
+  - title
+  - field: date_expression
+    en: Date
+    ja: 年代
+  - extent
 ```
 
 **fields。** 使える名前は `identifier`、`date_expression`、`extent`、`creator_note`、`custodial_history`、`scope_content`、`arrangement`、`access_conditions`、`reproduction_conditions`、`notes` です。`records.csv` の任意の列（`admin_history`、`abstract`、`container` など）も使えます。書かなかった項目は、記述のページのどこにも出ません。未知の名前があるとビルドが止まります。名前だけを書くと、標準の見出しのままです。
@@ -33,6 +41,10 @@ colors:
 **nav。** この一覧がメニュー全体を置き換えます。組み込みの `/collections/`、`/agents/`、`/subjects/`、`/data/`、`/about/`、`/timeline/` には見出しは要りません。既定のメニューには、`/data/` と、About ページがあるときの `/about/` が入ります。`/timeline/` は、書いたときだけ出ます。それ以外のパス（外部のページなど）には、言語ごとの見出しが必要です。
 
 **colors。** `accent` と `accent_hover` を `#rgb` か `#rrggbb` で指定します。
+
+**child_list。** `cards`（既定）は、下位の記述を 1 件ずつカードにし、すべての項目を出します。`table` は、1 件を 1 行にし、`child_columns` の列を並べます。行を押すと、その記述の全体が下に開きます。`#r<id>` へのリンクで来ると、その行が開いた状態になります。さらに下位の記述を持つものは、行を開く代わりに、自分のページへのリンクになります。`auto` は、そのページの下位の記述がどれも下位の記述を持たないときだけ表にします。表計算で作った目録のような長い平らな一覧は表になり、上の階層はカードのままです。狭い画面では、1 行が見出しつきの段組みになります。
+
+**child_columns。** `fields` と同じ名前に加えて、`title`、`level`、`creator`（リンクつきの作成者）が使えます。タイトルは必ず出ます。書かなかったときは先頭に入ります。この部分を書かなければ、列は `identifier`、`title`、`date_expression`、`extent`、`creator` です。値の無い項目は空欄になります。
 
 できないこと: ダークモードの色、コレクションごとの設定。
 

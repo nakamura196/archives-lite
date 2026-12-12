@@ -4,6 +4,8 @@ import Base from "../../../layouts/Base.astro";
 import PageHead from "../../../components/PageHead.astro";
 import RecordItem from "../../../components/RecordItem.astro";
 import RecordBody from "../../../components/RecordBody.astro";
+import ChildTable from "../../../components/ChildTable.astro";
+import { childList } from "../../../lib/display.ts";
 import type { ArchivalRecord } from "@archives-lite/core";
 import { LEVEL_LABELS, label } from "@archives-lite/core";
 import { pageRecords, ancestors, children, hasOwnPage, filesOf, filesUnder, leafPages, hasManifest, manifestPath, externalManifestOf, isImage, fileUrl, digitalRootIds } from "../../../lib/data.ts";
@@ -36,6 +38,8 @@ const allKids = children.get(r.id) ?? [];
 const pages = pageCount(allKids.length, CHILD_PAGE_SIZE);
 const first = (n - 1) * CHILD_PAGE_SIZE;
 const kids = allKids.slice(first, first + CHILD_PAGE_SIZE);
+// display.yml child_list: a table for long flat lists ("auto": only when no child on this page has children).
+const asTable = childList === "table" || (childList === "auto" && kids.every((k) => (children.get(k.id)?.length ?? 0) === 0));
 const base = recordPath(r.id);
 const root = trail[0] ?? r;
 const rootKids = children.get(root.id)?.length ?? 0;
@@ -101,7 +105,7 @@ const href = (x: ArchivalRecord) => (hasOwnPage(x) ? withBase(recordPath(x.id)) 
       <h2 class="ds-block-title">{ui.children}<span class="ds-count">{allKids.length} 件</span></h2>
       {pages > 1 && <p class="list-range">{rangeText(first, kids.length, "")}</p>}
       <Pager base={base} page={n} pages={pages} />
-      <ul class="rows">
+      {asTable ? <ChildTable records={kids} /> : <ul class="rows">
         {kids.map((k) => (children.get(k.id)?.length ?? 0) > 0
           ? <RecordItem record={k} />
           : (
@@ -113,7 +117,7 @@ const href = (x: ArchivalRecord) => (hasOwnPage(x) ? withBase(recordPath(x.id)) 
               <RecordBody record={k} compact />
             </li>
           ))}
-      </ul>
+      </ul>}
       <Pager base={base} page={n} pages={pages} />
     </section>
   )}
