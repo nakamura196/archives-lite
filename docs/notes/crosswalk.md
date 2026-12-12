@@ -256,3 +256,27 @@ collections with at least one public file (`packages/core/src/mods.ts`, `mets.ts
   without a number sent all of them to the note. Portion stays `part` when there are several.
 - The `main` branch (v5.0.0-RC1) renames the first date group to `begin_1`; the export still targets v4.2.1.
 - Checked: unit tests only. Not checked: loading the file into a running ArchivesSpace.
+
+## 2026-12-11: the sheet loaded into a running ArchivesSpace 4.2.1
+
+- Correction to the entries above ("Not checked: loading the file into a running ArchivesSpace"): now done, on a local v4.2.1
+  (Docker, interface language Japanese).
+- How: a fictional CSV of 4 rows (a fonds, a series with an item below it, a file), through `build-from-csv.mjs --aspace-bulk`;
+  a resource with the same EAD ID made through the API; then a `bulk_import_job` (`jobs_with_files`), first validate only,
+  then real. Saved records were read back through the API. The staff form was not used; it is expected to make the same job.
+- Arrived as written: 3 of 3 records, the levels and the parent, two dates (with the text shared out), three dates (text apart
+  + two ranges, so `begin_3` is read), `jpn` and `eng`, one person (creator), a topical and a geographic subject, 13 note types
+  including the 10 that are not in the template. The byte order mark at the start of the file does no harm.
+- Extents: `3 箱` was refused (`extent_extent_type: '箱'` is not a valid value). The record was created without that extent; the
+  other extents of the row were kept. The error is only in the job log, and the job ends as `completed`. Validate only
+  reports the same error.
+- Cause: the reader adds missing values only for `instance_instance_type` and `container_type` (`CREATE_NEW_VALUES_FOR` in
+  `cv_list.rb`), whether the list is editable or not. The docs said that an editable list takes a new type: wrong, corrected.
+- After adding 箱 to the list (`/config/enumerations/14`), the same sheet under a second resource gave no error, and
+  `3 箱` was saved, also together with two other extents (`number_3` is read).
+- Not expected: `12 冊` was saved as `volumes`. The reader also matches the label in the interface language
+  (`CvList#renew`), and this instance has a local translation with 冊 for `volumes`. The Japanese file shipped with v4.2.1 has
+  ボリューム, so there 冊 should be refused like 箱 (not tried).
+- `&` and `<` in a note are saved as entities (`A &amp; B &lt;C&gt;`), as intended; how the staff and public pages show them was
+  not looked at.
+- Not checked: more than 3 rows, families, corporate bodies, extra agent or subject columns, existing agents with the same name.

@@ -150,12 +150,12 @@ Things to know:
 - The note types `abstract`, `dimensions`, `physical_facet`, `material_specifics`, `legal_status`, `preferred_citation`, `separated_material` and `file_plan` are written to the matching note columns. `location` (only with `publish_locations`) goes to the Physical Location note.
 - ArchivesSpace has one note column of each type per row. So `creator_note` and `notes` share one note, and `archivist_note`, `rules_conventions` and `description_dates` share one note. A role you defined yourself (for example `photographer`) is written as a creator. The build prints how many rows were affected.
 - Coordinates are not carried. The place is written as a geographic subject.
-- An extent such as `3 箱` becomes the number 3 with the type 箱. ArchivesSpace accepts a new type only if its list can be edited. Other extent text goes into a physical-description note.
+- An extent such as `3 箱` becomes the number 3 with the type 箱. The import does not add new types: if 箱 is not in the ArchivesSpace list of extent types, the record is created **without that extent**, and only the job log says so. Add your types to the list first (the controlled value list "Extent Extent Type"). A type also matches by the label ArchivesSpace shows for it. Other extent text goes into a physical-description note.
 - Several dates and several extents (separated by `;`) each get their own columns: `begin`, `begin_2`, `number`, `number_2` and so on. The template has two of each; a third one gets extra columns, which ArchivesSpace also reads. With several extents, the portion of each is `part`.
 - With several date ranges, `date` is shared out among them when it has as many parts separated by `;`. Otherwise its text becomes a date of its own, before the ranges, and the build says how many rows this affects.
 - Digital objects, containers (top containers and instances) and accessions are not written. `container` is not carried to the spreadsheet.
 - Rows with more people or subjects than the template has columns for get extra columns. Subjects beyond 10 in one row are left out, and the build says how many.
-- The file has not yet been tried against a running ArchivesSpace. Try a small collection first.
+- A small file (3 records) was loaded into a running ArchivesSpace 4.2.1 on 2026-12-11. The tree, the dates, the notes and the people and subjects arrived; extents of a type not in its list did not. Try a small collection first, with "validate only", and read the job log: a job with such errors still ends as completed.
 - Reading a spreadsheet from ArchivesSpace back into CSV is not available. To bring data from ArchivesSpace, see [Importing from ArchivesSpace](../../aspace-import/).
 
 ## AtoM
