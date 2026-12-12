@@ -37,11 +37,11 @@ SITE_DIR=my-site npm run build:site
 | `physdesc` / `dimensions`、`physfacet`／`phystech` | `dimensions`、`physical_facet`／`physical_characteristics` |
 | `origination`（`label` が役割） | `creator`、`source`、または役割の列 |
 | `controlaccess` / `persname`、`corpname`、`famname`、`name`（`role` か `relator` が役割） | 人・団体。役割がなければ `subject` |
-| `controlaccess` / `subject`、`genreform`、`occupation`、`function`、`title` | `subjects`（`source` 属性が語彙名） |
+| `controlaccess` / `subject`、`genreform`、`occupation`、`function`、`title` | `subjects`（`source` 属性が語彙名。EAD3 の見出しの部分は「 -- 」でつなぐ） |
 | 座標のある `controlaccess` / `geogname` | `place`、`latitude`、`longitude` |
 | そのほかの `geogname` | `subjects` |
 | `langmaterial` / `language@langcode` | `language`。説明文や、コードのない文字は `language_note` |
-| `dao`、`daogrp`/`daoloc`、`daoset` | `files.csv`（画像、PDF、IIIF の `info.json` かマニフェスト） |
+| `dao`、`daogrp`/`daoloc`、`daoset` | `files.csv`（画像、PDF、IIIF の `info.json` かマニフェスト）。ほかのアドレスは `notes`。`daoset` の中で IIIF と並ぶ縮小画像は取り込まない（件数を数える） |
 | `scopecontent`／`abstract` | `scope_content`／`abstract` |
 | `bioghist` | `admin_history` |
 | `custodhist` | `custodial_history` |
@@ -101,7 +101,7 @@ SITE_DIR=my-site npm run build:site
 
 - **列がないもの。** 列のない要素の文字は、見出しを付けて `notes` に入れます（「Exhibitions: ...」）。報告にも件数が出ます。要素と列の対応表は 1 つのファイルです（`packages/core/src/csv/import-map.ts`）。`records.csv` に列を足したときは、ここに 1 行足します。
 - **捨てるもの。** 行き先のない要素（`index`、知らない要素、040 や 999 のような MARC のフィールド、注記の見出し `head`）は、要素ごとの件数を報告に出します。文字は CSV に入りません。
-- **読まないもの:** 上に書いた以外の属性。`eadheader` と `control` のうち、題名・機関名・規則・記述日以外。リンク（`extref`、`ref`）。ただし http(s) のアドレスのある `extref` は「文字 (アドレス)」にします。`dao` と `daoloc` のうち、画像・PDF・IIIF の http(s) アドレスでないもの（その文字は `notes` に入ります）。
+- **読まないもの:** 上に書いた以外の属性。`eadheader` と `control` のうち、題名・機関名・規則・記述日以外。ファイルの中へのリンク（`ref target`）。Web のアドレスのあるリンク（`extref` と EAD3 の `ref`）は「文字 (アドレス)」にします。`dao` と `daoloc` のうち、画像・PDF・IIIF の http(s) アドレスでないもの（その文字は `notes` に入ります）。
 
 ## 限界
 
@@ -111,7 +111,7 @@ SITE_DIR=my-site npm run build:site
 - **同じ文字の別のもの。** 人・団体と主題は、文字が同じなら同じものとして 1 つにします。
 - **読めないもの:** METS、MODS、EAC-CPF。`<archdesc>` が複数ある EAD。
 - **往復。** このサイトを EAD3（`ead/` のファイル）に書き出して取り込み直すと、記述の項目はすべて戻ります。戻らないのは、段落の中の改行、下の階層の作成者と `creator` 以外の役割（EAD3 のファイルに入っていないため）、ファイル、`creator_note`（作成者の人・団体として戻ります）です。`packages/core/test/import-xml.test.ts` が確かめています。
-- **試したもの。** 架空のファイルと、ArchivesSpace のテスト用の例にある公開の EAD 2002 が 5 つ、MARCXML が 3 つ。実際のシステムが書いた EAD3 と、件数の多い MARC のファイルは試していません。
+- **試したもの。** 架空のファイルと、ArchivesSpace のテスト用の例にある公開の EAD 2002 が 5 つ、MARCXML が 3 つ。ArchivesSpace から出た Yale 大学の公開の EAD3 が 35（1 つで最大 2,260 件）。記述の一部が日本語の公開の EAD 2002 が 2 つ。全体が日本語の目録と、件数の多い MARC のファイルは試していません。
 
 ## 安全について
 

@@ -51,6 +51,13 @@ export function descendants(n: XmlNode, ...names: string[]): XmlNode[] {
   return out;
 }
 export const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+/** Elements that link out: EAD 2002 extref/extptr, EAD3 ref/ptr (a 2002 ref/ptr has a target, not an href). */
+const LINK_ELEMENTS = new Set(["extref", "extptr", "ref", "ptr"]);
+/** The address of a link worth keeping in the text: http(s), or a bare host name ("example.org/page"), as real files have. */
+const linkAddress = (href: string): string => {
+  const h = href.trim();
+  return /^https?:\/\//i.test(h) || /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(h) ? h : "";
+};
 /** Text of an element with its markup removed (emph, lb, ...), white space collapsed. Links keep their address. */
 export function inline(n: XmlNode, skip: string[] = []): string {
   let out = "";
@@ -60,8 +67,8 @@ export function inline(n: XmlNode, skip: string[] = []): string {
     else if (c.name === "lb") out += " ";
     else {
       const text = inline(c, skip);
-      const href = c.attrs.href;
-      out += (c.name === "extref" || c.name === "extptr") && href && /^https?:\/\//i.test(href) && !text.includes(href) ? `${text} (${href})`.trim() : text;
+      const href = LINK_ELEMENTS.has(c.name) ? linkAddress(c.attrs.href ?? "") : "";
+      out += href && !text.includes(href) ? `${text} (${href})`.trim() : text;
     }
   }
   return squash(out);
@@ -167,6 +174,15 @@ const bump = (m: Map<string, number>, k: string, by = 1) => m.set(k, (m.get(k) ?
 export const noSep = (s: string) => s.split(MULTI_SEPARATOR).map((x) => x.trim()).filter(Boolean).join(", ");
 export const isHttp = (s: string) => /^https?:\/\//i.test(s.trim());
 
+/** What an address is, from its form: an IIIF info.json, an IIIF manifest (".../manifest.json", ".../manifests/<id>"), an image or PDF, or null. */
+export function fileKind(url: string): Rec["files"][number]["kind"] | null {
+  const path = url.trim().replace(/[?#].*$/, "");
+  if (!isHttp(path)) return null;
+  if (/\/info\.json$/i.test(path)) return "iiif_info";
+  if (/\/manifest(\.json)?$/i.test(path) || /\/manifests\/[^/]+$/i.test(path)) return "iiif_manifest";
+  return /\.(jpe?g|png|gif|webp|tiff?|pdf)$/i.test(path) ? "image" : null;
+}
+
 export class Builder {
   records: Rec[] = [];
   agents = new Map<string, AgentRow>();
@@ -265,10 +281,8 @@ export class Builder {
       this.text(r, { column: "notes", label: "Digital object" }, `${title ? title + " " : ""}${url}`.trim(), from);
       return;
     }
-    const path = url.replace(/[?#].*$/, "");
-    if (/\/info\.json$/i.test(path)) r.files.push({ kind: "iiif_info", value: url, title });
-    else if (/\/manifest(\.json)?$/i.test(path)) r.files.push({ kind: "iiif_manifest", value: url, title });
-    else if (/\.(jpe?g|png|gif|webp|tiff?|pdf)$/i.test(path)) r.files.push({ kind: "image", value: url, title });
+    const kind = fileKind(url);
+    if (kind) r.files.push({ kind, value: url, title });
     else {
       bump(this.movedCount, `${from} (not an image or IIIF address) -> notes`);
       this.text(r, { column: "notes", label: "Digital object" }, `${title ? title + " " : ""}${url}`.trim(), from);

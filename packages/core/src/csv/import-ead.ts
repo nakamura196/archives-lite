@@ -3,7 +3,7 @@
 
 import type { Level } from "../model.ts";
 import { normaliseDatePart } from "../dates.ts";
-import { blocks, descendants, elements, inline, kid, kids, noSep, squash, type Builder, type Rec, type XmlNode } from "./import-build.ts";
+import { blocks, descendants, elements, fileKind, inline, isHttp, kid, kids, noSep, squash, type Builder, type Rec, type XmlNode } from "./import-build.ts";
 import {
   CONTAINER_TARGET, EAD_LEVELS, EAD_NAME_ELEMENTS, EAD_PROCESSINFO_TYPES, EAD_SUBJECT_ELEMENTS, EAD_TEXT_ELEMENTS, OTHERLEVEL_WORDS, PHYSDESC_TEXT,
 } from "./import-map.ts";
@@ -73,7 +73,7 @@ function unitdate(b: Builder, el: XmlNode): DateItem {
     if (r) b.warn(`date bounds were read from the date text because the unitdate has no usable normal attribute`);
     else if (text) b.warn(`a date has no machine-readable form (no normal attribute, not a plain year); its text is kept in "date" only`);
   }
-  return { text, begin: r?.begin ?? null, end: r?.end ?? null, bulk: (el.attrs.type ?? "").toLowerCase() === "bulk" };
+  return { text, begin: r?.begin ?? null, end: r?.end ?? null, bulk: (el.attrs.type ?? el.attrs.unitdatetype ?? "").toLowerCase() === "bulk" };
 }
 
 /** EAD3 <unitdatestructured>: datesingle, daterange (fromdate, todate), dateset. */
@@ -121,10 +121,11 @@ function applyDates(b: Builder, r: Rec, items: DateItem[]) {
 
 // ---- names, subjects, places
 
-function nameOf(el: XmlNode): { name: string; dates: string; uri: string } {
+/** `separator` joins the parts of an EAD3 name or heading: ", " in a name, " -- " between the subdivisions of a subject. */
+function nameOf(el: XmlNode, separator = ", "): { name: string; dates: string; uri: string } {
   const parts = kids(el, "part");
   const isDates = (p: XmlNode) => /^dates?$/i.test(p.attrs.localtype ?? "");
-  const name = parts.length ? parts.filter((p) => !isDates(p)).map((p) => inline(p)).filter(Boolean).join(", ") : inline(el, ["geographiccoordinates", "authfilenumber"]);
+  const name = parts.length ? parts.filter((p) => !isDates(p)).map((p) => inline(p)).filter(Boolean).join(separator) : inline(el, ["geographiccoordinates", "authfilenumber"]);
   return { name, dates: parts.filter(isDates).map((p) => inline(p)).join(", "), uri: el.attrs.identifier || el.attrs.authfilenumber || "" };
 }
 
@@ -134,7 +135,7 @@ function controlaccess(b: Builder, r: Rec, el: XmlNode): void {
       const n = nameOf(c);
       b.agent(r, b.role(c.attrs.relator ?? c.attrs.role ?? "", "subject"), n.name, EAD_NAME_ELEMENTS[c.name], n.dates, n.uri);
     } else if (c.name === "geogname") {
-      const n = nameOf(c);
+      const n = nameOf(c, " -- ");
       const xy = descendants(c, "geographiccoordinates").map((g) => /^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(inline(g))).find(Boolean);
       const [lat, lon] = xy ? [Number(xy[1]), Number(xy[2])] : [NaN, NaN];
       if (xy && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && n.name && !r.fields.has("place")) {
@@ -143,7 +144,7 @@ function controlaccess(b: Builder, r: Rec, el: XmlNode): void {
         r.fields.set("longitude", xy[2]);
       } else b.subject(r, n.name, c.attrs.source ?? "", n.uri);
     } else if (EAD_SUBJECT_ELEMENTS.has(c.name)) {
-      const n = nameOf(c);
+      const n = nameOf(c, " -- ");
       b.subject(r, n.name, c.attrs.source ?? "", n.uri);
     } else if (c.name === "controlaccess") controlaccess(b, r, c);
     else if (c.name === "head") b.drop("head");
@@ -207,15 +208,33 @@ function langmaterial(b: Builder, r: Rec, el: XmlNode): void {
   descendants(el, "script").forEach(() => b.drop("script"));
 }
 
-function dao(b: Builder, r: Rec, el: XmlNode): void {
-  if (el.name === "daoset") return void kids(el, "dao", "daogrp").forEach((c) => dao(b, r, c));
+function dao(b: Builder, r: Rec, el: XmlNode, fallbackTitle = ""): void {
+  if (el.name === "daoset") return daoset(b, r, el);
   if (el.name === "daogrp") {
     const title = inline(kid(el, "daodesc") ?? { name: "", ns: "", attrs: {}, children: [] });
     return void kids(el, "daoloc").forEach((c) => b.addFile(r, c.attrs.href ?? "", c.attrs.title || title, "daoloc"));
   }
   const d = kid(el, "daodesc", "descriptivenote");
   if (!el.attrs.href) return b.drop("dao without href");
-  b.addFile(r, el.attrs.href, el.attrs.title || (d ? inline(d) : ""), "dao");
+  b.addFile(r, el.attrs.href, el.attrs.title || el.attrs.linktitle || (d ? inline(d) : fallbackTitle), "dao");
+}
+
+/**
+ * EAD3 <daoset>: the addresses of one digital object (ArchivesSpace writes one per file version), with a common
+ * <descriptivenote> that serves as the title. A small picture (linkrole "image-thumbnail") next to an IIIF manifest
+ * or info.json shows the same thing again, so it is left out, counted.
+ */
+function daoset(b: Builder, r: Rec, el: XmlNode): void {
+  const d = kid(el, "descriptivenote");
+  const title = d ? inline(d) : "";
+  const daos = kids(el, "dao");
+  const hasIiif = daos.some((c) => /^iiif_/.test(fileKind(c.attrs.href ?? "") ?? ""));
+  for (const c of kids(el, "dao", "daogrp")) {
+    const thumbnail = /thumbnail/i.test(c.attrs.linkrole ?? "");
+    if (thumbnail && hasIiif) b.drop("dao (a thumbnail beside an IIIF address)");
+    else if (thumbnail && isHttp(c.attrs.href ?? "")) r.files.push({ kind: "image", value: c.attrs.href.trim(), title: c.attrs.linktitle || title });
+    else dao(b, r, c, title);
+  }
 }
 
 function addNote(b: Builder, r: Rec, el: XmlNode): void {
@@ -358,13 +377,16 @@ export function importEad(b: Builder, root: XmlNode): void {
   if (!b.siteTitle) b.siteTitle = b.records[before]?.title ?? "";
 }
 
+/** <abbr>dacs</abbr><citation>Describing Archives...</citation>: the citation alone; the abbreviation only when there is nothing else. */
+const rulesName = (n: XmlNode) => inline(n, ["abbr"]) || inline(n);
+
 /**
  * ISAD(G) 3.7.2 and 3.7.3 from the header: EAD3 <conventiondeclaration> and <maintenanceevent> (created, revised),
  * EAD 2002 <descrules>, <creation> and <revisiondesc>. The text is taken as written.
  */
 function descriptionOf(b: Builder, r: Rec, header: XmlNode): void {
   const text = (nodes: XmlNode[]) => unique(nodes.map((n) => inline(n)).filter(Boolean)).join("; ");
-  b.text(r, EAD_PROCESSINFO_TYPES.rules, text(descendants(header, "conventiondeclaration", "descrules")), "conventiondeclaration/descrules");
+  b.text(r, EAD_PROCESSINFO_TYPES.rules, unique(descendants(header, "conventiondeclaration", "descrules").map(rulesName).filter(Boolean)).join("; "), "conventiondeclaration/descrules");
   const events = descendants(header, "maintenanceevent").filter((e) => ["created", "revised"].includes(kid(e, "eventtype")?.attrs.value ?? ""));
   const when = events.map((e) => kid(e, "eventdatetime")).filter((x): x is XmlNode => !!x);
   b.text(r, EAD_PROCESSINFO_TYPES.description_dates, text([...when, ...descendants(header, "creation", "change")]), "maintenanceevent/creation");

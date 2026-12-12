@@ -97,3 +97,43 @@ Security measured: a DOCTYPE with nested entities (billion-laughs shape) is refu
 The columns named above now exist, so `container`, `physloc`, `prefercite`, `legalstatus`, `materialspec`, `fileplan`,
 `abstract`, `separatedmaterial`, `dimensions` and `physfacet` go to columns of their own, not to `notes`. Checked: an EAD3
 file of a site with containers, imported again, gives 15 records with 0 errors.
+
+## 2026-12-11: real EAD3 files and finding aids with Japanese text
+
+The two open points of "Not checked" (no EAD3 written by a real system, no Japanese text) were tried with public files.
+None of the files is added to the repository.
+
+Files:
+- EAD3: 31 files of https://github.com/YaleArchivesSpace/Archives-at-Yale-EAD3 (CC0; for each of the 11 repositories the files
+  at 10, 50 and 90 % of the size order, fewer in the smallest) and 4 of https://github.com/kiddmary/ead3-export-test. They come
+  from ArchivesSpace, then Yale's own transformation, so they are not the plain ArchivesSpace export. 1 to 2,260 records each.
+- EAD 2002 with Japanese text: Columbia University, Sino-Japanese and Russo-Japanese War Prints (`as_ead_cul-10142303.xml` in
+  https://github.com/cul/ldpd-findingaids-asi, written by ArchivesSpace; 110 records, about 4,250 Japanese characters: titles,
+  artists, publishers, 明治27) and the Hoover Institution Japanese diaspora collection (`hoover/2017C46.xml` in
+  https://github.com/sul-dlss/stanford-arclight-test-data; 61 records, about 380 Japanese characters).
+
+Result: 37 of 37 files import with 0 converter errors, before and after the changes below. Measured on the 35 of them compared
+with the source (every text node under `archdesc` except `head` and `script`, looked up in the CSV files): as many records as components in
+every file, and no text missing except the language name (its code is kept), the repository name in `archdesc` (the agency
+name of the header is used) and trailing punctuation of one title. Three were built into sites (152, 82 and 1,253 pages).
+
+Having no errors did not mean that all was right. Found by reading the CSV, and fixed:
+- EAD3 links are `ref`/`ptr` with `href`, not `extref`: their addresses were lost without being counted. They are now kept.
+  So is an address without a scheme (`nissinsensonishikie.jimdo.com` in the Columbia file).
+- `daoset`: ArchivesSpace writes one `dao` per file version. A manifest at `.../manifests/<id>` was not recognised and went to
+  `notes`, while the 150-pixel thumbnail became the image. The manifest is now used and the thumbnail beside it left out
+  (counted). A `dao` with `linkrole="image-thumbnail"` is an image also when its address has no file extension.
+  `linktitle` and the `descriptivenote` of the set are used as the title (the latter was lost, not counted).
+- Subdivided EAD3 subjects (several `part`) were joined with ", " ("Authors, English, 20th Century"); now " -- ". Names keep ", ".
+- `conventiondeclaration`: "dacs Describing Archives: ..." is now the citation alone (the abbreviation when there is no citation).
+- EAD3 `unitdate unitdatetype="bulk"` was read as an inclusive date (found by reading the code, not in these files).
+
+Seen and left as they are:
+- A `daterange` with only a `fromdate` (Yale's oral histories: a single day) gives `date_begin` without `date_end`.
+- "circa 1906", "1926 August 2", "Showa 13? (1938)", "Meiji-Taisho" without `normal` stay text, as in csv-input.md.
+- Placeholder pictures (`audio-default.png`, `placeholder_restricted.png`) are imported as images: nothing in the file says so.
+- Role codes without a built-in meaning (`ive`, `ivr`, `art`) become columns labelled with the code; edit the label in site.yml.
+
+Still not checked: a finding aid written wholly in Japanese by an institution in Japan (no public file was found: the web searches
+gave none, and record addresses of the National Archives of Japan with `.xml` answer 404), the language guess on such a file,
+and the plain EAD3 export of ArchivesSpace.

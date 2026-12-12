@@ -143,6 +143,40 @@ test("MARCXML: one record each; archival fields, names with relators, subjects w
   assert.equal(dropped(r)["MARC 260 $a $b (place, publisher)"], 1);
 });
 
+test("EAD3 as ArchivesSpace writes it (shapes seen in public finding aids)", () => {
+  const ead = `<ead xmlns="http://ead3.archivists.org/schema/"><control><filedesc><titlestmt><titleproper>T</titleproper></titlestmt></filedesc>
+    <conventiondeclaration><abbr>dacs</abbr><citation>Describing Archives: A Content Standard</citation></conventiondeclaration>
+    <conventiondeclaration><abbr>local</abbr></conventiondeclaration></control>
+    <archdesc level="collection"><did><unittitle>日清戦争錦絵</unittitle><unitid>X 1</unitid>
+      <unitdate unitdatetype="inclusive" normal="1890/1910">1890-1910</unitdate><unitdate unitdatetype="bulk" normal="1894/1895">1894-1895</unitdate>
+      <daoset><dao daotype="unknown" href="https://example.org/manifests/16561308" linktitle="69 images" linkrole="text-json"/>
+        <dao daotype="unknown" href="https://example.org/iiif/2/1/full/!150,150/0/default.jpg" linkrole="image-thumbnail"/>
+        <dao daotype="unknown" href="https://example.org/catalog/16561308" linktitle="69 images" linkrole="text-html"/></daoset>
+      <daoset><dao daotype="unknown" href="https://example.org/r/abc" linkrole="video-streaming"/>
+        <dao daotype="unknown" href="https://example.org/thumbs/open-uri2020-s0uj4a?1587" linkrole="image-thumbnail"/>
+        <descriptivenote><p>Interview 1</p></descriptivenote></daoset></did>
+      <relatedmaterial><p>See <ref href="https://example.org/a">the guide</ref>, <ref href="example.com">the museum</ref>, <ref target="ref10">below</ref>.</p></relatedmaterial>
+      <controlaccess><subject source="local"><part localtype="topical">Authors, English</part><part localtype="temporal">20th Century</part></subject>
+        <persname relator="subject"><part>Ito, Hirobumi</part><part>Prince</part></persname></controlaccess></archdesc></ead>`;
+  const r = importXml([{ name: "aspace.xml", root: parseXml(ead) }]);
+  assert.deepEqual(convert(r).errors, []);
+  const [top] = rows(r);
+  assert.equal(top.rules_conventions, "Describing Archives: A Content Standard; local");
+  assert.deepEqual([top.date, top.date_begin, top.date_end], ["1890-1910 (bulk: 1894-1895)", "1890", "1910"]);
+  assert.equal(top.related_materials, "See the guide (https://example.org/a), the museum (example.com), below.");
+  assert.equal(top.subjects, "Authors, English -- 20th Century"); // subdivisions, not one more comma
+  assert.equal(top.subject, "Ito, Hirobumi, Prince");
+  const t = toTable("files.csv", parseCsv(r.files["files.csv"]));
+  const files = t.rows.map((row) => Object.fromEntries(t.header.map((h, i) => [h, row[i]])));
+  assert.deepEqual(files.map((f) => [f.iiif_manifest || f.image, f.title]), [
+    ["https://example.org/manifests/16561308", "69 images"],
+    ["https://example.org/thumbs/open-uri2020-s0uj4a?1587", "Interview 1"], // no extension, but linkrole says it is a picture
+  ]);
+  assert.equal(dropped(r)["dao (a thumbnail beside an IIIF address)"], 1);
+  assert.match(top.notes, /Digital object: 69 images https:\/\/example\.org\/catalog\/16561308/);
+  assert.match(top.notes, /Digital object: Interview 1 https:\/\/example\.org\/r\/abc/);
+});
+
 test("several files make one folder; identifiers that repeat get generated ids", () => {
   const r = importXml([xml("ead2002.xml"), xml("ead3.xml"), xml("marc.xml")]);
   assert.deepEqual(convert(r).errors, []);

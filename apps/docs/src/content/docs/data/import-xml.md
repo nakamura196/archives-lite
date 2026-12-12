@@ -37,11 +37,11 @@ The result is checked with the same converter that builds the site. Its errors a
 | `physdesc` / `dimensions`, `physfacet`; `phystech` | `dimensions`, `physical_facet`; `physical_characteristics` |
 | `origination` (`label` gives the role) | `creator`, `source`, or a role column |
 | `controlaccess` / `persname`, `corpname`, `famname`, `name` (`role` or `relator` gives the role) | agents; `subject` unless a role is given |
-| `controlaccess` / `subject`, `genreform`, `occupation`, `function`, `title` | `subjects` (the `source` attribute is the scheme) |
+| `controlaccess` / `subject`, `genreform`, `occupation`, `function`, `title` | `subjects` (the `source` attribute is the scheme; the parts of an EAD3 heading are joined with " -- ") |
 | `controlaccess` / `geogname` with coordinates | `place`, `latitude`, `longitude` |
 | other `geogname` | `subjects` |
 | `langmaterial` / `language@langcode` | `language`; a descriptive note, or text with no code, goes to `language_note` |
-| `dao`, `daogrp`/`daoloc`, `daoset` | `files.csv` (image, PDF, IIIF `info.json` or manifest) |
+| `dao`, `daogrp`/`daoloc`, `daoset` | `files.csv` (image, PDF, IIIF `info.json` or manifest); other addresses go to `notes`. In a `daoset`, a thumbnail beside an IIIF address is left out (counted) |
 | `scopecontent`; `abstract` | `scope_content`; `abstract` |
 | `bioghist` | `admin_history` |
 | `custodhist` | `custodial_history` |
@@ -101,7 +101,7 @@ Paragraphs of a note are separated by a blank line. A list gives one line per it
 
 - **No column for it.** Text of an element that has no column goes to `notes` with a label ("Exhibitions: ..."), and the report counts it. The element-to-column table is one file (`packages/core/src/csv/import-map.ts`): a new column in `records.csv` needs one line there.
 - **Left out.** Elements with nowhere to go (an `index`, an unknown element, MARC fields such as 040 or 999, the `head` of a note) are counted per element in the report. Their text is not in the CSV.
-- **Not read:** attributes other than those named above, the `eadheader` or `control` block apart from the title, the agency, the rules and the description dates, links (`extref`, `ref`) except that an `extref` with an http(s) address is written as "text (address)", and everything in a `daoloc` or `dao` that is not an http(s) address to an image, PDF or IIIF resource (that text goes to `notes`).
+- **Not read:** attributes other than those named above, the `eadheader` or `control` block apart from the title, the agency, the rules and the description dates, links inside the file (`ref target`; a link with a web address, `extref` or EAD3 `ref`, is written as "text (address)"), and everything in a `daoloc` or `dao` that is not an http(s) address to an image, PDF or IIIF resource (that text goes to `notes`).
 
 ## Limits
 
@@ -111,7 +111,7 @@ Paragraphs of a note are separated by a blank line. A list gives one line per it
 - **Several subjects with one name.** Subjects and agents are matched by their text, so two different things with the same text are one.
 - **Not read:** METS, MODS, EAC-CPF, and EAD with several `<archdesc>`.
 - **Round trip.** Writing a site as EAD3 (the `ead/` files) and importing it again returns every field of the description. What does not return: a line break inside a paragraph, the lower-level creators and the roles other than `creator` (the EAD3 file does not carry them), the files, and `creator_note` (it comes back as a creator agent). The test `packages/core/test/import-xml.test.ts` checks this.
-- **Tested** on fictional files and on five public EAD 2002 files and three MARCXML files of the ArchivesSpace test examples. No EAD3 file written by a real system, and no MARC file with a large number of records, has been tried.
+- **Tested** on fictional files and on five public EAD 2002 files and three MARCXML files of the ArchivesSpace test examples; on 35 public EAD3 files of Yale University, which come from ArchivesSpace (up to 2,260 records each); and on two public EAD 2002 files whose descriptions are partly in Japanese. A finding aid written wholly in Japanese, and a MARC file with a large number of records, have not been tried.
 
 ## Security
 
