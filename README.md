@@ -59,7 +59,8 @@ A record appears on the public site only if it and all its ancestors are publish
 Files are copied into the static build, so the public site needs no Worker and no public R2 bucket;
 the export removes copies of files that are no longer published.
 A build takes only the files its own `export.json` names, so several sites can be built from one checkout without mixing their images.
-Search runs in the browser over `/search-index.json`; the query is kept in the fragment (`/search/#q=...`).
+Search runs in the browser over the files in `/search-index/`; the query is kept in the fragment (`/search/#q=...`).
+It takes `OR`, `-word`, `"a phrase"` and fields (`題名:写真`), typed or filled in as rows.
 Each collection is also published as EAD3 at `/ead/<id>.xml`, as EAD 2002 at `/ead2002/<id>.xml` and as one MARCXML record at `/marc/<id>.xml`;
 a collection with files also has MODS at `/mods/<id>.xml` and METS at `/mets/<id>.xml`.
 Agents are published as EAC-CPF at `/eac/<agent id>.xml` (or combined in `/eac/agents.xml` when there are too many for the file limit)

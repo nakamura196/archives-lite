@@ -73,3 +73,34 @@ collections. Year files hold just those rows.
 - A decade search in a crowded decade still reads 1.3-2.4 MB (1960s, 1870s); acceptable for now, not optimised.
 
 2026-12-10: edited for the public release (test-data names and local paths removed).
+
+## 2026-12-11: advanced search (field, OR, NOT, phrase); meta version 5
+
+- **The query text is the only state.** The rows of the form write the text of `#q=` and are filled from it, so no
+  new URL keys were needed and every old link still works. The language is in `public/search-query.js` (an ES module
+  without DOM, tested by `scripts/test/search-query.test.mjs`); `search.js` became a module to import it.
+- **OR binds its neighbours first** and there are no brackets, so any query can be shown as a flat list of rows.
+  Excluded words are moved to the end; an excluded word never joins an OR.
+- A row with several words applies its operator and field to each word; quotes keep a phrase.
+- **Names and subjects left the row's text.** They were mixed with the notes, so "only in names" was impossible. The
+  browser now reads them by id from the maps each file already carries for the facets. The key files still cover
+  them. On the 33k-record test set search-index went from 30 MB to 27 MB (Cloudflare build, `du`).
+- **Which shards are read:** for each group of alternatives the union, then the intersection of the groups. Fields
+  and excluded words do not narrow it. A phrase is looked up by its words, since keys never span white space.
+  A query of excluded words only needs every shard, so it has the same limit as filters without a word (`ALL_SHARDS`),
+  unless a range of years is given.
+- Rejected: separate URL keys per row (two ways to write one query), brackets (cannot be shown as rows), a field for
+  dates (the range of years does it).
+- Changed behaviour: a leading `-`, a quoted word, a capital `OR` between words, and a known field name before a colon
+  are now operators. Quotes make them plain text again.
+
+### Checked (Chrome, 33,360 records, several shards)
+
+- Plain queries give the same counts as the code before: 辞職 115, 東京帝国大学 1,713, 東京 写真 96, 1871 783, a 33,360.
+- Eleven queries with operators equal a brute-force count over all shards, for example 名前:東京帝国大学 594,
+  写真 OR 地図 東京 111, 東京 -写真 12,345, 題名:写真 -題名:東京 378. The brute force shares parse/match code with the
+  page, so it checks the choice of shards; the meaning of the operators is checked by the unit tests.
+- The form (three rows, Enter), removing a row, and the layout at 1280 and 375 px.
+
+Not verified: Safari, a real phone, a phrase with hits in real data (the test set has none for the two tried),
+a screen reader.

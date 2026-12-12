@@ -9,6 +9,24 @@ All of this runs in the visitor's browser over files built in advance. No server
 
 Search matches substrings in a prebuilt index, so Japanese text needs no word splitting. The search page is `/search/`.
 
+### Advanced search
+
+Several words find the records that contain all of them. "詳しい条件" under the search box opens a form with one row per condition. Each row has an operator (含む, または, 除く), a field and the words. The form writes the query into the search box, and a query typed there is shown as rows, so both ways give the same result and the same link.
+
+| Typed in the box | Finds |
+|---|---|
+| `写真 国会` | records with both |
+| `写真 OR 絵葉書` | records with either. `OR` is in capitals |
+| `-写真` | leaves out records with the word |
+| `"annual report"` | the words in this order, with the space between them |
+| `題名:写真` | the word in one field |
+
+- Fields: `題名` (or `title`), `内容` (`notes`: descriptions, notes, extent, containers), `名前` (`name`), `主題` (`subject`), `識別子` (`id`). For dates, use the range of years.
+- `OR` ties its neighbours first: `写真 OR 絵葉書 国会` means (写真 or 絵葉書) and 国会. There are no brackets.
+- Operators combine: `-名前:山田`, `題名:"annual report"`. Full-width spaces, colons, quotes, hyphens and `ＯＲ` work too.
+- To search for a text that looks like an operator, put it in quotes: `"-5"`, `"OR"`.
+- A query made only of excluded words needs the whole index. On a site with more than 4 index files (about 1 MB), give a word or a range of years as well.
+
 ### Old and variant kanji
 
 Searching 国 also finds 國, and 会 also finds 會. Searching 録 finds 錄, and 写真 finds 寫真. It works in both directions, and a variant spelling in a result is highlighted too.
@@ -16,8 +34,6 @@ Searching 国 also finds 國, and 会 also finds 會. Searching 録 finds 錄, a
 How it works: the site compares "match keys", not the stored text. Each character is first normalised (NFKC, lower case) and then old and variant forms are replaced by the current form. The text you see is never changed. The table has 320 pairs: 302 old-to-new pairs from Unicode's Unihan data (the old forms of the Jōyō kanji table) and 18 glyph variants seen in OCR output (such as 敎/教 and 淸/清). The table is written into the search index at build time, so the build and the browser always use the same one.
 
 Some pairs are left out on purpose, because they are disputed or would give false hits: edge-variant forms such as 邉, 嶋, personal-name variants such as 冨 and 峯, 巖 and 窗. Several old forms can map to one current form (辨, 瓣 and 辯 all become 弁).
-
-Not checked: a site large enough to need several index shards. The same folding is used on both sides, but it has not been run on such a site.
 
 ### Searching by year
 

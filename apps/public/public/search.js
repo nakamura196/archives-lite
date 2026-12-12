@@ -1,7 +1,8 @@
 // Client-side search over the split index in /search-index/ (built by src/lib/search-index.ts).
 // The query lives in the URL fragment (#q=...), so search URLs carry no query string.
-// Matching is substring-based (like the admin app's trigram index): every word must appear
-// in the record's own title, date or text.
+// Matching is substring-based (like the admin app's trigram index), over the record's own title, date,
+// text, identifier and the names and subjects linked to it. Every word must appear, unless the query
+// uses OR, -word, "a phrase" or a field (題名:...): see search-query.js.
 // Only the shards that can contain every word are downloaded: the key files say which shards
 // hold each character (one-character words) or pair of adjacent characters (longer words).
 // An empty query lists every record in tree order, PAGE at a time (#q=&p=2); meta.counts says
@@ -18,8 +19,9 @@
 // Other filters without a word need every shard; that is allowed only for small sites (ALL_SHARDS).
 // Each shard or decade file brings the ancestors (breadcrumb path, collection facet) and the facet
 // names of its own rows, so nothing large is read before the first result (meta.json is a few KB).
+import { parseQuery, writeQuery, rowText, compile, matches } from "./search-query.js";
+
 (function () {
-  "use strict";
   var PAGE = 50;
   var ALL_SHARDS = 4; // largest index searched as a whole for filters without words
   var FACET_SHOWN = 10;
@@ -37,6 +39,10 @@
   var sortSel = document.getElementById("search-sort");
   var fromIn = document.getElementById("search-from");
   var toIn = document.getElementById("search-to");
+  var adv = document.getElementById("search-advanced");
+  var advForm = document.getElementById("search-advanced-form");
+  var advRows = document.getElementById("search-advanced-rows");
+  var advRow = document.getElementById("search-advanced-row");
   var facetsBox = document.getElementById("search-facets");
   var collator = new Intl.Collator("ja", { numeric: true });
   var KEYS = ["q", "in", "lv", "rp", "ag", "sb", "from", "to", "sort", "p"];
@@ -107,22 +113,32 @@
     return ch !== "" && (parseInt(ch, 32) & (1 << (s % 5))) !== 0;
   }
 
-  /** Shard numbers that contain every key of every word. */
-  function candidateShards(words) {
+  /** Shard numbers that may hold a hit: for every group of words, all keys of one of its words.
+   *  Excluded words and fields do not narrow the choice. */
+  function candidateShards(query) {
     var all = [];
     for (var s = 0; s < meta.shards; s++) all.push(s);
     if (meta.shards === 1) return Promise.resolve(all);
     var keys = {};
-    words.forEach(function (w) { keysOf(w).forEach(function (k) { keys[k] = true; }); });
+    var groups = query.any.map(function (group) {
+      return group.map(function (t) {
+        // Keys never span white space, so a phrase is looked up by its words.
+        var own = [].concat.apply([], t.text.split(" ").map(keysOf));
+        own.forEach(function (k) { keys[k] = true; });
+        return own;
+      });
+    });
     keys = Object.keys(keys);
     // load() shares one request among keys that live in the same key file.
     return Promise.all(keys.map(function (k) { return load("k" + (hash(k) % meta.keyFiles)); })).then(function (maps) {
+      var bitsOf = {};
+      keys.forEach(function (k, i) { bitsOf[k] = maps[i][k]; });
       return all.filter(function (s) {
-        for (var i = 0; i < keys.length; i++) {
-          var bits = maps[i][keys[i]];
-          if (!bits || !hasBit(bits, s)) return false;
-        }
-        return true;
+        return groups.every(function (group) {
+          return group.some(function (own) {
+            return own.every(function (k) { return bitsOf[k] && hasBit(bitsOf[k], s); });
+          });
+        });
       });
     });
   }
@@ -472,8 +488,8 @@
 
   /** Files to read: the word's shards (every shard without a word), or the decade files of the
    *  year range when they are smaller. */
-  function sources(st, words) {
-    var shardsP = words.length ? candidateShards(words)
+  function sources(st, query) {
+    var shardsP = query.any.length ? candidateShards(query)
       : Promise.resolve(Array.from({ length: meta.shards }, function (_, i) { return i; }));
     return shardsP.then(function (shards) {
       var files = shards.map(function (s) { return "d" + s; });
@@ -486,10 +502,30 @@
     });
   }
 
+  /** Normalised text of a row, by field ("" = everything). The breadcrumb path is shown but not
+   *  matched: otherwise every record under a matching collection would be a hit. */
+  var flat = function (s) { return norm(s).replace(/\s+/g, " "); };
+  var flatNames = { agents: {}, subjects: {} }; // one name is linked to many records
+  function linked(kind, ids) {
+    return ids.map(function (id) {
+      if (flatNames[kind][id] == null) flatNames[kind][id] = flat(names[kind][id] || "");
+      return flatNames[kind][id];
+    }).join("\n");
+  }
+  function fieldsOf(r) {
+    var f = { title: flat(r[2]), notes: flat(r[5]), name: linked("agents", r[10]), subject: linked("subjects", r[11]), id: flat(r[7]) };
+    f[""] = [f.title, flat(r[4]), f.notes, f.name, f.subject, f.id].join("\n");
+    return f;
+  }
+
   /** Words and/or filters: match, narrow, count facets, sort and show one page. */
-  function search(st, words, my) {
+  function search(st, query, my) {
     status.textContent = "検索中…";
-    sources(st, words).then(function (files) {
+    // Words that can stand in a title: marked there, and they raise a hit in the default order.
+    var words = [].concat.apply([], query.any)
+      .filter(function (t) { return !t.field || t.field === "title"; })
+      .map(function (t) { return t.text; });
+    sources(st, query).then(function (files) {
       return Promise.all(files.map(part)).then(function (parts) { return [files, parts]; });
     }).then(function (res) {
       if (my !== seq) return;
@@ -502,13 +538,10 @@
           if (seen[r[0]]) return;
           seen[r[0]] = true;
           var order = p.pos ? p.pos[j] : first + j; // tree order, for ties and the default order
-          var title = norm(r[2]);
-          // The breadcrumb path is shown but not matched: otherwise every record under
-          // a matching collection would be a hit.
-          var hay = title + "\n" + norm(r[4]) + "\n" + norm(r[5]) + "\n" + norm(r[7]);
-          for (var i = 0; i < words.length; i++) if (hay.indexOf(words[i]) < 0) return;
+          var text = fieldsOf(r);
+          if (!matches(query, text)) return;
           if (!keep(r, st)) return;
-          var score = words.filter(function (w) { return title.indexOf(w) >= 0; }).length;
+          var score = words.filter(function (w) { return text.title.indexOf(w) >= 0; }).length;
           hits.push([score, r, order]);
         });
       });
@@ -519,7 +552,7 @@
       var p = Math.min(Math.max(1, st.p), pages);
       var from = (p - 1) * PAGE, to = Math.min(from + PAGE, total);
       status.textContent = total + " 件" + (pages > 1 ? "（" + (from + 1) + "–" + to + " 件目）" : "") + "。"
-        + (!words.length && !st.sort ? "資料群の順に並べています。" : "");
+        + (!query.any.length && !st.sort ? "資料群の順に並べています。" : "");
       showChips(st, groups);
       showFacets(hits, st, groups);
       side.hidden = false;
@@ -531,11 +564,53 @@
     });
   }
 
+  // ---- Rows of conditions (詳しい条件) ----------------------------------------------------
+  // The rows are another way to write the query: the form turns them into the text of the search box,
+  // and a query typed there (or opened from a link) is shown as rows.
+
+  function addRow(row) {
+    var el = advRow.content.firstElementChild.cloneNode(true);
+    el.querySelector("[data-op]").value = row.op;
+    el.querySelector("[data-field]").value = row.field;
+    el.querySelector("[data-text]").value = rowText(row);
+    el.querySelector("[data-remove]").addEventListener("click", function () {
+      var next = el.nextElementSibling || el.previousElementSibling;
+      el.remove();
+      if (!next) next = addRow({ op: "and", field: "", text: "" });
+      numberRows();
+      next.querySelector("[data-text]").focus();
+    });
+    advRows.appendChild(el);
+    numberRows();
+    return el;
+  }
+  function numberRows() {
+    Array.prototype.forEach.call(advRows.children, function (el, i) {
+      el.setAttribute("aria-label", "条件 " + (i + 1));
+      // Nothing comes before the first row, so it cannot be "or".
+      var op = el.querySelector("[data-op]");
+      op.querySelector("[value=or]").disabled = i === 0;
+      if (i === 0 && op.value === "or") op.value = "and";
+    });
+  }
+  var shownQuery = null; // query the rows were made from; paging or a facet leaves the rows alone
+  function syncRows(q, rows) {
+    if (q === shownQuery) return;
+    shownQuery = q;
+    var had = advRows.contains(document.activeElement);
+    advRows.textContent = "";
+    rows.forEach(addRow);
+    if (!rows.length) addRow({ op: "and", field: "", text: "" });
+    if (had) advRows.lastElementChild.querySelector("[data-text]").focus();
+  }
+
   function run() {
     var my = ++seq;
     var st = readState();
+    var rows = parseQuery(st.q);
     input.value = st.q;
     syncControls(st);
+    syncRows(st.q, rows);
     list.textContent = "";
     pager.textContent = "";
     chips.textContent = "";
@@ -543,24 +618,41 @@
     side.hidden = true;
     // Wait for meta.json: it carries the kanji table that norm() needs.
     if (!meta) { status.textContent = "読み込み中…"; return; }
-    var words = norm(st.q).split(/\s+/).filter(Boolean);
-    if (!words.length && !filtered(st) && !st.sort) { browse(st, my); return; }
-    if (!words.length && !st.from && !st.to && meta.shards > ALL_SHARDS) {
+    var query = compile(rows, norm);
+    var empty = !query.any.length && !query.not.length;
+    if (empty && !filtered(st) && !st.sort) { browse(st, my); return; }
+    if (!query.any.length && !st.from && !st.to && meta.shards > ALL_SHARDS) {
       // Filtering every record would download the whole index (megabytes on a large site).
       // Years are the exception: the decade files hold only the records of the range.
-      status.textContent = "絞り込みや並び替えをするには、探す語を入れてください。";
-      chips.appendChild(link(withState(st, { in: null, lv: "", rp: "", ag: null, sb: null, from: null, to: null, sort: "" }), "すべての資料を資料群の順に見る"));
+      status.textContent = query.not.length
+        ? "「除く」語だけでは検索できません。探す語か、年の範囲を入れてください。"
+        : "絞り込みや並び替えをするには、探す語を入れてください。";
+      chips.appendChild(link(withState(st, { q: "", in: null, lv: "", rp: "", ag: null, sb: null, from: null, to: null, sort: "" }), "すべての資料を資料群の順に見る"));
       return;
     }
-    search(st, words, my);
+    search(st, query, my);
   }
 
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
+  function submitQuery(q) {
     // A new query keeps the collection scope, the years and the sort; facets are dropped.
     var st = readState();
-    location.hash = hashOf(withState(st, { q: input.value.trim(), lv: "", rp: "", ag: null, sb: null }));
+    location.hash = hashOf(withState(st, { q: q, lv: "", rp: "", ag: null, sb: null }));
+  }
+  form.addEventListener("submit", function (e) { e.preventDefault(); submitQuery(input.value.trim()); });
+  advForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    submitQuery(writeQuery(Array.prototype.map.call(advRows.children, function (el) {
+      return {
+        op: el.querySelector("[data-op]").value,
+        field: el.querySelector("[data-field]").value,
+        text: el.querySelector("[data-text]").value,
+      };
+    })));
   });
+  document.getElementById("search-advanced-add").addEventListener("click", function () {
+    addRow({ op: "and", field: "", text: "" }).querySelector("[data-text]").focus();
+  });
+  adv.hidden = false; // hidden in the page: the rows need this script
   function applyRefine() {
     location.hash = hashOf(withState(readState(), { sort: sortSel.value, from: year(fromIn.value), to: year(toIn.value) }));
   }

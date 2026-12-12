@@ -14,6 +14,37 @@ import { ui } from "../lib/site.ts";
     {/* Cursor in the box only on a computer (mouse) and only before a search: on a phone the keyboard would
         cover the page, and on a results page the reader wants the results, not the box. */}
     <script is:inline>if(!location.search&&matchMedia("(pointer: fine)").matches)document.getElementById("search-q")?.focus({preventScroll:true})</script>
+    <details id="search-advanced" class="search-advanced" hidden>
+      <summary>詳しい条件</summary>
+      <form id="search-advanced-form">
+        <div id="search-advanced-rows"></div>
+        <div class="adv-actions">
+          <button class="ds-btn adv-add" type="button" id="search-advanced-add">＋ 条件を足す</button>
+          <button class="ds-btn" type="submit">この条件で検索</button>
+        </div>
+      </form>
+      <p class="adv-help">「または」は、すぐ上の条件とまとめて扱います。検索欄に直接書くこともできます：
+        <code>写真 OR 絵葉書</code>（どちらか）、<code>-写真</code>（除く）、<code>"annual report"</code>（空白も含めてこの並び）、<code>題名:写真</code>（項目の指定）。</p>
+      <template id="search-advanced-row">
+        <div class="adv-row" role="group">
+          <select class="ds-input" data-op aria-label="つなぎ方">
+            <option value="and">含む</option>
+            <option value="or">または</option>
+            <option value="not">除く</option>
+          </select>
+          <select class="ds-input" data-field aria-label="項目">
+            <option value="">すべての項目</option>
+            <option value="title">題名</option>
+            <option value="notes">内容・注記</option>
+            <option value="name">名前</option>
+            <option value="subject">主題</option>
+            <option value="id">識別子</option>
+          </select>
+          <input class="ds-input" type="text" data-text aria-label="探す語" />
+          <button type="button" class="adv-remove" data-remove aria-label="この条件を消す">×</button>
+        </div>
+      </template>
+    </details>
     <noscript><p>{ui.noScript}</p></noscript>
     <div class="search-layout">
       <div class="search-main">
@@ -47,5 +78,5 @@ import { ui } from "../lib/site.ts";
       </aside>
     </div>
   </div>
-  <script is:inline src={withBase("/search.js")} defer></script>
+  <script is:inline type="module" src={withBase("/search.js")}></script>
 </Base>

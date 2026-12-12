@@ -67,8 +67,10 @@ interface Part {
   repos: Record<number, string>;
 }
 
-// Row: [id, parent id, title, level label, date, other text, where the record is shown,
+// Row: [id, parent id, title, level label, date, notes, where the record is shown,
 //       identifier, first year, last year, agent ids, subject ids].
+// The names and subjects are not in the row's text: the browser reads them from the Part by id, so that
+// a search can be limited to them (public/search-query.js).
 // Where shown: 1 = its own page; 0 = the first page of its parent's page; -n = page n of it.
 // Years are 0 when unknown; a record with only one bound has it in both; first <= last.
 type Row = [number, number | null, string, string, string, string, number, string, number, number, number[], number[]];
@@ -83,8 +85,6 @@ function build() {
     [
       r.creator_note, r.scope_content, r.notes, r.extent, r.container, r.bibliography,
       indexEntries(r.index).map((e) => [e.term, ...e.refs].join(" ")).join("\n"),
-      ...agentsOf(r.id).map((x) => x.agent.name),
-      ...subjectsOf(r.id).map((s) => s.term),
     ].filter(Boolean).join("\n"),
     hasOwnPage(r) ? 1 : childPageOf(r) > 1 ? -childPageOf(r) : 0,
     r.identifier ?? "",
@@ -108,13 +108,17 @@ function build() {
     size += n;
   }
 
+  const agentName = new Map(agents.map((a) => [a.id, a.name]));
+  const subjectTerm = new Map(subjects.map((x) => [x.id, x.term]));
+
   // key -> shards that contain it. Keys never include white space: query words cannot.
   const keyShards = new Map<string, Set<number>>();
   if (shards.length > 1) {
     shards.forEach((shard, s) => {
       for (const row of shard) {
-        // Same text the browser matches against: title, date, other text and identifier, not the path.
-        const chars = Array.from(norm(row[2] + "\n" + row[4] + "\n" + row[5] + "\n" + row[7]));
+        // Same text the browser matches against: title, date, notes, identifier, names and subjects, not the path.
+        const linked = [...row[10].map((a) => agentName.get(a) ?? ""), ...row[11].map((x) => subjectTerm.get(x) ?? "")];
+        const chars = Array.from(norm([row[2], row[4], row[5], row[7], ...linked].join("\n")));
         for (let i = 0; i < chars.length; i++) {
           if (/\s/.test(chars[i])) continue;
           const keys = [chars[i]];
@@ -144,8 +148,6 @@ function build() {
   // Ancestors and names for each part.
   const parentOf = new Map<number, number | null>(rows.map((r) => [r[0], r[1]]));
   const titleOf = new Map<number, string>(rows.map((r) => [r[0], r[2]]));
-  const agentName = new Map(agents.map((a) => [a.id, a.name]));
-  const subjectTerm = new Map(subjects.map((x) => [x.id, x.term]));
   const repoOfRoot = new Map<number, string>();
   if (repositories.length > 1) {
     for (const r of roots) {
@@ -209,7 +211,7 @@ function build() {
   const shardParts = shards.map((list) => part(list));
   const counts = shards.map((s) => s.length);
   const meta = {
-    version: 4,
+    version: 5,
     fold: KANJI_FOLD_TABLE,
     shards: shards.length,
     keyFiles: keyFileCount,

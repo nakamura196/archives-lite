@@ -68,7 +68,6 @@ The last column says why each feature is missing.
 | Feature | ArchivesSpace | %%PRODUCT%% | Why missing |
 |---|---|---|---|
 | Languages of the public interface | 11, with a switcher | Japanese only (menus, search page, field labels) | Not planned |
-| Advanced search | By field, with AND, OR and NOT | All words must occur. Results can be narrowed by level, repository, collection, name, subject and year | Not built yet |
 | Agent pages | Several names, dates, biography, relations to other agents, functions, linked records | One name, kind, dates, a description, an authority link, linked records | Not built yet |
 | Filters on the list of collections | Yes | No. Six sort orders | Not built yet |
 | Reading-room requests | A form on the record page, sent by e-mail | An e-mail link on the repository page | Static site (a form needs a server to receive it) |
