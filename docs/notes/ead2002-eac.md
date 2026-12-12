@@ -110,3 +110,78 @@ The fixture site (5 agents): `files` mode, 5 files; `EAC=combined` gives one `ag
   structure only, not the meaning of each field. Not loaded into a library system or ArchivesSpace.
 - Not covered on purpose: accession and assessment CSV (kept in a private spreadsheet), and ArchivesSpace's container label file
   (the shelf report has a CSV of containers).
+
+## 2026-12-11: loaded into a real ArchivesSpace (4.2.1)
+
+Tried in a local ArchivesSpace 4.2.1 (the official Docker set), in a new empty repository, as background import jobs through the API
+(`POST /repositories/:id/jobs_with_files`, import types `ead_xml`, `eac_xml`, `marcxml_auth_agent`). Files: the fixture site built at
+commit 5027b6d (2 collections, 18 records, 5 agents), the "rich" record of the tests, and four invented agents. The results were read back
+through the API and compared by eye with the source, record by record. The reasons below come from the converters inside the running
+`backend.war` (`ead_converter.rb`, `eac_base_map.rb`, `marcxml_auth_agent_base_map.rb`). "Tested fix" means a hand-edited copy of the file was
+loaded and gave the right result; **the code of this project has not been changed yet**.
+
+### Result
+
+| File | Loads as it is? | What is wrong |
+|---|---|---|
+| EAD 2002 | **No**, when a file has no title. With a title added by hand, all 18 records load | points 1-5 |
+| EAC-CPF, one file per agent | Yes, 5 of 5 | points 6, 7 |
+| EAC-CPF, combined (`agents.xml`) | The job says "completed", but **the data is wrong** | point 8 |
+| MARC authority | Yes, 5 of 5 | points 9-11 |
+
+Right in EAD 2002 (once it loads): the tree, levels, titles, identifiers, dates (the text and the normal form, also `明治15年`), extents (`3 箱` is
+number 3, type 箱), creators at every level, roles (`photographer` becomes the relator of a subject link), subjects, places, languages, all notes,
+bibliography, index, files (a digital object each), containers with their second level.
+Right in EAC-CPF: name, reading (second name form), dates, history, authority address, `agent-<id>`, linked records with their role.
+
+### EAD 2002
+
+1. **A `<dao>` with no `xlink:title` stops the whole file** (`title: Property is required but was missing`; nothing is saved). 4 of the 6 files of the
+   fixture have no title, so this is the normal case. Tested fix: the title of the record.
+2. **`<eadid>` is `r<id>`, and ArchivesSpace wants it unique in the repository** (`ead_id: Must be unique`). The first collection of any site is
+   `r1`, so a second site cannot be loaded into the same repository. Tested fix: the identifier of the collection. The address of the
+   collection page would be safer where identifiers are missing (not tried).
+3. **The barcode is lost, and a wrong value enters a controlled list.** `label="Barcode: BC-3"` becomes the *instance type* `barcode: bc-3`.
+   ArchivesSpace reads `type [barcode]`. Tested fix: `label="mixed_materials [BC-3]"` (`Mixed Materials [BC-3]` gives the barcode too, but adds a
+   new instance type `mixed materials`). Only sites with `publish_locations` write barcodes.
+4. A `<langmaterial>` with text only, in the root, adds a language "undetermined" beside the right ones. Tested fix: the codes and the text in
+   one `<langmaterial>`.
+5. Small: container types are written `Box`, `Folder`, and the list has `box`, `folder`, so new values appear (lower case tested: no new value).
+   Legal status comes twice, as a note of its own and, with its tag visible, inside the access conditions. The second of several extents goes to
+   the container summary of the first. An extent that does not start with a number is kept as a note. Coordinates and the date of description
+   in `<creation>` are dropped.
+
+New extent types, relators and description rules are added to the controlled lists by the import, without a warning.
+The same collection twice is refused (`id_0: That ID is already in use`); nothing is updated.
+
+### EAC-CPF
+
+6. Every linked record comes twice, once by title and once by identifier, because ArchivesSpace makes one link per `<relationEntry>`.
+7. A text-only date (`fl. 12th century`) is kept as the text of a *begin* date. An end date alone gives the heading `高橋　三郎 ()`.
+8. **The combined file must not be loaded into ArchivesSpace.** Its converter reads names, dates and ids with paths from the top of the document
+   (`//identity/nameEntry`), so every agent gets the names, ids and dates of *all* agents. Of four test agents, the three people became one
+   person with six names, and the organization got the same six names. There is no error. A site with many agents has only this file (the test site has 4,237 agents in it).
+   A file per agent, or the MARC file, is the way in.
+
+### MARC authority
+
+9. **Japanese names are turned round**: `田中 一郎` becomes `一郎 田中`. With first indicator 0 (as written) ArchivesSpace splits at the first space and
+   takes the first part as the family name in direct order. Tested fix: first indicator 1 (family name first), which is also true of these names;
+   `鈴木 次郎` then stays as it is. A name in Western order without a comma (`Jane Doe`) should keep 0, so a rule is needed to tell them apart.
+10. **All agents get the id of the last record** (`agent-5` five times). This is a defect of ArchivesSpace: it looks up 001 with `//record/...`, from the
+    top of the document. One record per file gives the right ids (tested).
+11. `1880-` (046 `$f` only) is read as an *end* date. Also ArchivesSpace: it parses the value as a full date, and a year alone fails, so it takes
+    the role "end". Several paragraphs of the description become several notes.
+
+### Loading agents and finding aids together
+
+The same agent from two formats gives **two agents**, in either order: the EAD name has the source `ingest` and no dates, the EAC one the source
+`local`, the dates and the reading, and ArchivesSpace joins only agents that are alike in all of this. The same file twice gives no duplicate (tested with EAC-CPF).
+So after loading both, agents must be merged by hand.
+
+### Limits
+
+- One version of ArchivesSpace, small files. The 4,237-agent files and the large collections were not loaded.
+- The public pages of ArchivesSpace were not looked at, only the data.
+- Still not tried: a library system (MARC), AtoM (EAD 2002, EAC-CPF).
+- The test repository was deleted afterwards. ArchivesSpace leaves the top containers of a deleted repository in its database.
