@@ -47,7 +47,7 @@
       b.type = "button";
       b.className = "tree-toggle";
       b.setAttribute("aria-expanded", "false");
-      b.setAttribute("aria-label", `${title} を開く`);
+      b.setAttribute("aria-label", `${title} の下位`);
       b.addEventListener("click", () => toggle(li, id));
       row.append(b);
     } else {
@@ -92,7 +92,10 @@
       b.type = "button";
       b.className = "ds-btn ds-btn--sm";
       b.textContent = `さらに表示（残り ${rows.length - to} 件）`;
-      b.addEventListener("click", () => fill(ul, parentId, rows, to + CHUNK));
+      b.addEventListener("click", () => {
+        fill(ul, parentId, rows, to + CHUNK);
+        ul.querySelector(`:scope > li[data-id="${rows[to][0]}"] > .tree-row > a`)?.focus(); // the button is gone
+      });
       li.append(b);
       ul.append(li);
     }

@@ -27,7 +27,7 @@ const repo = repositories.length > 1 && r.repository_id != null ? repositoryById
       {r.date_expression && <p class="cc-date">{r.date_expression}</p>}
       {r.scope_content && <p class="cc-scope">{r.scope_content}</p>}
       {span && axis && (
-        <div class="cc-span" title={`${span.from}〜${span.to} 年`} aria-label={`${span.from}〜${span.to} 年`}>
+        <div class="cc-span" role="img" title={`${span.from}〜${span.to} 年`} aria-label={`${span.from}〜${span.to} 年`}>
           <span class="cc-span-bar" style={`left:${pct(span.from)}%;width:${Math.max(1.2, pct(span.to + 1) - pct(span.from))}%`}></span>
         </div>
       )}

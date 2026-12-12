@@ -48,7 +48,7 @@ import { ui } from "../lib/site.ts";
     <noscript><p>{ui.noScript}</p></noscript>
     <div class="search-layout">
       <div class="search-main">
-        <p id="search-status" class="search-status" aria-live="polite"></p>
+        <p id="search-status" tabindex="-1" class="search-status" aria-live="polite"></p>
         <div id="search-chips" class="search-chips"></div>
         <ul id="search-results" class="rows"></ul>
         <nav id="search-pager" class="search-pager" aria-label="頁送り"></nav>

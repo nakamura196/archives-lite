@@ -120,6 +120,7 @@ const foldable = records.some((k) => (children.get(k.id)?.length ?? 0) === 0 && 
     // A click that ends a text selection does not toggle either.
     box.querySelectorAll("summary.ct-line").forEach(function (s) {
       s.addEventListener("click", function (e) {
+        if (e.detail === 0) return; // Enter or Space on the row, not a mouse click
         var sel = window.getSelection && String(window.getSelection());
         if (!e.target.closest(".ct-title") || sel) e.preventDefault();
       });

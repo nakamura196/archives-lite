@@ -52,6 +52,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
   var collator = new Intl.Collator("ja", { numeric: true });
   var KEYS = ["q", "in", "inl", "lv", "rp", "ag", "sb", "from", "to", "sort", "n", "p"];
   var FILTERS = ["in", "lv", "rp", "ag", "sb", "from", "to"];
+  var pageTitle = document.title;
   var lastPage = null; // page shown last, to scroll back up when it changes
   var meta = null;
   var starts = []; // tree-order position of the first row of each shard
@@ -443,6 +444,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
         more.addEventListener("click", function () {
           Array.prototype.forEach.call(ul.children, function (li) { li.hidden = false; });
           more.remove();
+          ul.children[FACET_SHOWN].querySelector("a").focus();
         });
         sec.appendChild(more);
       }
@@ -645,6 +647,9 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
     input.value = st.q;
     syncControls(st);
     syncRows(st.q, rows);
+    // A page, facet or chip link is about to go away: keep the keyboard at the new result count.
+    var on = document.activeElement;
+    if (pager.contains(on) || chips.contains(on) || facetsBox.contains(on)) status.focus({ preventScroll: true });
     list.textContent = "";
     pager.textContent = "";
     chips.textContent = "";
@@ -653,6 +658,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
     // Wait for meta.json: it carries the kanji table that norm() needs.
     if (!meta) { status.textContent = "読み込み中…"; return; }
     var query = compile(rows, norm);
+    document.title = (st.q ? st.q + " | " : "") + pageTitle;
     var empty = !query.any.length && !query.not.length;
     if (empty && !filtered(st) && !st.sort) { browse(st, my); return; }
     if (!query.any.length && !st.from && !st.to && meta.shards > ALL_SHARDS) {
@@ -667,7 +673,7 @@ import { parseQuery, writeQuery, rowText, compile, matches } from "./search-quer
         adv.open = true;
         var scope = link(withState(st, { in: null }), "範囲：" + (st.inl || "記述 " + st.in) + " 以下 ×");
         scope.className = "chip";
-        scope.setAttribute("aria-label", "範囲を外す");
+        scope.setAttribute("aria-label", scope.textContent.replace(/ ×$/, "") + " を外す");
         chips.appendChild(scope);
       }
       chips.appendChild(link(withState(st, { q: "", in: null, lv: "", rp: "", ag: null, sb: null, from: null, to: null, sort: "" }), "すべての資料を資料群の順に見る"));

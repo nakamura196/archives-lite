@@ -81,7 +81,7 @@
         });
         if (g.length > 1 && map.getZoom() < map.getMaxZoom()) {
           // A cluster zooms in on its points; the places stay reachable in the list below.
-          m.on("click", function () { map.fitBounds(L.latLngBounds(g.map(function (p) { return [p.lat, p.lng]; })), { padding: [40, 40] }); });
+          m.on("click", function () { map.fitBounds(L.latLngBounds(g.map(function (p) { return [p.lat, p.lng]; })), { padding: [40, 40] }); box.focus({ preventScroll: true }); });
         } else {
           m.bindPopup(popup(g), { maxWidth: 320 });
         }

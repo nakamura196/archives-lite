@@ -364,6 +364,7 @@ dialog.palette[open] .palette-box { animation: as-pop .16s ease-out; }
 .palette-input { flex: 1; border: 0; outline: 0; background: none; font: 400 1.1rem/1.4 var(--c-font); color: var(--c-text); }
 .palette-input::-webkit-search-cancel-button { display: none; }
 .palette kbd { font: 600 .7rem/1 var(--c-font); color: var(--c-muted); border: 1px solid var(--c-line-strong); border-bottom-width: 2px; border-radius: 5px; padding: .2rem .35rem; background: #fff; }
+.palette-list ul { list-style: none; margin: 0; padding: 0; }
 .palette-list { list-style: none; margin: 0; padding: .4rem; overflow-y: auto; }
 .palette-group { font-size: .72rem; color: var(--c-muted); letter-spacing: .06em; padding: .7rem .7rem .3rem; }
 .palette-list [role=option] a { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .6rem .75rem; border-radius: 10px; text-decoration: none; color: var(--c-text); }

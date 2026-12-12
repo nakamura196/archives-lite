@@ -48,7 +48,7 @@ const entrances = [
     <div class="ds-container">
       <h1 class="hero-title">{siteName}</h1>
       <p class="hero-lead">{agencyName} が所蔵する資料の目録です。資料群の構成をたどるか、ことばで探せます。</p>
-      <form class="hero-search" action={withBase("/search/")} method="get" role="search">
+      <form class="hero-search" action={withBase("/search/")} method="get" role="search" aria-label="目録を検索">
         <span class="kbd-field">
           <input class="ds-input" type="search" name="q" placeholder="資料名・人名・件名などを入力" aria-label={ui.search} data-palette={aspace ? "" : undefined} />
           {aspace && <kbd class="hero-kbd" aria-hidden="true">⌘K</kbd>}
@@ -82,7 +82,8 @@ const entrances = [
         <h2 class="ds-block-title" id="tl-title">年代から探す</h2>
         <p class="as-note">{hist.from}〜{hist.to} 年の記述を年ごとに数えました。複数の年にまたがる記述は、その各年に数えます（年の無い記述 {fmt(undatedCount)} 件）。棒を押すと、その年の記述を検索します。</p>
       </div>
-      <svg class="as-hist" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`年ごとの記述の数（${hist.from}〜${hist.to} 年）`} preserveAspectRatio="none">
+      {/* The bars are a shortcut for the mouse: thin, and over a hundred of them. The link below does the same by keyboard, touch and screen reader. */}
+      <svg class="as-hist" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" preserveAspectRatio="none">
         <defs>
           <linearGradient id="hist-g" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="var(--c-accent)" />
@@ -91,7 +92,7 @@ const entrances = [
         </defs>
         {ticks.map((b) => <line class="as-hist-grid" x1={xOf(b.year) + (hist.bars.length <= 20 ? bw / 2 : 0)} x2={xOf(b.year) + (hist.bars.length <= 20 ? bw / 2 : 0)} y1="0" y2={H} />)}
         {hist.bars.map((b) => b.n > 0 && (
-          <a href={withBase(searchRange(b.year, b.year))} aria-label={`${b.year} 年 ${b.n} 件`}>
+          <a href={withBase(searchRange(b.year, b.year))} tabindex="-1">
             <rect class="as-hist-hit" x={xOf(b.year)} y="0" width={bw} height={H} />
             <rect class="as-hist-bar" x={xOf(b.year) + bw * 0.12} y={H - bh(b.n)} width={bw * 0.76} height={bh(b.n)} rx={Math.min(2, bw / 4)} />
             <title>{b.year} 年：{b.n} 件</title>
@@ -101,6 +102,7 @@ const entrances = [
       <div class="as-hist-axis" aria-hidden="true">
         {ticks.map((b) => <span style={`left:${((xOf(b.year) + (hist.bars.length <= 20 ? bw / 2 : 0)) / W) * 100}%`}>{b.year}</span>)}
       </div>
+      <p class="as-note"><a href={withBase("/timeline/")}>年表で年を選ぶ（年ごとの件数の一覧）</a></p>
     </section>
   )}
 
