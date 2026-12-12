@@ -34,7 +34,7 @@ roles:                         # records.csv の追加の役割の列と、そ�
 | `PUBLIC_SITE_URL` | サンプルサイトのアドレス | サブパスを含まないサイトのアドレス。正規 URL（canonical）、サイトマップ、`robots.txt`、IIIF と RiC-O の識別子、引用欄に使われます。実際のサイトでは必ず指定してください。 |
 | `BASE_PATH` | `/` | GitHub Pages のプロジェクトサイトのような、サブパスで公開するときの接頭辞。[GitHub Pages](/ja/deploy/github-pages/) を見てください。 |
 | `PUBLIC_THEME` | `aspace` | サイトの見た目。`ldas`、または `aspace`（ArchivesSpace 4 の公開画面に近いもの）。 |
-| `HOSTING` | `cloudflare` | `cloudflare` は、Workers Assets の上限（20,000 ファイル）に収まるように作ります。`static`（普通の Web サーバ）には、ファイル数の上限がありません。ほかの値だとビルドが止まります。 |
+| `HOSTING` | `cloudflare` | `cloudflare` は、Workers Assets の上限（20,000 ファイル）に収まるように作ります。1 ファイルの上限（25 MiB）を超えるファイルがあれば、最後に警告します。`static`（普通の Web サーバ）には、どちらの上限もありません。ほかの値だとビルドが止まります。 |
 | `LEAF_PAGES` | `auto` | いちばん下の階層の記述に、専用のページを作るか。`on` / `off` で固定できます。`auto` は、見積もったファイル数が `HOSTING` の上限に収まれば、すべての記述にページを作ります。収まらなければ、いちばん下の階層の記述は、親のページの `#r<id>` の位置に表示されます。 |
 | `OUT_DIR` | `./dist` | 完成したサイトを書き出す場所。 |
 

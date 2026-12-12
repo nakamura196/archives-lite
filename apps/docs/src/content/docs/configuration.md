@@ -34,7 +34,7 @@ The public site is built with `npm run build -w apps/public`. These environment 
 | `PUBLIC_SITE_URL` | the sample site's address | The address of the site, without a sub-path. Used for canonical links, the sitemap, `robots.txt`, IIIF and RiC-O identifiers and the citation block. Set it for every real site. |
 | `BASE_PATH` | `/` | Sub-path for hosting such as GitHub Pages project sites. See [GitHub Pages](/deploy/github-pages/). |
 | `PUBLIC_THEME` | `aspace` | Look of the site: `ldas`, or `aspace` (close to the ArchivesSpace 4 public interface). |
-| `HOSTING` | `cloudflare` | `cloudflare` keeps the build under the 20,000-file limit of Workers Assets. `static` (any plain web server) has no file limit. Any other value stops the build. |
+| `HOSTING` | `cloudflare` | `cloudflare` keeps the build under the 20,000-file limit of Workers Assets, and warns at the end about any file over its 25 MiB limit. `static` (any plain web server) has neither limit. Any other value stops the build. |
 | `LEAF_PAGES` | `auto` | Whether lowest-level records get a page of their own. `on` or `off` forces it. `auto` gives every record a page when the estimated file count fits the limit of `HOSTING`; otherwise a lowest-level record is shown on its parent's page, at `#r<id>`. |
 | `OUT_DIR` | `./dist` | Where the built site is written. |
 

@@ -73,5 +73,6 @@ Without `ACCESS_AUD` the API answers 503 to every request.
 ## Free-plan limits that shape the design
 
 - D1 writes: 100,000 rows/day for the whole account (shared with other projects). `import-tree.mjs` prints an estimate and refuses remote imports above 50,000 rows without `--force`.
+- Static files: 20,000 per deployment and 25 MiB each (Workers Assets). The public site build keeps under the first and warns about files over the second (`HOSTING=static` turns both off).
 - Worker CPU: 10 ms per request. Heavy work (EAD3, bulk import) runs in the browser or locally.
 - Uploads: up to 95 MB per file through the Worker; R2 free storage is 10 GB, so keep originals in the AIP and upload access copies only.
