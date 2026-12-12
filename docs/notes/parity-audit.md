@@ -149,3 +149,15 @@ archives-lite does from the same static build. Evidence: the comparison log (not
 - Production TTFB on Cloudflare (sites are behind Access); local figures come from python http.server.
 
 2026-12-10: edited for the public release (test-data names and local paths removed).
+
+## 2026-12-11
+
+The "behind" rows were checked again against the current code (reading the source, not a new test).
+
+- Closed since 2026-12-10: date range alone (#6), repository page (#15), printable finding aid (#25), export formats
+  (#27), OAI-PMH (#29), skip link (#32), containers (#41). Payload (#36) improved, see search-index.md.
+- Still behind, possible on a static site: interface language (#31), advanced search (#3), agent pages (#13), filters on
+  the collections list (#16), embedded viewer (#19, only against ArchivesSpace 5.0), PDF text search (#21, only against AtoM).
+- Still behind because the site is static: request form (#23, now a mailto link), query API (#30), search without
+  JavaScript (#39).
+- The comparison page of the docs had none of these except the query API. Added, with a new reason "Not built yet".
