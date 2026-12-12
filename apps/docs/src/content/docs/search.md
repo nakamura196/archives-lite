@@ -55,7 +55,7 @@ Beside the results:
 
 ## Quick search (palette)
 
-Press `⌘K` (Mac) or `Ctrl+K` on any page. A small window opens. Type to see matching record titles, people and subjects. Use `↑` and `↓` to choose and `Enter` to open. If nothing is chosen, `Enter` opens the full search page with what you typed.
+Press `⌘K` (Mac) or `Ctrl+K` on any page. A small window opens. Type to see matching record titles, people and subjects. Use `↑` and `↓` to choose and `Enter` to open. If nothing is chosen, `Enter` opens the full search page with what you typed. *閉じる* (Close), `Esc` or a tap outside the window closes it.
 
 - It works with Japanese input. While an input method is composing text, `Enter` and the arrow keys belong to the input method (for example, to confirm a conversion), and the palette ignores them.
 - It also shows the records you viewed recently. They are kept only in your browser (local storage) and are never sent anywhere.

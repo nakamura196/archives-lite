@@ -375,6 +375,11 @@ dialog.palette[open] .palette-box { animation: as-pop .16s ease-out; }
 .palette-wait { padding: .8rem; font-size: .85rem; color: var(--c-muted); }
 .palette-foot { display: flex; gap: 1.2rem; padding: .6rem 1.1rem; border-top: 1px solid var(--c-line); font-size: .72rem; color: var(--c-muted); background: rgba(240,243,246,.6); }
 .palette-foot kbd { margin-right: .2rem; }
+.palette-close { flex: none; font: 600 .8rem/1 var(--c-font); color: var(--c-text); background: #fff; border: 1px solid var(--c-line-strong); border-radius: 8px; padding: .6rem .7rem; cursor: pointer; }
+.palette-close:hover { background: var(--c-accent-soft); }
+.palette-input { min-width: 0; }
+/* Touch screens: no keyboard hints. */
+@media (hover: none) and (pointer: coarse) { .palette-foot { display: none; } }
 
 /* Gentle reveal of cards as they scroll in (browsers with scroll-driven animations only). */
 @supports (animation-timeline: view()) {

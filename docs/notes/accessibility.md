@@ -85,3 +85,12 @@ Also: ←/→ no longer leave the page while Shift is held or a player has the f
 
 Screen readers (VoiceOver, NVDA), Safari and Firefox, the OpenSeadragon canvas, the map, the LDAS theme at run time, print.
 "Possible keyboard trap" in the probe is a false alarm where the same link address follows itself.
+
+## 2026-12-12 — phone check, quick-search close button
+
+Checked the 25,033-record sample in Safari on an iOS 26.2 simulator (3 pages) and in WebKit at iPhone 15 size (10 pages): no page wider than
+the screen, no script errors. The accessibility tree of the top, news and about pages has names and a sensible order.
+Found: on a touch screen the quick search showed a key hint "esc" that did nothing when tapped; only a tap outside closed it.
+Now a 閉じる button closes it, and the keyboard hints at its foot are hidden on touch screens.
+Still not checked: VoiceOver itself, a real phone.
+Found, not fixed: with the quick search open, axe reports `nested-interactive` (each candidate is an option that contains a link). Earlier runs had the window closed.

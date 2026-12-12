@@ -88,7 +88,7 @@
       '<div class="palette-box">' +
       '<div class="palette-head"><span class="palette-icon" aria-hidden="true"></span>' +
       '<input type="search" class="palette-input" placeholder="題名・人物・件名を入力…" autocomplete="off" spellcheck="false" aria-label="すばやく探す" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-list" />' +
-      '<kbd class="palette-esc">esc</kbd></div>' +
+      '<button type="button" class="palette-close" title="Esc">閉じる</button></div>' +
       '<ul class="palette-list" id="palette-list" role="listbox" aria-label="候補"></ul><p class="sr-only" role="status"></p>' +
       '<div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 選ぶ</span><span><kbd>Enter</kbd> 開く</span><span><kbd>⌘</kbd><kbd>K</kbd> いつでも</span></div>' +
       "</div>";
@@ -96,6 +96,7 @@
     input = dlg.querySelector(".palette-input");
     list = dlg.querySelector(".palette-list");
     dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+    dlg.querySelector(".palette-close").addEventListener("click", function () { dlg.close(); });
     input.addEventListener("input", render);
     input.addEventListener("keydown", function (e) {
       // Enter / arrows while a Japanese/Chinese/Korean IME is composing belong to the IME
