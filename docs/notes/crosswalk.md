@@ -28,9 +28,9 @@ column aliases in records.csv (lower/upper case does not matter).
 |---|---|---|---|---|---|
 | 3.1.1 Reference code(s) | `identifier` (`id` = row key) | `did/unitid` | `unit_id` | `identifier` (`legacyId` → `id`) | `rico:identifier` (RecordResource and Instantiation, C1) |
 | 3.1.2 Title | `title` | `did/unittitle` | `title` | `title` | `rico:title`, `rdfs:label` |
-| 3.1.3 Date(s) | `date`, `date_begin`, `date_end` | `did/unitdate` (`@normal`) | `dates_label`=creation, `begin`, `end`, `date_type`, `expression` | `eventDates`, `eventStartDates`, `eventEndDates` (first event) | `rico:date`, `rico:beginningDate`, `rico:endDate` |
+| 3.1.3 Date(s) | `date`, `date_begin`, `date_end` | `did/unitdate` (`@normal`) | `dates_label`=creation, `begin`, `end`, `date_type`, `expression` (`_2`, ... for further ranges) | `eventDates`, `eventStartDates`, `eventEndDates` (first event) | `rico:date`, `rico:beginningDate`, `rico:endDate` |
 | 3.1.4 Level of description | `level` | `@level` | `level` | `levelOfDescription` | class + `rico:hasRecordSetType` |
-| 3.1.5 Extent and medium | `extent` | `did/physdesc` | `portion`, `number`, `extent_type` ("3 箱"), else `n_physdesc` | `extentAndMedium` | `rico:instantiationExtent` (Instantiation) |
+| 3.1.5 Extent and medium | `extent` | `did/physdesc` | `portion`, `number`, `extent_type` ("3 箱"; `_2`, ... for further extents), else `n_physdesc` | `extentAndMedium` | `rico:instantiationExtent` (Instantiation) |
 | 3.2.1 Name of creator(s) | `creator` (agents) + `creator_note` (as written) | `did/origination` | `*_agent_header_n` role creator; `creator_note` → `n_odd` labelled 作成者 | `eventActors` | `rico:hasOrganicProvenance`; `creator_note` → `rico:history` |
 | 3.2.2 Administrative / biographical history | `admin_history` (also agents.csv `description`) | `bioghist` | `n_bioghist` | — (on the authority record; `eventActorHistories` ignored) | — (agent `description` → `rico:history` of the agent) |
 | 3.2.3 Archival history | `custodial_history` | `custodhist` | `n_custodhist` | `archivalHistory` | `rico:history` (Instantiation) |
@@ -239,3 +239,20 @@ collections with at least one public file (`packages/core/src/mods.ts`, `mets.ts
 - Found on the way, not changed: the template has two date groups and two extent groups (`begin_2`, `number_2`, ...), and
   the reader loops over further ones. `aspace-bulk.ts` writes one of each and says the sheet has only one, which is wrong.
 - Not checked: loading the file into a running ArchivesSpace (this was a reading of the template and the source).
+
+## 2026-12-11: several dates and extents in the ArchivesSpace sheet
+
+- Correction to the entry above ("`aspace-bulk.ts` writes one of each"): it now writes one group for each date range and
+  each numbered extent (`begin`, `begin_2`, ...; `number`, `number_2`, ...). The two messages saying that the sheet has one
+  date or one extent per row are gone.
+- Source, read again at tag v4.2.1: the template has `dates_label`, `begin`, `end`, `date_type`, `expression`,
+  `date_certainty` and `portion`, `number`, `extent_type`, `container_summary`, `physical_details`, `dimensions`, each also
+  with `_2`. `create_dates` and `process_extents` (`import_archival_objects.rb`) go on to `_3`, `_4`, ... and stop at the
+  first empty group, so groups are numbered without a gap. Rows with more than two are counted in the output.
+- Date text: the rule of the EAD3 export. As many `;`-separated parts as ranges: one part each. Otherwise the text is a
+  date of its own, first, with type `inclusive`. Rejected: the whole text on the first range (it would describe the wrong
+  range).
+- Extents: every `<number> <type>` becomes an extent and only the others go to `n_physdesc`. Before, one first extent
+  without a number sent all of them to the note. Portion stays `part` when there are several.
+- The `main` branch (v5.0.0-RC1) renames the first date group to `begin_1`; the export still targets v4.2.1.
+- Checked: unit tests only. Not checked: loading the file into a running ArchivesSpace.

@@ -36,6 +36,13 @@ export interface AspaceBulkResult {
  *  until one is empty (process_agents) and reads subject slots 1..10 (process_subjects). */
 const TEMPLATE_SLOTS = { people: 5, families: 2, corporate_entities: 3, subject: 2 };
 const SUBJECT_MAX = 10;
+/** The template has two date groups and two extent groups (begin, begin_2; number, number_2). The reader also loops
+ *  over further ones (create_dates, process_extents) until a group is empty, so more are added when needed. */
+const TEMPLATE_GROUPS = 2;
+const DATE_COLUMNS = ["dates_label", "begin", "end", "date_type", "expression"];
+const EXTENT_COLUMNS = ["portion", "number", "extent_type"];
+/** Column code of the n-th group (from 1): "begin", "begin_2", "begin_3"... */
+const nth = (code: string, n: number) => (n === 1 ? code : `${code}_${n}`);
 const AGENT_TYPE: Record<Agent["kind"], "people" | "families" | "corporate_entities"> = {
   person: "people", family: "families", corporate: "corporate_entities",
 };
@@ -73,13 +80,16 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
   const cells: Record<string, string>[] = [];
   const slots = { people: TEMPLATE_SLOTS.people, families: TEMPLATE_SLOTS.families, corporate_entities: TEMPLATE_SLOTS.corporate_entities, subject: TEMPLATE_SLOTS.subject };
   let langSlots = 1;
+  let dateSlots = 1;
+  let extentSlots = 1;
   const overflow = { records: 0, agentLinks: 0, subjectLinks: 0, droppedSubjects: 0 };
   let otherRoles = 0;
   let creatorNotesMerged = 0;
   let coordinatesLost = 0;
   let extentAsNote = 0;
-  let severalDates = 0;
-  let severalExtents = 0;
+  let dateTextApart = 0;
+  let manyDates = 0;
+  let manyExtents = 0;
 
   for (const { r, depth } of rows) {
     const c: Record<string, string> = {
@@ -94,31 +104,51 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
     };
 
     // 3.1.3 dates
-    if (r.date_begin || r.date_end || r.date_expression) {
-      c.dates_label = "creation";
-      const b = r.date_begin ?? r.date_end;
-      const e = r.date_end && r.date_end !== b ? r.date_end : null;
-      if (b) c.begin = b;
-      if (e) c.end = e;
-      c.date_type = e ? "inclusive" : "single";
-      if (r.date_expression) c.expression = r.date_expression;
-      if (r.dates) severalDates++;
+    // One date group per range. As in EAD3 (ead3.ts), the date text is shared out among several ranges when it has as
+    // many ";"-separated parts; else it is a date of its own, before the ranges.
+    const ranges: { begin: string | null; end: string | null; text?: string | null }[] =
+      r.dates ?? (r.date_begin || r.date_end || r.date_expression ? [{ begin: r.date_begin, end: r.date_end }] : []);
+    const texts = (r.date_expression ?? "").split(";").map((t) => t.trim());
+    let dates = ranges;
+    if (ranges.length === 1) dates = [{ ...ranges[0], text: r.date_expression }];
+    else if (ranges.length > 1 && texts.length === ranges.length) dates = ranges.map((d, k) => ({ ...d, text: texts[k] }));
+    else if (ranges.length > 1 && r.date_expression) {
+      dates = [{ begin: null, end: null, text: r.date_expression }, ...ranges];
+      dateTextApart++;
     }
-    // 3.1.5 extent: "<number> <type>" becomes an extent; other text a physical description note.
-    // The sheet has one extent per row: with several (";"), the first becomes the extent and the rest a note.
+    dates.forEach((d, k) => {
+      const set = (code: string, value: string) => (c[nth(code, k + 1)] = value);
+      const b = d.begin ?? d.end;
+      const e = d.end && d.end !== b ? d.end : null;
+      set("dates_label", "creation");
+      if (b) set("begin", b);
+      if (e) set("end", e);
+      // A text covering several ranges is not a single date.
+      set("date_type", e || (!b && ranges.length > 1) ? "inclusive" : "single");
+      if (d.text) set("expression", d.text);
+    });
+    dateSlots = Math.max(dateSlots, dates.length);
+    if (dates.length > TEMPLATE_GROUPS) manyDates++;
+    // 3.1.5 extent: each "<number> <type>" becomes an extent group; other text a physical description note.
     const exts = extentList(r.extent);
-    const ext = exts[0];
-    const m = ext ? /^(\d+(?:\.\d+)?)\s*(\S.*)$/.exec(ext) : null;
     const notes: Record<string, { text: string; label?: string; merged?: boolean }> = {};
-    if (m && !ext!.includes("\n")) {
-      c.portion = exts.length > 1 ? "part" : "whole";
-      c.number = m[1];
-      c.extent_type = m[2];
-      if (exts.length > 1) { notes.physdesc = { text: exts.slice(1).join("; ") }; severalExtents++; }
-    } else if (ext) {
-      notes.physdesc = { text: exts.join("; ") };
-      extentAsNote++;
+    const otherExtents: string[] = [];
+    let extentCount = 0;
+    for (const ext of exts) {
+      const m = ext.includes("\n") ? null : /^(\d+(?:\.\d+)?)\s*(\S.*)$/.exec(ext);
+      if (!m) {
+        otherExtents.push(ext);
+        continue;
+      }
+      const n = ++extentCount;
+      c[nth("portion", n)] = exts.length > 1 ? "part" : "whole";
+      c[nth("number", n)] = m[1];
+      c[nth("extent_type", n)] = m[2];
     }
+    extentSlots = Math.max(extentSlots, extentCount);
+    if (extentCount > TEMPLATE_GROUPS) manyExtents++;
+    if (otherExtents.length) notes.physdesc = { text: otherExtents.join("; ") };
+    extentAsNote += otherExtents.length;
     // 3.4.3 languages: l_lang, l_lang_2, ...; the note goes with the first.
     const langs = (r.language ?? "").split(";").map((x) => x.trim()).filter(Boolean).map(iso639b);
     langs.forEach((code, i) => (c[i === 0 ? "l_lang" : `l_lang_${i + 1}`] = code));
@@ -222,7 +252,8 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
   // Header: fixed columns, then slots as far as any row needs them, then the note columns in use.
   const header = ["collection_id", "ead", "res_uri", "title", "unit_id", "hierarchy", "level", "publish"];
   for (let i = 1; i <= langSlots; i++) header.push(...(i === 1 ? ["l_lang", "n_langmaterial"] : [`l_lang_${i}`]));
-  header.push("dates_label", "begin", "end", "date_type", "expression", "portion", "number", "extent_type");
+  for (let n = 1; n <= dateSlots; n++) header.push(...DATE_COLUMNS.map((code) => nth(code, n)));
+  for (let n = 1; n <= extentSlots; n++) header.push(...EXTENT_COLUMNS.map((code) => nth(code, n)));
   for (const t of ["people", "families", "corporate_entities"] as const) {
     for (let n = 1; n <= slots[t]; n++) header.push(`${t}_agent_header_${n}`, `${t}_agent_role_${n}`);
   }
@@ -248,8 +279,9 @@ export function exportToAspaceBulk(data: PublicExport, opts: AspaceBulkOptions =
   if (otherRoles) problems.push(`${otherRoles} agent links with a site-specific role were written with role "creator"`);
   if (creatorNotesMerged) problems.push(`${creatorNotesMerged} rows have both creator_note and notes: both went into the one General note (n_odd)`);
   if (coordinatesLost) problems.push(`${coordinatesLost} rows have latitude/longitude, which the spreadsheet cannot carry (the place is written as a geographic subject)`);
-  if (severalDates) problems.push(`${severalDates} rows have several date ranges; the sheet has one date per row, so their overall span was written (the date text keeps them all)`);
-  if (severalExtents) problems.push(`${severalExtents} rows have several extents; the first became the extent (portion "part") and the others a Physical Description note`);
+  if (dateTextApart) problems.push(`${dateTextApart} rows have several date ranges but a date text that does not split into as many parts at ";": the text was written as a date of its own, before the ranges`);
+  if (manyDates) problems.push(`${manyDates} rows have more than the template's ${TEMPLATE_GROUPS} dates; the others went into extra columns (begin_3 ...), which the v4.2.1 reader also reads`);
+  if (manyExtents) problems.push(`${manyExtents} rows have more than the template's ${TEMPLATE_GROUPS} extents; the others went into extra columns (number_3 ...), which the v4.2.1 reader also reads`);
   if (extentAsNote) problems.push(`${extentAsNote} extents are not "<number> <type>" and were written as a Physical Description note`);
   return { csv: stringifyCsv(out), rows: cells.length, problems, overflow };
 }
@@ -263,6 +295,8 @@ function humanLabel(code: string): string {
     portion: "Extent portion", number: "Extent number", extent_type: "Extent type",
   };
   if (fixed[code]) return fixed[code];
+  const group = /^(.+)_(\d+)$/.exec(code);
+  if (group && (DATE_COLUMNS.includes(group[1]) || EXTENT_COLUMNS.includes(group[1]))) return `${fixed[group[1]]} (${group[2]})`;
   let m = /^(people|families|corporate_entities)_agent_(header|role)_(\d+)$/.exec(code);
   if (m) return `${{ people: "Agent", families: "Family Agent", corporate_entities: "Corporate Agent" }[m[1]]}(${m[3]}) ${m[2] === "header" ? "header string" : "Role"}`;
   m = /^subject_(\d+)_(term|type|source)$/.exec(code);

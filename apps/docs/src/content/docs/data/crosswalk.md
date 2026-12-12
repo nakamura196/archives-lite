@@ -151,6 +151,8 @@ Things to know:
 - ArchivesSpace has one note column of each type per row. So `creator_note` and `notes` share one note, and `archivist_note`, `rules_conventions` and `description_dates` share one note. A role you defined yourself (for example `photographer`) is written as a creator. The build prints how many rows were affected.
 - Coordinates are not carried. The place is written as a geographic subject.
 - An extent such as `3 箱` becomes the number 3 with the type 箱. ArchivesSpace accepts a new type only if its list can be edited. Other extent text goes into a physical-description note.
+- Several dates and several extents (separated by `;`) each get their own columns: `begin`, `begin_2`, `number`, `number_2` and so on. The template has two of each; a third one gets extra columns, which ArchivesSpace also reads. With several extents, the portion of each is `part`.
+- With several date ranges, `date` is shared out among them when it has as many parts separated by `;`. Otherwise its text becomes a date of its own, before the ranges, and the build says how many rows this affects.
 - Digital objects, containers (top containers and instances) and accessions are not written. `container` is not carried to the spreadsheet.
 - Rows with more people or subjects than the template has columns for get extra columns. Subjects beyond 10 in one row are left out, and the build says how many.
 - The file has not yet been tried against a running ArchivesSpace. Try a small collection first.

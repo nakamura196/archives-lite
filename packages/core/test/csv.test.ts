@@ -165,12 +165,62 @@ test("several dates and extents: overall span, ranges kept, EAD3 and the Archive
   assert.match(ead, /<unitdate normal="1900\/1910">1900-1910<\/unitdate>\s*<unitdate normal="1950">1950<\/unitdate>/);
   assert.match(ead, /<physdesc>3 boxes<\/physdesc>\s*<physdesc>120 photographs<\/physdesc>/);
   const sheet = exportToAspaceBulk(ok.data, { rootId: a.id });
-  assert.ok(sheet.problems.some((p) => /2 rows have several date ranges/.test(p)));
-  assert.ok(sheet.problems.some((p) => /1 rows have several extents/.test(p)));
+  const [codes, labels, ...lines] = parseCsv(sheet.csv);
+  const cellsOf = (title: string, names: string[]) => {
+    const row = lines.find((l) => l[codes.indexOf("title")] === title)!;
+    return names.map((n) => row[codes.indexOf(n)]);
+  };
+  const dateCols = ["dates_label", "begin", "end", "date_type", "expression"];
+  const second = (names: string[]) => names.map((n) => `${n}_2`);
+  // The date text has as many parts as there are ranges: one part each.
+  assert.deepEqual(cellsOf("From date text", dateCols), ["creation", "1880", "1885", "inclusive", "1880/1885"]);
+  assert.deepEqual(cellsOf("From date text", second(dateCols)), ["creation", "1870", "", "single", "1870"]);
+  assert.deepEqual(cellsOf("Child", [...dateCols, ...second(dateCols)]), ["creation", "1930", "", "single", "", "creation", "1940", "", "single", ""]);
+  const extentCols = ["portion", "number", "extent_type"];
+  assert.deepEqual(cellsOf("Child", [...extentCols, ...second(extentCols)]), ["part", "1", "box", "part", "2", "maps"]);
+  // One date, one extent: the second groups stay empty.
+  assert.deepEqual(cellsOf("One date", [...dateCols, ...second(dateCols)]), ["creation", "1920", "", "single", "1920", "", "", "", "", ""]);
+  assert.deepEqual(cellsOf("One date", [...extentCols, ...second(extentCols)]), ["whole", "2", "冊", "", "", ""]);
+  assert.equal(labels[codes.indexOf("begin_2")], "Date Begin (2)");
+  assert.ok(!codes.includes("begin_3") && !codes.includes("number_3") && !codes.includes("n_physdesc"));
+  assert.ok(!sheet.problems.some((p) => /date|extent/.test(p)), sheet.problems.join("\n"));
   const { before, after } = roundTrip(ok.data, "x");
   assert.deepEqual(after, before);
   const back = csvToExport({ records: table("records.csv", exportToCsv(ok.data).files["records.csv"]), site: readSiteConfig("").site }, { now: NOW });
   assert.deepEqual(back.data.records.map((x) => x.dates ?? null), ok.data.records.map((x) => x.dates ?? null));
+});
+
+test("ArchivesSpace sheet: more dates and extents than the template, date text apart, extents without a number", () => {
+  const { data, errors } = errorsOf(
+    "id,parent_id,level,title,date,date_begin,date_end,extent\n" +
+      "A,,fonds,Top,,,,\n" +
+      "B,A,file,Many,,1900;1910;1920,1905;;,loose papers; 1 box; 2.5 metres; 3 maps\n" +
+      "C,A,file,Apart,around the war,1930;1940,1935;1945,\n" +
+      "D,A,file,Text only,明治初期,,,\n",
+  );
+  assert.deepEqual(errors, []);
+  const sheet = exportToAspaceBulk(data);
+  const [codes, , ...lines] = parseCsv(sheet.csv);
+  const row = (title: string) => {
+    const line = lines.find((l) => l[codes.indexOf("title")] === title)!;
+    return Object.fromEntries(codes.map((k, i) => [k, line[i]]));
+  };
+  const many = row("Many");
+  assert.deepEqual([many.begin, many.end, many.begin_2, many.end_2, many.begin_3, many.date_type_3], ["1900", "1905", "1910", "", "1920", "single"]);
+  // Groups are numbered without a gap (the reader stops at the first empty one); text without a number is the note.
+  assert.deepEqual([many.number, many.extent_type, many.number_2, many.extent_type_2, many.number_3, many.extent_type_3], ["1", "box", "2.5", "metres", "3", "maps"]);
+  assert.equal(many.portion, "part");
+  assert.equal(many.n_physdesc, "loose papers");
+  const apart = row("Apart");
+  assert.deepEqual([apart.begin, apart.end, apart.date_type, apart.expression], ["", "", "inclusive", "around the war"]);
+  assert.deepEqual([apart.begin_2, apart.end_2, apart.expression_2, apart.begin_3, apart.end_3], ["1930", "1935", "", "1940", "1945"]);
+  const text = row("Text only");
+  assert.deepEqual([text.begin, text.date_type, text.expression, text.dates_label_2], ["", "single", "明治初期", ""]);
+  const said = sheet.problems.join("\n");
+  assert.match(said, /1 rows have several date ranges but a date text/);
+  assert.match(said, /2 rows have more than the template's 2 dates/);
+  assert.match(said, /1 rows have more than the template's 2 extents/);
+  assert.match(said, /1 extents are not/);
 });
 
 test("unknown columns are errors; agent role columns must be declared", () => {
