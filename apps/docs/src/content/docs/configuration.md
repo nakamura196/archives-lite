@@ -47,6 +47,7 @@ The public site is built with `npm run build -w apps/public`. These environment 
 | `PUBLIC_THEME` | `aspace` | Look of the site: `ldas`, or `aspace` (close to the ArchivesSpace 4 public interface). |
 | `HOSTING` | `cloudflare` | `cloudflare` keeps the build under the 20,000-file limit of Workers Assets, and warns at the end about any file over its 25 MiB limit. `static` (any plain web server) has neither limit. Any other value stops the build. |
 | `LEAF_PAGES` | `auto` | Whether lowest-level records get a page of their own. `on` or `off` forces it. `auto` gives every record a page when the estimated file count fits the limit of `HOSTING`; otherwise a lowest-level record is shown on its parent's page, at `#r<id>`. |
+| `RICO` | `auto` | Whether each published record and agent also gets its own RiC-O Turtle file (`/rico/recordResource/<id>.ttl`, `/rico/agent/<id>.ttl`) alongside the per-collection `/rico/<id>.ttl` files. `records` or `collections` forces it. `auto` uses `records` when the estimated file count (after leaf pages and EAC-CPF) fits the limit of `HOSTING`; `HOSTING=static` always uses `records`. |
 | `OUT_DIR` | `./dist` | Where the built site is written. |
 
 ## Search engines and sharing

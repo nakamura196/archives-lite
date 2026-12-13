@@ -264,3 +264,11 @@ records.csv gained the 15 missing ISAD(G) elements and a place (crosswalk.md). M
   parse with rdflib.
 
 2026-12-10: edited for the public release (test-data names and local paths removed).
+
+
+## 2026-12-13: one file per record on hosts without a file limit
+
+- What: added `toRicoRecordTurtle` and `toRicoAgentTurtle` in `packages/core/src/rico.ts` (sharing the record and agent builders and `@base` with `toRicoTurtle`) and static routes `/rico/recordResource/<id>.ttl` and `/rico/agent/<id>.ttl` in `apps/public`. Each per-record file holds all triples whose subject is that record or one of its instantiations (`instantiation/<id>-i<n>`), plus `rdfs:label` for every other local IRI it points to (parent, siblings, children, agents, repository, subjects, languages, place) so the file reads on its own. The per-collection `/rico/<id>.ttl` files stay in both modes. Record pages link to `/rico/recordResource/<id>.ttl` with `data-turtle` when enabled, and `/data/` lists the per-record and per-agent paths.
+- Why: the `/rico/recordResource/<id>` IRIs did not resolve to anything, and a single collection file can be very large (24.7 MB for a 25,000-record collection, close to the 25 MiB Workers Assets limit).
+- Mode rule: `ricoMode` (`"records" | "collections"`) in `apps/public/src/lib/data.ts`, controlled by `RICO=records|collections|auto` (default `auto`). Budget-dependent outputs are decided in order: leaf pages first, then EAC-CPF per-agent files, then RiC-O per-record and per-agent files. `auto` selects `"records"` when the running estimate (after leaf pages and EAC files) plus published records and agents fits `FILE_BUDGET` (always `"records"` with `HOSTING=static`); otherwise it falls back to `"collections"` with a build warning.
+- Not done: HTTP content negotiation (serving Turtle on the extension-less IRI `/rico/recordResource/<id>` for `Accept: text/turtle`) is left to the web server. GitHub Pages cannot serve the extension-less IRI with content negotiation, so there the `.ttl` address is the one to use.

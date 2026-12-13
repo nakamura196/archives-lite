@@ -6,7 +6,7 @@ import { withBase } from "../lib/url.ts";
 import Base from "../layouts/Base.astro";
 import PageHead from "../components/PageHead.astro";
 import DataFieldTable from "../components/DataFieldTable.astro";
-import { records, agents, subjects, roots, filesOf, hasManifest, subtree, recordHref, agentsOf, exportedAt, digitalRoots, eacMode } from "../lib/data.ts";
+import { records, agents, subjects, roots, filesOf, hasManifest, subtree, recordHref, agentsOf, exportedAt, digitalRoots, eacMode, ricoMode } from "../lib/data.ts";
 import { LEVELS, LEVEL_LABELS, label } from "@archives-lite/core";
 import { lang, ui } from "../lib/site.ts";
 import { baseUrl as oaiBase, eadPrefix, oaiEnabled } from "../lib/oai.ts";
@@ -105,6 +105,7 @@ const essentials = [
       {agents.length > 0 && <li>{t("MARC の典拠（MARCXML）。人物・団体の全件を 1 つに：", "MARC authority records (MARCXML), all people, families and organizations together: ")}<a href={withBase("/marc-auth/agents.xml")}><code>/marc-auth/agents.xml</code></a></li>}
       <li>{t("JSON。資料群ごとに、全記述と人物・団体・主題・ファイル：", "JSON, per collection: every record with its names, subjects and files: ")}<a href={withBase(`/json/${sampleId}.json`)}><code>/json/{"{id}"}.json</code></a> {t("（例）", "(example)")}</li>
       <li>{t("RiC-O（Turtle）。資料群ごと：", "RiC-O (Turtle), per collection: ")}<a href={withBase(`/rico/${sampleId}.ttl`)} data-turtle><code>/rico/{"{id}"}.ttl</code></a> {t("（例）", "(example)")}</li>
+      {ricoMode === "records" && records[0] && <li>{t("RiC-O（Turtle）。記述ごと：", "RiC-O (Turtle), per record: ")}<a href={withBase(`/rico/recordResource/${records[0].id}.ttl`)} data-turtle><code>/rico/recordResource/{"{id}"}.ttl</code></a> {t("（例）", "(example)")}{agents[0] && <>{t("、人物・団体ごと：", "; per agent: ")}<a href={withBase(`/rico/agent/${agents[0].id}.ttl`)} data-turtle><code>/rico/agent/{"{id}"}.ttl</code></a></>}</li>}
       {manifestCount > 0 && <li>{t(`IIIF マニフェスト（IIIF Presentation 3.0）。画像のある ${fmt(manifestCount)} 件の記述ごと：`, `IIIF manifests (Presentation 3.0), for the ${fmt(manifestCount)} records with images: `)}<code>/iiif/3/{"{id}"}/manifest.json</code></li>}
       {findingAidOn && <li>{t("印刷用の目録（HTML）。資料群ごと：", "Printable finding aid (HTML), per collection: ")}<a href={withBase(findingAidPath(sampleId))}><code>/collections/{"{id}"}/finding-aid/</code></a> {t("（例）", "(example)")}</li>}
       {oaiEnabled && <li>{t("OAI-PMH（ハーベスト用）。ベース URL：", "OAI-PMH (for harvesters). Base URL: ")}<code>{oaiBase}</code>{t(`。形式は oai_dc と ${eadPrefix}（EAD3）。`, `; formats oai_dc and ${eadPrefix} (EAD3). `)}<a href={withBase("/oai/index.html")}>{t("説明", "How it works")}</a></li>}

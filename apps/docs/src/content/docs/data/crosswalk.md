@@ -162,6 +162,12 @@ For the files (digital objects) of a collection, the site writes two more files:
 - One file for a whole collection, not one for each record: Cloudflare takes 20,000 files for a site. A collection that would make a file over 20 MB is cut in parts: `/mods/<id>.xml`, `/mods/<id>-2.xml` and so on (the same for METS). Each part is a complete file; each record is in one part.
 - Only public records and files are written, as everywhere on the site.
 
+## RiC-O
+
+`/rico/<id>.ttl` holds the whole collection in RiC-O 1.1 (Turtle). The mapping follows `rico-converter` 3.0.0 directly from the database tables.
+
+When the estimated file count fits the limit of `HOSTING` (always with `HOSTING=static`), the site also writes one Turtle file per published record at `/rico/recordResource/<id>.ttl` and one per agent at `/rico/agent/<id>.ttl`. Each record file holds the record's own triples and its instantiations, plus `rdfs:label` for every linked record, agent, subject, language or place, with the same `@base` and IRIs as the collection file. The per-collection files stay in both modes. `RICO=records|collections|auto` overrides the choice (decided after leaf pages and EAC-CPF).
+
 ## ArchivesSpace
 
 To send the descriptions to ArchivesSpace, make the "Load via Spreadsheet" (bulk import) file. It follows the template of ArchivesSpace 4.2.1.

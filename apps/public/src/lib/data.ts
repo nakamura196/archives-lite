@@ -133,24 +133,41 @@ export const leafPages =
 if (!leafPages) console.warn(`[archives-lite] leaf records have no pages of their own (estimate ${estimatedFilesWithLeafPages} files, budget ${FILE_BUDGET}, LEAF_PAGES=${leafSetting})`);
 
 /**
- * EAC-CPF authority records (/eac/<agent id>.xml): one file per agent, which can be thousands (a test site has 4,237).
- * Leaf pages are decided first, without these files. Then:
- * - "files": one file per agent, when the estimate of the whole build plus one file per agent fits the file budget
- *   (always with HOSTING=static, which has no limit);
- * - "combined": else the agents are cut into a few files of at most 20 MB (/eac/agents.xml, /eac/agents-2.xml, ...);
- *   EAC-CPF has no element for several records, so the wrapper is not standard (see packages/core/src/eac.ts);
- * - "off": there are no agents.
- * EAC=files|combined|off forces the choice. Agent pages link to the file only in "files" mode.
+ * Budget-dependent outputs are decided in this order, each counting the files already chosen:
+ * 1. Leaf pages (LEAF_PAGES, decided above).
+ * 2. EAC-CPF authority records (/eac/<agent id>.xml): one file per agent, which can be thousands (a test site has 4,237).
+ *    - "files": one file per agent, when the estimate plus one file per agent fits FILE_BUDGET
+ *      (always with HOSTING=static, which has no limit);
+ *    - "combined": else the agents are cut into a few files of at most 20 MB (/eac/agents.xml, /eac/agents-2.xml, ...);
+ *      EAC-CPF has no element for several records, so the wrapper is not standard (see packages/core/src/eac.ts);
+ *    - "off": there are no agents.
+ *    EAC=files|combined|off forces the choice. Agent pages link to the file only in "files" mode.
+ * 3. RiC-O per-record and per-agent files (/rico/recordResource/<id>.ttl, /rico/agent/<id>.ttl):
+ *    - "records": one file per published record and one per agent (in addition to the per-collection /rico/<id>.ttl files),
+ *      when the estimate (including EAC files if eacMode === "files") plus records and agents fits FILE_BUDGET
+ *      (always with HOSTING=static);
+ *    - "collections": only the per-collection /rico/<id>.ttl files are written.
+ *    RICO=records|collections|auto forces the choice.
  */
 const leafRecords = records.filter((r) => r.parent_id != null && !hasChildren(r)).length;
-export const estimatedFiles = estimatedFilesWithLeafPages - (leafPages ? 0 : leafRecords);
+const estimatedFilesAfterLeaf = estimatedFilesWithLeafPages - (leafPages ? 0 : leafRecords);
 const eacSetting = process.env.EAC ?? "auto";
 if (!["auto", "files", "combined", "off"].includes(eacSetting)) throw new Error(`EAC must be auto, files, combined or off, not ${eacSetting}`);
 export const eacMode: "files" | "combined" | "off" =
   agents.length === 0 || eacSetting === "off" ? "off"
   : eacSetting === "files" || eacSetting === "combined" ? eacSetting
-  : estimatedFiles + agents.length <= FILE_BUDGET ? "files" : "combined";
-if (eacMode === "combined") console.warn(`[archives-lite] EAC-CPF: ${agents.length} agents are written as a few combined files (estimate ${estimatedFiles} + ${agents.length} files, budget ${FILE_BUDGET}, EAC=${eacSetting})`);
+  : estimatedFilesAfterLeaf + agents.length <= FILE_BUDGET ? "files" : "combined";
+if (eacMode === "combined") console.warn(`[archives-lite] EAC-CPF: ${agents.length} agents are written as a few combined files (estimate ${estimatedFilesAfterLeaf} + ${agents.length} files, budget ${FILE_BUDGET}, EAC=${eacSetting})`);
+
+const estimatedFilesAfterEac = estimatedFilesAfterLeaf + (eacMode === "files" ? agents.length : 0);
+const ricoSetting = process.env.RICO ?? "auto";
+if (!["auto", "records", "collections"].includes(ricoSetting)) throw new Error(`RICO must be auto, records or collections, not ${ricoSetting}`);
+const ricoRecordFiles = records.length + agents.length;
+export const ricoMode: "records" | "collections" =
+  ricoSetting === "records" || ricoSetting === "collections" ? ricoSetting
+  : estimatedFilesAfterEac + ricoRecordFiles <= FILE_BUDGET ? "records" : "collections";
+if (ricoMode === "collections") console.warn(`[archives-lite] RiC-O: written per collection only (estimate ${estimatedFilesAfterEac} + ${ricoRecordFiles} files, budget ${FILE_BUDGET}, RICO=${ricoSetting})`);
+export const estimatedFiles = estimatedFilesAfterEac + (ricoMode === "records" ? ricoRecordFiles : 0);
 
 export const hasOwnPage = (r: ArchivalRecord) => leafPages || r.parent_id == null || hasChildren(r);
 export const pageRecords = records.filter(hasOwnPage);
@@ -163,6 +180,11 @@ export const childPageOf = (r: ArchivalRecord) => Math.floor((childIndex.get(r.i
 /** Link to a record: its own page, or its entry on the right page of the parent's page. */
 export function recordHref(r: ArchivalRecord): string {
   return hasOwnPage(r) ? `/records/${r.id}/` : `${pagePath(`/records/${r.parent_id}/`, childPageOf(r))}#r${r.id}`;
+}
+
+/** Shareable path for a record: its own page when every record has one, else the stable short link /r/#<id>. */
+export function shortLinkHref(r: ArchivalRecord): string {
+  return leafPages ? recordHref(r) : `/r/#${r.id}`;
 }
 
 /** Every record in tree order (collections in order, each followed by its descendants). */

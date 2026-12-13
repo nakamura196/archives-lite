@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { toRicoTurtle, typedDate, ttlString } from "../src/index.ts";
+import { toRicoTurtle, toRicoRecordTurtle, toRicoAgentTurtle, typedDate, ttlString } from "../src/index.ts";
 import type { Agent, ArchivalRecord, DigitalObject, Subject } from "../src/index.ts";
 
 const terms = new Map(
@@ -186,4 +186,105 @@ test("optional ISAD(G) fields and the place (C10, C11)", () => {
   const t = toRicoTurtle({ records: [rec({ id: 1, title: "文書", language: "jpn", accruals: "x" })], rootId: 1, base: "https://example.org/rico/" });
   assert.match(t, /rico:hasOrHadLanguage <language\/jpn>/);
   assert.doesNotMatch(t, /rico:accruals/);
+});
+
+function checkRicoTerms(turtle: string) {
+  for (const t of triples(turtle)) {
+    if (t.p === "a") {
+      assert.equal(terms.get(t.o.replace(/^rico:/, "")), "Class", `class ${t.o}`);
+      continue;
+    }
+    if (!t.p.startsWith("rico:")) continue;
+    const name = t.p.slice(5);
+    const kind = terms.get(name);
+    assert.ok(kind, `rico:${name} is not in RiC-O 1.1`);
+    if (kind === "DatatypeProperty") assert.match(t.o, /^"/, `rico:${name} needs a literal`);
+    else {
+      assert.equal(kind, "ObjectProperty", `rico:${name}`);
+      assert.match(t.o, /^</, `rico:${name} needs an IRI`);
+    }
+  }
+}
+
+test("toRicoRecordTurtle writes the record, its instantiations, and only rdfs:label for linked IRIs", () => {
+  const repo = { id: 9, code: "DEMO", name: "Demo Archives", published: 1 };
+  const r1Ttl = toRicoRecordTurtle({
+    record: records[0],
+    children: [records[1], records[2], records[5]],
+    agents: [{ role: "creator", agent: agent(1, "person", "https://www.wikidata.org/entity/Q1") }],
+    subjects: [subject(1, "http://id.loc.gov/authorities/subjects/sh1")],
+    repository: repo,
+    base: "https://example.org/rico/",
+    generatedAt: "2026-12-10T00:00:00Z",
+  });
+  checkRicoTerms(r1Ttl);
+  assert.match(r1Ttl, /^@base <https:\/\/example\.org\/rico\/> \.$/m);
+  const r1Triples = triples(r1Ttl);
+  // Own record and -i1 triples match the collection graph exactly.
+  for (const subj of [R(1), I("1-i1")]) {
+    assert.deepEqual(
+      r1Triples.filter((t) => t.s === subj),
+      all.filter((t) => t.s === subj),
+      `triples for ${subj} match collection graph`,
+    );
+  }
+  // Linked IRIs get only rdfs:label, not full descriptions or coordinates.
+  for (const [iriRef, labelLit] of [
+    [R(2), '"シリーズ"@ja'],
+    [R(3), '"ファイル"@ja'],
+    [R(6), '"小群"@ja'],
+    ["<agent/1>", '"名1"@ja'],
+    ["<agent/repository-DEMO>", '"Demo Archives"@ja'],
+    ["<thing/1>", '"件名1"@ja'],
+    ["<language/jpn>", '"jpn"'],
+    ["<language/eng>", '"eng"'],
+    ["<place/1>", '"東京"@ja'],
+  ]) {
+    assert.deepEqual(r1Triples.filter((t) => t.s === iriRef), [{ s: iriRef, p: "rdfs:label", o: labelLit }], `label only for ${iriRef}`);
+  }
+  assert.ok(!r1Triples.some((t) => t.s === "<coordinates/1>" || t.s === "<physicalLocation/1>" || t.s === "<agentName/1>"));
+
+  // Non-root record with parent, child, subject and digital instantiations.
+  const r4Ttl = toRicoRecordTurtle({
+    record: records[3],
+    parent: records[1],
+    children: [records[4]],
+    subjects: [subject(2, null)],
+    files: [
+      { d: file(1, 4, "image/jpeg"), url: "https://example.org/files/k/1.jpg", manifest: "https://example.org/iiif/3/4/manifest.json" },
+      { d: file(2, 4, "application/pdf"), url: "https://example.org/files/k/2.pdf" },
+    ],
+    base: "https://example.org/rico/",
+    generatedAt: "2026-12-10T00:00:00Z",
+  });
+  checkRicoTerms(r4Ttl);
+  const r4Triples = triples(r4Ttl);
+  for (const subj of [R(4), I("4-i1"), I("4-i2"), I("4-i3")]) {
+    assert.deepEqual(
+      r4Triples.filter((t) => t.s === subj),
+      all.filter((t) => t.s === subj),
+      `triples for ${subj} match collection graph`,
+    );
+  }
+  assert.deepEqual(r4Triples.filter((t) => t.s === R(2)), [{ s: R(2), p: "rdfs:label", o: '"シリーズ"@ja' }]);
+  assert.deepEqual(r4Triples.filter((t) => t.s === R(5)), [{ s: R(5), p: "rdfs:label", o: '"附属"@ja' }]);
+  assert.deepEqual(r4Triples.filter((t) => t.s === "<thing/2>"), [{ s: "<thing/2>", p: "rdfs:label", o: '"件名2"@ja' }]);
+});
+
+test("toRicoAgentTurtle writes the agent and its AgentName matching the collection graph", () => {
+  const a1Ttl = toRicoAgentTurtle({
+    agent: agent(1, "person", "https://www.wikidata.org/entity/Q1"),
+    base: "https://example.org/rico/",
+    generatedAt: "2026-12-10T00:00:00Z",
+  });
+  checkRicoTerms(a1Ttl);
+  assert.match(a1Ttl, /^@base <https:\/\/example\.org\/rico\/> \.$/m);
+  const a1Triples = triples(a1Ttl);
+  for (const subj of ["<agent/1>", "<agentName/1>"]) {
+    assert.deepEqual(
+      a1Triples.filter((t) => t.s === subj),
+      all.filter((t) => t.s === subj),
+      `triples for ${subj} match collection graph`,
+    );
+  }
 });

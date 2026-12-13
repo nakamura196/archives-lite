@@ -47,6 +47,7 @@ roles:                         # records.csv の追加の役割の列と、そ�
 | `PUBLIC_THEME` | `aspace` | サイトの見た目。`ldas`、または `aspace`（ArchivesSpace 4 の公開画面に近いもの）。 |
 | `HOSTING` | `cloudflare` | `cloudflare` は、Workers Assets の上限（20,000 ファイル）に収まるように作ります。1 ファイルの上限（25 MiB）を超えるファイルがあれば、最後に警告します。`static`（普通の Web サーバ）には、どちらの上限もありません。ほかの値だとビルドが止まります。 |
 | `LEAF_PAGES` | `auto` | いちばん下の階層の記述に、専用のページを作るか。`on` / `off` で固定できます。`auto` は、見積もったファイル数が `HOSTING` の上限に収まれば、すべての記述にページを作ります。収まらなければ、いちばん下の階層の記述は、親のページの `#r<id>` の位置に表示されます。 |
+| `RICO` | `auto` | 資料群ごとの `/rico/<id>.ttl` に加えて、公開している記述と人物・団体ごとの RiC-O ファイル（`/rico/recordResource/<id>.ttl`、`/rico/agent/<id>.ttl`）も作るか。`records` / `collections` で固定できます。`auto` は、末端の記述のページと EAC-CPF を決めたあとの見積もりが `HOSTING` の上限に収まれば `records` にします。`HOSTING=static` ではいつも `records` です。 |
 | `OUT_DIR` | `./dist` | 完成したサイトを書き出す場所。 |
 
 ## 検索エンジンと共有

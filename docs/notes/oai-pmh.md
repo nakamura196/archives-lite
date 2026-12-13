@@ -174,3 +174,43 @@ Setup: full NAJ sample (18,765 records, 1 collection) built with HOSTING=static 
   metadata inside each record (oai_dc, EAD3) was checked too.
 
 2026-12-10: edited for the public release (test-data names and local paths removed).
+
+## 2026-12-13: the nginx rule, tested on a running server
+
+Tested on nginx 1.27 (Docker, `nginx:1.27-alpine`), first locally and then on the server of a private sample site
+(33,721 pages, built with `HOSTING=static OAI_RECORDS=1 OAI_BASE_URL=https://<site>/oai`). The rule above was extended:
+`metadataPrefix` is checked (`oai_dc|oai_ead3`, so `../../etc` gets 400), `set=c<id>` chooses the set, and GetRecord maps
+`identifier=oai:<host>:<id>` (with `:` or `%3A`; nginx does not decode `$arg_`) to `/oai/<prefix>/get/<id>.xml`.
+
+```
+location = /oai {
+    default_type text/xml;
+    set $oai "";
+    set $p "";
+    set $scope all;
+    if ($arg_metadataPrefix ~ "^(oai_dc|oai_ead3)$") { set $p $arg_metadataPrefix; }
+    if ($arg_set ~ "^c[0-9]+$") { set $scope $arg_set; }
+    if ($arg_verb = Identify) { set $oai /oai/identify.xml; }
+    if ($arg_verb = ListSets) { set $oai /oai/sets.xml; }
+    if ($arg_verb = ListMetadataFormats) { set $oai /oai/formats.xml; }
+    set $vp "$arg_verb:$p";
+    if ($vp ~ "^ListRecords:(?<lr>oai_[a-z0-9]+)$") { set $oai /oai/$lr/records/$scope/1.xml; }
+    if ($vp ~ "^ListIdentifiers:(?<li>oai_[a-z0-9]+)$") { set $oai /oai/$li/identifiers/$scope/1.xml; }
+    if ($arg_resumptionToken ~ "^(?<tp>oai_[a-z0-9]+)\.(?<tv>records|identifiers)\.(?<ts>all|c[0-9]+)\.(?<tn>[0-9]+)$") {
+        set $oai /oai/$tp/$tv/$ts/$tn.xml;
+    }
+    set $gr "$arg_verb:$p:$arg_identifier";
+    if ($gr ~ "^GetRecord:(?<gp>oai_[a-z0-9]+):oai(%3A|:)[A-Za-z0-9.-]+(%3A|:)(?<gid>[0-9]+)$") {
+        set $oai /oai/$gp/get/$gid.xml;
+    }
+    if ($oai = "") { return 400; }
+    rewrite ^ $oai break;
+}
+```
+
+Checked: Identify (baseURL and adminEmail as set), ListMetadataFormats, ListSets, ListRecords page 1 and a resumptionToken
+page, ListIdentifiers with `set=c1`, GetRecord with `:` and with `%3A` (all 200, `text/xml`); unknown id 404; bad prefix and
+unknown verb 400. Limits: a missing record gives HTTP 404, not the OAI `idDoesNotExist` error document; no argument
+validation beyond the prefix; `from`/`until` are ignored (full lists, as above). Not checked with a harvester or validator.
+Pitfall: a single-file bind mount of nginx.conf keeps the old file after the host file is replaced (new inode), so
+`nginx -s reload` keeps the old rules; restart the container instead. The Apache snippet is still untested.

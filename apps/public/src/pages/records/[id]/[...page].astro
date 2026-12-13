@@ -8,7 +8,7 @@ import ChildTable from "../../../components/ChildTable.astro";
 import { childList } from "../../../lib/display.ts";
 import type { ArchivalRecord } from "@archives-lite/core";
 import { LEVEL_LABELS, label } from "@archives-lite/core";
-import { pageRecords, ancestors, children, hasOwnPage, filesOf, filesUnder, leafPages, hasManifest, manifestPath, externalManifestOf, isImage, fileUrl, digitalRootIds } from "../../../lib/data.ts";
+import { pageRecords, ancestors, children, hasOwnPage, filesOf, filesUnder, leafPages, hasManifest, manifestPath, externalManifestOf, isImage, fileUrl, digitalRootIds, ricoMode } from "../../../lib/data.ts";
 import Cite from "../../../components/Cite.astro";
 import Pager from "../../../components/Pager.astro";
 import { siblings } from "../../../lib/viz.ts";
@@ -128,7 +128,7 @@ const href = (x: ArchivalRecord) => (hasOwnPage(x) ? withBase(recordPath(x.id)) 
   {n === 1 && <Cite record={r} trail={trail} />}
 
   {rootKids === 0 && rootFiles > 0 && <p class="actions"><a class="digital-link" href={withBase(`/digital/${root.id}/`)}>{ui.digital}<span class="ds-count">{rootFiles} 件</span></a></p>}
-  <p class="actions"><a href={withBase(`/ead/${rootId}.xml`)}>{ui.ead3}</a>・<a href={withBase(`/ead2002/${rootId}.xml`)}>{ui.ead2002}</a>・<a href={withBase(`/marc/${rootId}.xml`)}>{ui.marc}</a>・{digitalRootIds.has(rootId) && <><a href={withBase(`/mods/${rootId}.xml`)}>{ui.mods}</a>・<a href={withBase(`/mets/${rootId}.xml`)}>{ui.mets}</a>・</>}<a href={withBase(`/rico/${rootId}.ttl`)} data-turtle>{ui.rico}</a>（{trail[0]?.title ?? r.title} 全体）{findingAidOn && <>・<a href={withBase(findingAidPath(rootId))}>印刷用の目録</a></>}{inventoryOf.has(rootId) && <>・<a href={withBase(containersPath(rootId))}>{lang === "ja" ? "容器別一覧" : "Container inventory"}</a></>}</p>
+  <p class="actions"><a href={withBase(`/ead/${rootId}.xml`)}>{ui.ead3}</a>・<a href={withBase(`/ead2002/${rootId}.xml`)}>{ui.ead2002}</a>・<a href={withBase(`/marc/${rootId}.xml`)}>{ui.marc}</a>・{digitalRootIds.has(rootId) && <><a href={withBase(`/mods/${rootId}.xml`)}>{ui.mods}</a>・<a href={withBase(`/mets/${rootId}.xml`)}>{ui.mets}</a>・</>}<a href={withBase(`/rico/${rootId}.ttl`)} data-turtle>{ui.rico}</a>（{trail[0]?.title ?? r.title} 全体）{ricoMode === "records" && <>・<a href={withBase(`/rico/recordResource/${r.id}.ttl`)} data-turtle>{lang === "ja" ? "RiC-O（この記述）" : "RiC-O (this record)"}</a></>}{findingAidOn && <>・<a href={withBase(findingAidPath(rootId))}>印刷用の目録</a></>}{inventoryOf.has(rootId) && <>・<a href={withBase(containersPath(rootId))}>{lang === "ja" ? "容器別一覧" : "Container inventory"}</a></>}</p>
   </div>
   </div>
   {rootKids > 0 && <script is:inline src={withBase("/tree.js")} defer></script>}
