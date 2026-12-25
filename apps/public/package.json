@@ -13,11 +13,11 @@
   },
   "dependencies": {
     "@archives-lite/core": "0.1.0",
-    "astro": "7.4.14",
+    "astro": "7.5.2",
     "leaflet": "1.9.4",
     "openseadragon": "6.1.1"
   },
   "devDependencies": {
-    "wrangler": "4.171.0"
+    "wrangler": "4.176.0"
   }
 }
